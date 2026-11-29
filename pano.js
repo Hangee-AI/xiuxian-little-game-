@@ -40397,18 +40397,31 @@ function ensurePlaying() {
     if (video.currentTime < 0.35) showTap();
   }, 1600);
 }
+let introTapWaiting = false;
 function showTap() {
   clearTimeout(watchdog);
+  if (ended) return;
+  introTapWaiting = true;
   const tap = document.getElementById("intro-skip");
   if (tap) tap.textContent = "\u70B9\u51FB\u5F00\u59CB \u203A";
-  const start2 = () => {
-    document.removeEventListener("click", start2);
-    video.play().catch(() => {
-    });
+}
+function resumeIntroVideo() {
+  if (!introTapWaiting || ended) return;
+  introTapWaiting = false;
+  const p = video.play();
+  const ok = () => {
+    const tap = document.getElementById("intro-skip");
+    if (tap) tap.textContent = "\u8DF3\u8FC7 \u203A";
     ensurePlaying();
   };
-  document.addEventListener("click", start2);
+  if (p && p.then) p.then(ok).catch(() => showTap());
+  else ok();
 }
+video.addEventListener("playing", () => {
+  introTapWaiting = false;
+  const tap = document.getElementById("intro-skip");
+  if (tap) tap.textContent = "\u8DF3\u8FC7 \u203A";
+});
 function playA() {
   video.src = "./assets/video/intro-a.mp4";
   video.currentTime = 0;
@@ -40529,7 +40542,11 @@ function scheduleMeet() {
     openWander(PANO);
   }, delay);
 }
-skipBtn.addEventListener("click", endIntro);
+skipBtn.addEventListener("click", () => {
+  if (introTapWaiting) { resumeIntroVideo(); return; }
+  endIntro();
+});
+document.addEventListener("click", () => { if (introTapWaiting) resumeIntroVideo(); });
 document.addEventListener("keydown", (e) => {
   if (!ended && ["Escape", " ", "Enter"].includes(e.key)) endIntro();
 });
