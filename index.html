@@ -35,15 +35,11 @@
         .title-meta { margin-top: 6px; padding-top: 6px; font-size: 9px; }
         .title-rail { display: none; }
       }
-      /* 首页整张动态山门：侧视角视频，静态图仅作加载与减弱动态回退 */
-      .title-bg .title-bg-still,
-      .title-bg .title-bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 36% center; }
-      .title-bg .title-bg-video { pointer-events: none; }
+      /* 首页只使用一张动态 WebP；减弱动态时由 picture 切换到静态原图 */
+      .title-bg .title-bg-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 36% center; pointer-events: none; }
       @media (max-width: 640px) {
-        .title-bg .title-bg-still,
-        .title-bg .title-bg-video { object-position: 24% center; }
+        .title-bg .title-bg-still { object-position: 24% center; }
       }
-      @media (prefers-reduced-motion: reduce) { .title-bg .title-bg-video { display: none; } }
     </style>
       </head>
   <body class="title-mode">
@@ -64,10 +60,10 @@
 
       <div id="intro">
         <div class="title-bg" aria-hidden="true">
-          <img class="title-bg-still" src="./assets/scenes/gate.jpg" alt="" />
-          <video class="title-bg-video" autoplay muted loop playsinline preload="auto" poster="./assets/scenes/gate.jpg" tabindex="-1">
-            <source src="./assets/video/intro-a.mp4" type="video/mp4" />
-          </video>
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/scenes/gate.jpg" />
+            <img class="title-bg-still" src="./assets/scenes/gate-animated.webp" alt="" fetchpriority="high" />
+          </picture>
         </div>
         <div class="title-shade" aria-hidden="true"></div>
         <div class="title-shell">
