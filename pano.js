@@ -40397,7 +40397,7 @@ function ensurePlaying() {
     if (video.currentTime < 0.35) showTap();
   }, 1600);
 }
-let introTapWaiting = false;
+var introTapWaiting = false;
 function showTap() {
   clearTimeout(watchdog);
   if (ended) return;
@@ -40521,6 +40521,7 @@ function endIntro() {
   scheduleMeet();
 }
 function kickBgm() {
+  if (inIntro()) return;
   if (playing()) return;
   const vol = settings.volume === void 0 ? 50 : settings.volume;
   if (settings.sound === false || settings.bgm === false || !(vol > 0)) return;
@@ -40543,10 +40544,15 @@ function scheduleMeet() {
   }, delay);
 }
 skipBtn.addEventListener("click", () => {
-  if (introTapWaiting) { resumeIntroVideo(); return; }
+  if (introTapWaiting) {
+    resumeIntroVideo();
+    return;
+  }
   endIntro();
 });
-document.addEventListener("click", () => { if (introTapWaiting) resumeIntroVideo(); });
+document.addEventListener("click", () => {
+  if (introTapWaiting) resumeIntroVideo();
+});
 document.addEventListener("keydown", (e) => {
   if (!ended && ["Escape", " ", "Enter"].includes(e.key)) endIntro();
 });
