@@ -729,6 +729,11 @@
     body.in-battle .panel, body.in-beast .panel { max-height: 42vh; }
   }
 </style>
+<style>
+@media (max-height: 520px) {
+  #hint { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font-size: 11px; }
+}
+</style>
 </head>
 <body>
   <div id="low-hp"></div>

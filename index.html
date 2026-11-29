@@ -13,6 +13,29 @@
     <meta property="og:description" content="修仙人生模拟：测灵根、看命簿、入剑狱、回山落账，一世一世地走。" />
     <meta property="og:image" content="https://xiuxian1-a10.pages.dev/assets/gate-v2-CywcbLcl.jpg" />
     <meta name="theme-color" content="#05060a" />
+    <style>
+      /* 手机横屏（矮屏）压缩排版，避免标题与页脚被裁切 */
+      @media (max-height: 520px) and (orientation: landscape) {
+        .title-shell { padding: 10px 0; justify-content: center; }
+        .title-crest { gap: 12px; }
+        .intro-seal { width: 40px; height: 40px; font-size: 19px; animation: none; }
+        .intro-title { font-size: clamp(32px, 5vw, 46px); letter-spacing: .22em; text-indent: .22em; }
+        .title-en { margin-top: 4px; font-size: 8.5px; }
+        .intro-sub { margin: 10px 0 12px; font-size: 11px; letter-spacing: .2em; }
+        .title-menu { gap: 0; }
+        .title-item { padding: 7px 2px 6px; }
+        .title-item .ti-cn { font-size: 17px; }
+        .title-item .ti-en { font-size: 8px; }
+        .title-secondary { margin-top: 10px; }
+        .title-secondary button { font-size: 11px; }
+        .title-save { margin-top: 10px; padding: 6px 10px; }
+        .title-save .ts-text { font-size: 11px; line-height: 1.5; }
+        .title-foot { margin-top: 10px; }
+        .title-keys { display: none; }
+        .title-meta { margin-top: 6px; padding-top: 6px; font-size: 9px; }
+        .title-rail { display: none; }
+      }
+    </style>
   </head>
   <body class="title-mode">
     <div id="app">
