@@ -33865,6 +33865,11 @@ function updateDock() {
     const done = state.done || {};
     const n2 = DOCK_ITEMS.filter((it) => done[it.key]).length;
     dots.innerHTML = `<b>${n2}/${DOCK_ITEMS.length}</b>` + DOCK_ITEMS.map((it) => `<i class="dock-dot${done[it.key] ? " on" : ""}" title="${it.name}${done[it.key] ? "\uFF08\u5DF2\u5B8C\u6210\uFF09" : "\uFF08\u672A\u5B8C\u6210\uFF09"}"></i>`).join("");
+    dots.style.cursor = "pointer";
+    dots.onclick = (e) => {
+      e.stopPropagation();
+      openPanel("guide");
+    };
   }
   const nx = nextStep(state);
   const nl = document.getElementById("dock-next-label");
@@ -34792,7 +34797,8 @@ function openPanel(id, arg) {
     shop: panelShop,
     fu: panelFu,
     zhen: panelZhen,
-    dsl: panelDsl
+    dsl: panelDsl,
+    guide: panelGuide
   };
   const fn = fns[id];
   if (typeof fn !== "function") {
@@ -34804,7 +34810,7 @@ function openPanel(id, arg) {
   }
   const html = fn(arg);
   lastPanel = { id, arg };
-  const wide = ["realm", "tribulation", "bio", "seclude", "craft", "world", "folk", "mind", "ledger", "person", "jiazi", "breakthrough", "mount", "archive", "sect", "cave", "codex", "shop", "dsl"].includes(id);
+  const wide = ["realm", "tribulation", "bio", "seclude", "craft", "world", "folk", "mind", "ledger", "person", "jiazi", "breakthrough", "mount", "archive", "sect", "cave", "codex", "shop", "dsl", "guide"].includes(id);
   const realmIn = id === "realm" && !!runOf2(state);
   panelRoot.innerHTML = `<div class="panel ${wide ? "wide" : ""}${realmIn ? " realm-panel" : ""}">${html}</div>`;
   panelRoot.classList.add("open");
@@ -34969,6 +34975,7 @@ function bindPanel(id, arg) {
   if (id === "fu") bindTiming(FU, FU_CFG);
   if (id === "zhen") bindTiming(ZHEN, ZHEN_CFG);
   if (id === "dsl") bindDsl();
+  if (id === "guide") bindGuide();
   if (id === "jiazi") bindJiazi();
   if (id === "breakthrough") bindBreakthrough();
   if (id === "mount") bindMount();
@@ -36102,7 +36109,7 @@ function panelRealm() {
   const weak = tooWeak(state);
   const sideDoor = PORTAL_2D || backhillReady === false ? dungeonReady === false ? "" : '<button class="btn ghost" id="realm-dungeon">\u5165\u5251\u72F1</button>' : '<button class="btn ghost" id="realm-backhill">\u5165\u540E\u5C71\u79D8\u5883\uFF08\u5FC3\u6E0A \xB7 \u5251\u72F1 \xB7 \u70EC\u706F\uFF09</button>';
   const swordHint = sword === "duanshui" ? "\u65AD\u6C34\u5728\u8EAB\uFF1A\u5185\u6BBF\u53EA\u8BA4\u4E24\u4EF6\u4FE1\u7269\u3002" : sword === "fenxin" ? "\u711A\u5FC3\u5728\u8EAB\uFF1A\u6597\u6CD5\u591A\u4E00\u5F0F\uFF0C\u70E7\u7684\u662F\u81EA\u5DF1\u3002" : sword === "wufeng" ? "\u65E0\u950B\u5728\u8EAB\uFF1A\u6597\u6CD5\u591A\u4E00\u5F0F\uFF0C\u949D\uFF0C\u4F46\u91CD\u3002" : "";
-  const gateLine2 = PORTAL_2D ? `\u5251\u72F1\u6B8B\u5377\uFF1A${gates.dungeon ? "\u5DF2\u7834" : "\u672A\u7834"} \xB7 \u4E0D\u8017\u5BFF\u5143\uFF0C\u6218\u5229\u54C1\u56DE\u7075\u589F\u9886\u53D6` : `${gateLine}${hubLine ? ` \xB7 ${hubLine}` : ""}`;
+  const gateLine2 = PORTAL_2D ? `\u5251\u72F1\u6B8B\u5377\uFF1A${gates.dungeon ? "\u5DF2\u7834" : "\u672A\u7834"} \xB7 \u4E00\u8D9F\u4E00\u5E74\uFF0C\u6218\u5229\u54C1\u56DE\u7075\u589F\u9886\u53D6` : `${gateLine}${hubLine ? ` \xB7 ${hubLine}` : ""}`;
   const title = `\u79D8\u5883 \xB7 ${realmName(state)}${state.done.realm ? " \xB7 \u518D\u8FDB\u4E00\u6B21" : ""}`;
   const tm = marksOfSave(state);
   const gifts = grantsOf(tm.marks);
@@ -38551,7 +38558,8 @@ if (!openSeen && !deepLink) {
   if (stepsEl) {
     stepsEl.innerHTML = `<button data-open-step="gate"><b>\u4E00</b>\u6D4B\u7075\u6839</button>
       <button data-open-step="map"><b>\u4E8C</b>\u4E0A\u8206\u56FE\u8BA4\u8DEF</button>
-      <button data-open-step="bio"><b>\u4E09</b>\u7FFB\u547D\u7C3F</button>`;
+      <button data-open-step="bio"><b>\u4E09</b>\u7FFB\u547D\u7C3F</button>
+      <button data-open-step="guide"><b>\u56DB</b>\u600E\u4E48\u73A9</button>`;
     stepsEl.querySelectorAll("[data-open-step]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -38680,6 +38688,7 @@ claimAbyssReward();
 save();
 window.__scene = { duel, dsl: () => cur(), render: renderScene, open: openPanel, state: () => state, card: showEventCard, close: closePanel, panel: () => panelRoot.innerHTML, go: fogTo, decade: showDecadeCard, trib: () => TRIB, moment: showMoment, spot: onSpot, scenes: SCENES, death: () => showDeath(), timing: () => ({ fu: FU, zhen: ZHEN }), events: () => EVENTS, foes: () => FOE_CARDS, draw: (scene, force) => drawEvent(state, scene, force), road: () => drawRoadEncounter(state), road2: () => drawRoad(state), way: () => wayProgressOf(state), wayPassive: () => wayPassiveOf(state) };
 document.getElementById("btn-archive")?.addEventListener("click", () => openPanel("archive"));
+document.getElementById("btn-guide")?.addEventListener("click", () => openPanel("guide"));
 document.getElementById("dock-dungeon")?.addEventListener("click", () => {
   sfx2("click");
   openDungeon();
@@ -38989,7 +38998,9 @@ function panelArchive(tab) {
     ${bgmPickHtml}
     ${soundHtml}
     <div class="panel-text" style="opacity:.42">\u8BBE\u7F6E\u5728\u5C71\u95E8\u5165\u573A\u4E0E\u8206\u56FE\u4E4B\u95F4\u5171\u7528\uFF0C\u6539\u5B8C\u4E0B\u4E00\u6B21\u8FDB\u573A\u751F\u6548\u3002</div>
-    ${diffHtml}`;
+    ${diffHtml}
+    <div class="bio-sec">\u8BF4\u660E</div>
+    <div class="panel-text" style="opacity:.55">\u7F51\u9875\u7248 v1.0\u3002\u6CA1\u6709\u8D26\u53F7\uFF0C\u4E0D\u91C7\u96C6\u4E2A\u4EBA\u4FE1\u606F\uFF0C\u4E0D\u6295\u5E7F\u544A\uFF1B\u547D\u7C3F\u4E0E\u8BBE\u7F6E\u53EA\u5199\u5728\u672C\u673A\u6D4F\u89C8\u5668\u3002\u60F3\u6362\u53F0\u673A\u5668\u63A5\u7740\u8D70\uFF0C\u7528\u4E0A\u9762\u300C\u4E0B\u8F7D .json\u300D\u5E26\u8D70\u8FD9\u4E00\u4E16\uFF0C\u5728\u65B0\u673A\u5668\u4E0A\u300C\u4ECE\u6587\u4EF6\u5BFC\u5165\u300D\u3002\u542B\u6253\u6597\u4E0E\u751F\u6B7B\u60C5\u8282\uFF0C\u5EFA\u8BAE\u5341\u4E8C\u5C81\u4EE5\u4E0A\u3002</div>`;
   return `<style>
       /* 504px \u8FD9\u7C7B\u7A84\u5C4F\uFF1A\u56DE\u5C71\u56DB\u884C\u7ED3\u7B97\u4E0D\u6324\u6210\u4E00\u6761\uFF0C\u6807\u7B7E\u5355\u5217\u3001\u6B63\u6587\u6574\u6BB5\u6362\u884C */
       @media (max-width: 560px) {
@@ -39017,6 +39028,42 @@ function bindCodex() {
     save();
     syncHud();
     openPanel("codex");
+  });
+}
+function panelGuide() {
+  const done = state.done || {};
+  const row = (key, name, line, to) => `<div class="craft-row">
+      <div><b>${name}</b><em>${line}</em></div>
+      <button class="btn ${done[key] ? "ghost" : "gold"}" data-guide-go="${to}">${done[key] ? "\u518D\u53BB" : "\u5E26\u6211\u53BB"}</button>
+    </div>`;
+  return `<div class="panel-title">\u5165\u95E8 \xB7 \u8FD9\u4E00\u4E16\u600E\u4E48\u8D70</div>
+    <div class="panel-text">\u4E00\u5E74\u4E00\u683C\u3002\u6BCF\u7FFB\u4E00\u683C\uFF0C\u6446\u4E00\u5F20\u5361\u5728\u4F60\u9762\u524D\uFF1B\u5361\u4E0A\u5199\u300C\u22121 \u5E74\u300D\u300C\u22123 \u5E74\u300D\u7684\uFF0C\u662F\u8FD9\u4E00\u9009\u8981\u82B1\u7684\u5E74\u5934\u3002\u5E74\u5934\u82B1\u5B8C\uFF0C\u8FD9\u4E00\u4E16\u5C31\u5230\u5934\u4E86\u3002</div>
+    <div class="panel-text" style="opacity:.8">\u56DB\u4E2A\u6570\u5B57\uFF1A<b>\u5E74\u5C81</b>\u662F\u4F60\u4ECA\u5E74\u591A\u5927\uFF1B<b>\u5BFF\u5143</b>\u662F\u8FD8\u5269\u51E0\u5E74\uFF1B<b>\u9053\u884C</b>\u662F\u95ED\u5173\u5386\u7EC3\u6512\u4E0B\u7684\u4FEE\u4E3A\uFF0C\u9876\u5230\u672C\u5883\u4E0A\u9650\u5C31\u53BB\u6D1E\u5E9C\u7834\u5883\uFF1B<b>\u5883\u754C</b>\u8D8A\u9AD8\uFF0C\u4E00\u683C\u8FC7\u5F97\u8D8A\u4E45\uFF08\u7EC3\u6C14\u4E00\u683C\u4E00\u5E74\uFF0C\u91D1\u4E39\u4E00\u683C\u4E09\u5E74\uFF09\u3002</div>
+    <div class="panel-text" style="opacity:.8">\u5E95\u680F\u6700\u53F3\u90A3\u884C\u5199\u7740\u773C\u4E0B\u6700\u8981\u7D27\u7684\u4E8B\uFF0C\u70B9\u65C1\u8FB9\u7684\u300C\u53BB\u300D\u76F4\u63A5\u8FC7\u53BB\u3002\u5B83\u53EA\u662F\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u5DF1\u66FF\u4F60\u8D70\u3002</div>
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u5E95\u680F\u90A3\u56DB\u4E2A\u70B9</div>
+    <div class="panel-text" style="opacity:.62">\u6E21\u52AB\u4E4B\u524D\uFF0C\u8FD9\u56DB\u4EF6\u662F\u95E8\u69DB\u3002\u505A\u8FC7\u7684\u70B9\u4F1A\u4EAE\u8D77\u6765\u3002</div>
+    ${row("gate", "\u5E7F\u573A \xB7 \u6D4B\u7075\u6839", "\u7075\u6839\u5B9A\u4E94\u884C\u3002\u5F80\u540E\u70BC\u4E39\u3001\u62D4\u5251\u3001\u6E21\u52AB\uFF0C\u90FD\u770B\u8FD9\u4E00\u6761\u3002", "plaza")}
+    ${row("alchemy", "\u4E39\u623F \xB7 \u70BC\u4E00\u7089", "\u4E24\u682A\u836F\u3001\u4E09\u628A\u706B\u3001\u4E09\u5E74\u3002\u70BC\u6210\u7684\u4E39\u80FD\u7EED\u51E0\u5E74\u547D\u3002", "alchemy")}
+    ${row("sword", "\u5251\u51A2 \xB7 \u62E9\u4E00\u5251", "\u5251\u51B3\u5B9A\u624B\u4E0A\u6709\u51E0\u5206\u529B\u6C14\u3002", "sword")}
+    ${row("realm", "\u540E\u5C71\u79D8\u5883 \xB7 \u5BFB\u4FE1\u7269", "\u95E8\u540E\u4E5D\u683C\uFF0C\u4E09\u5E74\u4E00\u6B21\u3002\u5E26\u56DE\u7684\u5370\u8BB0\u6298\u8FDB\u6218\u529B\u3002", "realm")}
+    <div class="panel-text" style="opacity:.62">\u53E6\u6709\u4E00\u95E8\u624B\u827A\u5728\u85CF\u7ECF\u9601\uFF1A\u70BC\u4E39\u3001\u5236\u7B26\u3001\u9635\u6CD5\uFF0C\u6311\u4E00\u95E8\u5B66\uFF0C\u5F80\u540E\u6750\u6599\u80FD\u81EA\u5DF1\u53D8\u6210\u4E1C\u897F\u3002</div>
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u540E\u5C71\u4E0E\u5251\u72F1</div>
+    <div class="panel-text" style="opacity:.8">\u540E\u5C71\u79D8\u5883\u5728\u8206\u56FE\u5317\u8FB9\uFF0C\u8FDB\u53BB\u662F\u4E00\u8D9F\u5C0F\u6E38\u620F\uFF0C\u51FA\u6765\u5E26\u56DE\u4FE1\u7269\u4E0E\u5370\u8BB0\u3002\u5251\u72F1\u662F\u5355\u72EC\u7684\u4E00\u5173\uFF0C\u5E95\u680F\u300C\u5165\u5251\u72F1\u300D\u6216\u6807\u9898\u9875\u300C\u5251\u72F1\u6B8B\u5377\u300D\u90FD\u80FD\u8FDB\uFF1B\u8D62\u4E86\u5E26\u5251\u610F\u548C\u4E0B\u4E00\u5173\u95ED\u5173\u7684\u52A0\u6210\u56DE\u6765\uFF0C\u8F93\u4E86\u7559\u4E00\u9053\u65E7\u4F24\uFF0C\u65E7\u4F24\u4F1A\u62D6\u6162\u95ED\u5173\u3002\u5251\u72F1\u4E00\u8D9F\u4E00\u5E74\uFF0C\u8FDB\u53BB\u524D\u60F3\u6E05\u695A\u3002</div>
+    <div class="panel-text" style="opacity:.62">\u6BCF\u4E00\u4E16\u90FD\u4F1A\u6B7B\u3002\u6B7B\u4E86\u7FFB\u547D\u7C3F\uFF0C\u4E0B\u4E00\u4E16\u63A5\u7740\u6765\u3002\u547D\u7C3F\u8BB0\u7740\u4F60\u89C1\u8FC7\u7684\u4EBA\u3001\u6B20\u4E0B\u7684\u8D26\u3001\u6CA1\u8D70\u5B8C\u7684\u8DEF\u3002</div>
+    <div class="panel-acts"><button class="btn ghost" data-guide-go="dungeon">\u5165\u5251\u72F1</button><button class="btn ghost" data-close>\u6536\u8D77\u6765\uFF08Esc\uFF09</button></div>`;
+}
+function bindGuide() {
+  panelRoot.querySelectorAll("[data-guide-go]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const to = b.dataset.guideGo;
+      closePanel();
+      sfx2("click");
+      if (to === "dungeon") {
+        openDungeon();
+        return;
+      }
+      fogTo(to, SCENES[to] && SCENES[to].name || "");
+    });
   });
 }
 function bindArchive() {
