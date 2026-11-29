@@ -6,8 +6,6 @@
     <title>灵墟 · 仙途</title>
     <meta name="description" content="修仙人生模拟：测灵根、看命簿、入剑狱、回山落账，一世一世地走。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306080e'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23e8c98a'%3E%E5%A2%9F%3C/text%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./assets/index-Dc-f_8-h.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BciEp-n6.css">
       <meta property="og:type" content="website" />
     <meta property="og:title" content="灵墟 · 仙途" />
     <meta property="og:description" content="修仙人生模拟：测灵根、看命簿、入剑狱、回山落账，一世一世地走。" />
@@ -35,7 +33,19 @@
         .title-meta { margin-top: 6px; padding-top: 6px; font-size: 9px; }
         .title-rail { display: none; }
       }
+      /* 首页落叶层：远景虚、近景实，只走 transform，不挡点击 */
+      #leaf-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+      #leaf-layer .leaf { position: absolute; top: -12vh; display: block; animation: leafFall linear infinite; will-change: transform; }
+      #leaf-layer .leaf i { display: block; width: 100%; height: 100%; --leaf-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1C9.5 6.6 4.5 11.6 4.5 18.8 4.5 25.4 9.3 29.6 16 31c6.7-1.4 11.5-5.6 11.5-12.2C27.5 11.6 22.5 6.6 16 1z'/%3E%3C/svg%3E");
+        -webkit-mask: var(--leaf-mask) center / contain no-repeat; mask: var(--leaf-mask) center / contain no-repeat;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,.35));
+        animation: leafSpin ease-in-out infinite alternate; will-change: transform; }
+      @keyframes leafFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--dx, 0px), 124vh, 0); } }
+      @keyframes leafSpin { from { transform: rotate(-55deg) translateX(-7px); } to { transform: rotate(72deg) translateX(9px); } }
+      @media (prefers-reduced-motion: reduce) { #leaf-layer { display: none; } }
     </style>
+    <script type="module" crossorigin src="./assets/index-Dc-f_8-h.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BciEp-n6.css">
   </head>
   <body class="title-mode">
     <div id="app">
@@ -56,6 +66,7 @@
       <div id="intro">
         <div class="title-bg" aria-hidden="true"><img src="./assets/gate-v2-CywcbLcl.jpg" alt="" /></div>
         <div class="title-shade" aria-hidden="true"></div>
+        <div id="leaf-layer" aria-hidden="true"></div>
         <div class="title-shell">
           <div class="title-crest">
             <div class="intro-seal">墟</div>
@@ -118,6 +129,40 @@
       </div>
 
       <div id="panel-root"></div>
-    </div>
+    </div>
+    <script>
+      (function () {
+        var layer = document.getElementById('leaf-layer');
+        if (!layer) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var narrow = window.innerWidth < 640;
+        var n = narrow ? 10 : 18;
+        var colors = ['#e8c98a', '#dcb168', '#c08a45', '#9c6a34', '#b89a5a'];
+        var frag = document.createDocumentFragment();
+        for (var k = 0; k < n; k++) {
+          var leaf = document.createElement('span');
+          leaf.className = 'leaf';
+          var near = k % 6 === 2;
+          var size = near ? 34 + Math.random() * 14 : (narrow ? 10 : 11) + Math.random() * 13;
+          var dur = near ? 14 + Math.random() * 8 : 10 + Math.random() * 11;
+          leaf.style.left = (Math.random() * 106 - 3) + '%';
+          leaf.style.width = size.toFixed(1) + 'px';
+          leaf.style.height = (size * 1.18).toFixed(1) + 'px';
+          leaf.style.opacity = near ? (0.26 + Math.random() * 0.14).toFixed(2) : (0.22 + Math.random() * 0.5).toFixed(2);
+          leaf.style.animationDuration = dur.toFixed(1) + 's';
+          leaf.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+          leaf.style.setProperty('--dx', (Math.random() * 150 - 75).toFixed(0) + 'px');
+          var inner = document.createElement('i');
+          inner.style.background = 'linear-gradient(90deg,rgba(60,35,15,0) 47%,rgba(60,35,15,.5) 50%,rgba(60,35,15,0) 53%),linear-gradient(135deg,' + colors[k % colors.length] + ',#5a3517)';
+          inner.style.animationDuration = (2.6 + Math.random() * 3.4).toFixed(1) + 's';
+          inner.style.animationDelay = (-Math.random() * 4).toFixed(1) + 's';
+          if (near) inner.style.filter = 'blur(0.6px)';
+          else if (Math.random() < 0.35) inner.style.filter = 'blur(0.8px)';
+          leaf.appendChild(inner);
+          frag.appendChild(leaf);
+        }
+        layer.appendChild(frag);
+      })();
+    </script>
   </body>
 </html>
