@@ -40,7 +40,7 @@
 <div id="wrap"><canvas id="c"></canvas></div>
 <div id="veil"></div>
 <div id="rotate"><b>↻</b><span>横过来 · 剑才好使</span><small>竖屏只看得见一条山道</small></div>
-<div id="tip">A/D 移动 · 空格 二段跳 · <b>S+空格</b> 穿过脚下平台 · J 连斩 / 空中 J 二连 / 空中 S+J 下劈（重击削架势） · K 瞬步（精准闪避 → J 刹那斩）→ J 冲刺斩 · S 格挡/弹反 → J 反击<br><b>Q</b> 职业战技 · <b>E</b> 位移战技 · <b>L</b> 剑气/刀罡/枪芒 · <b>U</b>/<b>I</b>/<b>O</b> 三法术（各职业不同） · <b>R</b> 绝技 · F 交互 / 崩防处决 · <b>T</b> 无尽试剑 · M 舆图 · Esc 暂停 · N 音效 · B 配乐</div>
+<div id="tip">A/D 移动 · <b>空格</b> 跳 · <b>J</b> 连斩 · <b>F</b> 推门　·　<b>Esc</b> 操作说明看全表</div>
 <script src="pfx-lite.js"></script>
 <script>
 (() => {
@@ -7480,6 +7480,21 @@ function pickEnding(which){
   endChoiceT=0;mode='play';sfx(endingChoice==='leave'?'qi':'pickup');
   playChapter(5,()=>winRun());
 }
+/* 新手提示分层：一整屏按键会淹没新手，按层只给当前最该知道的两三个键。
+   完整键表交给暂停里的「操作说明」页；三式试剑的教学另走 HUD，不在这里重复。 */
+const TIP_BY_STAGE=[
+  'A/D 移动 · <b>空格</b> 跳 · <b>J</b> 连斩 · <b>F</b> 推门　·　<b>Esc</b> 操作说明看全表',
+  '<b>K</b> 瞬步闪避 · <b>S</b> 格挡/弹反 · <b>Q</b> 职业战技　·　<b>Esc</b> 操作说明看全表',
+  '<b>E</b> 位移战技 · <b>L</b> 剑气 · <b>U</b>/<b>I</b>/<b>O</b> 三法术 · <b>R</b> 绝技　·　<b>Esc</b> 看全表',
+];
+function refreshTip(){
+  const el=document.getElementById('tip');if(!el)return;
+  const i=Number.isFinite(stageNow)?stageNow:0;
+  el.innerHTML=TIP_BY_STAGE[Math.min(i,TIP_BY_STAGE.length-1)];
+  /* 重放 9 秒后淡出的动画：换层时重新显示，不从头到尾只出现一次。 */
+  el.style.animation='none';void el.offsetWidth;el.style.animation='';
+  el.style.display='';
+}
 function loadStage(i){
   /* 旁白看过就直接进关，这条路上没人把 mode 切回来；在这里收口，
      免得选人页按了 Enter、关卡已经加载却还停在选人界面。 */
@@ -7530,6 +7545,7 @@ function loadStage(i){
   /* 刚进层是最好的档点：状态干净，下一次落档等清完第一段。 */
   if(!resumeApplying)saveRunSave('auto');
   scheduleDeferredAssets();
+  refreshTip();
 }
 /* 推开山门：整段山道这才算入局，雪里的守关者同时现身。 */
 function openGate(){
