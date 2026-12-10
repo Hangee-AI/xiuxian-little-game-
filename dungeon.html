@@ -5333,6 +5333,7 @@ function die(){
     sfx('pickup');sfx('qi');
     return;
   }
+  hideTip();
   clearRunSave();
   dead=true;deadT=0;pState('dead');player.vx=0;gradeCache=computeGrade();recordGrade();saveRunRecord(false);settleRun();awardVictory(false)
 }
@@ -6357,6 +6358,7 @@ function updateMini(e,dt){
   e.x=clamp(e.x+e.vx*dt,e.arenaX0,e.arenaX1);
 }
 function winRun(){
+  hideTip();
   clearRunSave();
   victory=true;victoryT=0;gradeCache=computeGrade();recordGrade();sfx('win');saveRunRecord(true);settleRun();
   /* 打通一场就是一枚剑狱印记：留在这一世的账上，回灵墟会折进战力。 */
@@ -7500,6 +7502,7 @@ function refreshTip(){
   el.style.animation='none';void el.offsetWidth;el.style.animation='';
   el.style.display='';
 }
+function hideTip(){const el=document.getElementById('tip');if(el)el.style.display='none'}
 function loadStage(i){
   /* 旁白看过就直接进关，这条路上没人把 mode 切回来；在这里收口，
      免得选人页按了 Enter、关卡已经加载却还停在选人界面。 */
