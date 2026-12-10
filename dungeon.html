@@ -8570,13 +8570,15 @@ function TITLE_ITEMS(){
   }
   a.push({id:'new',label:resumeInfo?'新的试炼':'开始试剑',sub:'重开一局 · 斩敌得剑诀'});
   a.push({id:'help',label:'操作说明',sub:TOUCH_UI?'摇杆 · 技能格':'键盘 · 招式全表'});
+  a.push({id:'record',label:'轮回录',sub:'十三誓约 · 残卷 · 看这一路走过什么'});
   if(LX.from||EMBED_RETURN||FROM_BACKHILL||FROM_LINGXU2D)a.push({id:'leave',label:'离开剑狱',sub:'回到秘境'});
   return a;
 }
 function titleRect(i){
   /* 三项时松、四项时紧；整行都是热区，字不套框，点哪一行都算 */
   const n=TITLE_ITEMS().length,compact=n>=4;
-  const w=560,h=compact?50:54,gap=compact?4:8,x=68,y0=compact?312:340;
+  /* 加了「轮回录」后最多 5 项：起点上移 12px，免得末项压到 H-26 的页脚提示。 */
+  const w=560,h=compact?50:54,gap=compact?4:8,x=68,y0=compact?300:340;
   return {x,y:y0+i*(h+gap),w,h};
 }
 function titleAt(x,y){
@@ -8591,6 +8593,7 @@ function titleActivate(){
   if(it.id==='continue')resumeRun();
   else if(it.id==='new'){wPickT=0;wHover=-1;mode='weapon'}
   else if(it.id==='help'){mode='help'}
+  else if(it.id==='record')openRecord('title')
   else if(it.id==='leave')leaveDungeon();
 }
 function drawTitleScreen(){
