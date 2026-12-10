@@ -2610,6 +2610,11 @@ META.oath=Object.assign({},META.oath||{});
 if(!Array.isArray(META.titles))META.titles=[];
 if(!Array.isArray(META.lore))META.lore=[];
 if(!Array.isArray(META.runs))META.runs=[];
+/* 见闻录：见过/击败的敌人与拿过的遗物，只记 ID，不直接改数值。
+   轮回录里展示收集进度，让玩家几十局下来看得到自己走过的路。 */
+if(!Array.isArray(META.bestiary))META.bestiary=[]; if(!Array.isArray(META.relicBook))META.relicBook=[];
+function noteBestiary(kind){if(!kind||META.bestiary.indexOf(kind)>=0)return;META.bestiary.push(kind);saveMeta()}
+function noteRelic(id){if(!id||META.relicBook.indexOf(id)>=0)return;META.relicBook.push(id);saveMeta()}
 function saveMeta(){try{localStorage.setItem('lx_meta',JSON.stringify(META))}catch(e){}}
 /* 十三誓约：每条三阶，先用一局一局去攒，攒到了就记碑文、发灵石。
    它们只奖励「做过的事」，不凭空加数值，免得长线目标把本局平衡冲垮。 */
@@ -5100,7 +5105,7 @@ function hitEnemy(e,a){
   return true;
 }
 function killEnemy(e){
-  if(e.dead)return;e.dead=true;e.deadT=0;e.hp=0;kills++;if(e.roster){stageFoeDown++;if(e.high)stageHighDown++;if(e.pocket!=null)registerPocketKill(e.pocket)}addQi(e.boss?0:10);player.mana=Math.min(player.manaMax,player.mana+(e.boss?25:8));hitstop=Math.max(hitstop,HITSTOP_HEAVY);
+  if(e.dead)return;e.dead=true;e.deadT=0;e.hp=0;kills++;noteBestiary(e.kind||e.type||e.summonKind);if(e.roster){stageFoeDown++;if(e.high)stageHighDown++;if(e.pocket!=null)registerPocketKill(e.pocket)}addQi(e.boss?0:10);player.mana=Math.min(player.manaMax,player.mana+(e.boss?25:8));hitstop=Math.max(hitstop,HITSTOP_HEAVY);
   /* 击杀收束：杂兵也留一小段慢镜，但连续割草时限频，避免整场一直慢放。 */
   if(killSlowCd<=0){slowT=Math.max(slowT,.2);killSlowCd=.55}
   speedBurst(e.x,e.y-64,(e.boss||e.lordBoss)?24:12,(e.boss||e.lordBoss)?1.8:1);
@@ -7811,7 +7816,7 @@ function finishDraftFlow(){
   }
 }
 function selectRelic(i){
-  if(!draft||!draft.options[i])return;const r=draft.options[i];player.relics.push(r.id);draft=null;mode='play';sfx('pickup');syncPets();
+  if(!draft||!draft.options[i])return;const r=draft.options[i];player.relics.push(r.id);noteRelic(r.id);draft=null;mode='play';sfx('pickup');syncPets();
   const n=r.path?pathCount(r.path):0;
   if(r.path&&(n===3||n===5)&&!awakeTaken(r.path,n)){showNotice('剑心共鸣 · 择一质变',1.4);openAwaken(r.path,n);return}
   /* 跨过 2 / 4 / 6 张的门槛时给横幅与全屏反馈，普通领悟只走底部提示。 */
@@ -18710,7 +18715,7 @@ function drawRecord(){
   ctx.textAlign='center';
   ctx.save();ctx.shadowColor='rgba(232,201,138,.5)';ctx.shadowBlur=22;ctx.fillStyle='#e8c98a';ctx.font='700 32px "Songti SC","STSong","SimSun",serif';ctx.fillText('轮 回 录',W/2,52);ctx.restore();
   ctx.fillStyle='#8fa9a4';ctx.font='12px "Songti SC","SimSun",serif';
-  ctx.fillText('第 '+((n||0)+1)+' 世 · 誓约 '+oathTierTotal()+' / '+(OATHS.length*3)+' 阶 · 全成 '+oathDoneCount()+' / '+OATHS.length+' · 残卷 '+META.lore.length+' / '+LORE.length+(lastTitle()?' · 碑文 '+lastTitle():''),W/2,76);
+  ctx.fillText('第 '+((n||0)+1)+' 世 · 誓约 '+oathTierTotal()+' / '+(OATHS.length*3)+' · 残卷 '+META.lore.length+' / '+LORE.length+' · 见闻 '+(META.bestiary||[]).length+' / '+Object.keys(ENEMIES).length+' · 遗物 '+(META.relicBook||[]).length+' / '+RELICS.length+(lastTitle()?' · 碑文 '+lastTitle():''),W/2,76);
   const dv=ctx.createLinearGradient(W/2-250,0,W/2+250,0);dv.addColorStop(0,'rgba(232,201,138,0)');dv.addColorStop(.5,'rgba(232,201,138,.45)');dv.addColorStop(1,'rgba(232,201,138,0)');ctx.fillStyle=dv;ctx.fillRect(W/2-250,88,500,1);
   /* 左：十三誓约，两列七行。多出的一行压紧一点，别顶到底部提示。 */
   ctx.textAlign='left';ctx.fillStyle='#d5c39e';ctx.font='15px "Songti SC","SimSun",serif';ctx.fillText('剑 冢 十 三 誓',54,118);
