@@ -7503,6 +7503,48 @@ function refreshTip(){
   el.style.display='';
 }
 function hideTip(){const el=document.getElementById('tip');if(el)el.style.display='none'}
+
+/* ===== 存档转移：把长线进度与当前断点打包带走，换设备能接回来 =====
+   只导剑狱自己的键（lx_meta / 断点 / 设置），不碰主游戏 lingxu.save.v1——
+   那是《灵墟》本体的命簿，导进来会污染另一款游戏的存档。 */
+const SAVE_EXPORT_KEYS=['lx_meta','lingxu.dungeon.last.v1','lingxu.dungeon.set.v1'];
+function exportSaveText(){
+  const data={app:'lingxu-dungeon',version:1,at:new Date().toISOString(),data:{}};
+  for(const k of SAVE_EXPORT_KEYS){
+    try{const v=localStorage.getItem(k);if(v!=null)data.data[k]=JSON.parse(v)}catch(e){}
+  }
+  return JSON.stringify(data);
+}
+function importSaveText(text){
+  try{
+    const d=JSON.parse(String(text||'').replace(/^\uFEFF/,''));
+    if(!d||d.app!=='lingxu-dungeon'||!d.data||typeof d.data!=='object')return {ok:false,msg:'不是剑狱存档'};
+    if(d.version!==1)return {ok:false,msg:'存档版本不兼容'};
+    let n=0;
+    for(const k of SAVE_EXPORT_KEYS){
+      if(!(k in d.data))continue;
+      localStorage.setItem(k,JSON.stringify(d.data[k]));n++;
+    }
+    if(!n)return {ok:false,msg:'存档里没有可恢复的内容'};
+    return {ok:true,msg:'已接回 '+n+' 份存档，马上重开'};
+  }catch(e){return {ok:false,msg:'读不出来，确认是完整的存档 JSON'}}
+}
+function transferSave(){
+  const act=prompt('存档转移：输入 1 导出带走 / 输入 2 导入接回 / 取消退出','1');
+  if(act==null)return;
+  if(/\[sS]?1/.test(act)){
+    const raw=exportSaveText();
+    try{navigator.clipboard.writeText(raw);showNotice('存档已复制，也可从下载文件取回',2.6)}catch(e){showNotice('存档已生成，见下载文件',2.6)}
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='剑狱-存档-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}catch(e){}
+  }else if(/\[sS]?2/.test(act)){
+    const text=prompt('粘贴之前导出的存档 JSON：','');
+    if(text==null)return;
+    const r=importSaveText(text);
+    showNotice(r.msg,2.6);
+    if(r.ok)setTimeout(()=>location.reload(),700);
+  }
+}
+
 function loadStage(i){
   /* 旁白看过就直接进关，这条路上没人把 mode 切回来；在这里收口，
      免得选人页按了 Enter、关卡已经加载却还停在选人界面。 */
@@ -8813,6 +8855,7 @@ function step(dt){
   /* 轮回录是只读的卷宗：打开时世界定住，C / Esc 收起。 */
   if(mode==='record'){
     if(rawTap('KeyC')||tap('Escape')){closeRecord();return}
+    if(rawTap('KeyT')){transferSave();return}
     updateFx(dt*.06);return;
   }
   if(mode==='endChoice'){
@@ -18764,7 +18807,7 @@ function drawRecord(){
     ctx.fillText('第 '+r.n+' 世 · '+(r.endless?('无尽 · 第 '+r.endless+' 层'):(r.victory?'剑山已破':'行至 '+r.zone))+et+' · '+r.score+' 分 · 斩敌 '+r.kills,rx+22,y);
     ctx.fillStyle='rgba(120,134,130,.1)';ctx.fillRect(rx,y+13,368,1);
   });
-  ctx.textAlign='center';ctx.fillStyle='rgba(232,201,138,'+(.45+.2*Math.sin(runTime*3))+')';ctx.font='13px "Songti SC","SimSun",serif';ctx.fillText('C / Esc 收起',W/2,H-22);
+  ctx.textAlign='center';ctx.fillStyle='rgba(232,201,138,'+(.45+.2*Math.sin(runTime*3))+')';ctx.font='13px "Songti SC","SimSun",serif';ctx.fillText('C / Esc 收起 · T 存档转移',W/2,H-22);
   ctx.restore();
 }
 function drawMap(){
@@ -19510,6 +19553,9 @@ if(/[?&]test=1/.test(location.search)){
     room(){return {phase:roomStateOf(0).phase,chest:!!roomStateOf(0).chest}},
     /* 回山链路验收：走真正的 winRun / leaveDungeon，只省掉整局赶路，不改结算。 */
     win(){ winRun(); return {mode,victory,recorded:runRecorded} },
+    /* 存档转移：只给测试用，绕过 prompt 直接取/写 JSON。 */
+    saveExport(){return exportSaveText()},
+    saveImport(text){const r=importSaveText(text);if(r.ok){META=Object.assign(META,JSON.parse(localStorage.getItem('lx_meta')||'{}'))}return r},
     leave(){ leaveDungeon(); return {mode,recorded:runRecorded} },
     /* 定向出招：把前摇压到 0.12s，只用于验证三招的判定与预警都能走通。 */
     force(kind,wd=.12){
