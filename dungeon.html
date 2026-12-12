@@ -8224,8 +8224,9 @@ function mtDrawSkills(){
     const sel=MT.skill.id!==null&&MT.skill.idx===i;
     mtPlate(R.x,R.y,R.w,R.h,8);
     const pg=ctx.createLinearGradient(0,R.y,0,R.y+R.h);
-    pg.addColorStop(0,locked?'rgba(28,13,15,.92)':ready?'rgba(24,28,32,.9)':'rgba(9,12,16,.86)');
-    pg.addColorStop(1,locked?'rgba(13,6,8,.94)':ready?'rgba(7,10,13,.92)':'rgba(5,7,10,.86)');
+    /* 技能格压在战斗视野上，降透明度让角色/敌人透出来；文字仍全不透明。 */
+    pg.addColorStop(0,locked?'rgba(28,13,15,.62)':ready?'rgba(24,28,32,.58)':'rgba(9,12,16,.54)');
+    pg.addColorStop(1,locked?'rgba(13,6,8,.7)':ready?'rgba(7,10,13,.64)':'rgba(5,7,10,.58)');
     ctx.fillStyle=pg;ctx.fill();
     mtPlate(R.x,R.y,R.w,R.h,8);
     ctx.strokeStyle=sel?'#f6e7c4':locked?'rgba(188,86,86,.5)':ready?'rgba(201,164,92,.55)':'rgba(74,84,94,.45)';
