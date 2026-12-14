@@ -39719,21 +39719,21 @@ if (!PORTAL_2D) {
 }
 var abyssReady = PORTAL_2D ? false : null;
 if (!PORTAL_2D) {
-  fetch("./abyss.html", { method: "HEAD", cache: "no-store" }).then((r) => {
-    abyssReady = r.ok;
+  fetch("./abyss.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+    abyssReady = /灵墟 · 心渊/.test(t);
   }).catch(() => {
     abyssReady = false;
   });
 }
 var dungeonReady = null;
-fetch("./dungeon.html", { method: "HEAD", cache: "no-store" }).then((r) => {
-  dungeonReady = r.ok;
+fetch("./dungeon.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+  dungeonReady = /秘境 · 剑狱/.test(t);
 }).catch(() => {
   dungeonReady = false;
 });
 var petalReady = null;
-fetch("./petal.html", { method: "HEAD", cache: "no-store" }).then((r) => {
-  petalReady = r.ok;
+fetch("./petal.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+  petalReady = /风回原<\/title>/.test(t);
 }).catch(() => {
   petalReady = false;
 });
