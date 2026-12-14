@@ -39721,6 +39721,8 @@ var abyssReady = PORTAL_2D ? false : null;
 if (!PORTAL_2D) {
   fetch("./abyss.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
     abyssReady = /灵墟 · 心渊/.test(t);
+    const b = document.getElementById("realm-abyss");
+    if (b) b.hidden = !abyssReady;
   }).catch(() => {
     abyssReady = false;
   });
@@ -39728,12 +39730,16 @@ if (!PORTAL_2D) {
 var dungeonReady = null;
 fetch("./dungeon.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
   dungeonReady = /秘境 · 剑狱/.test(t);
+  const b = document.getElementById("realm-dungeon");
+  if (b) b.hidden = !dungeonReady;
 }).catch(() => {
   dungeonReady = false;
 });
 var petalReady = null;
 fetch("./petal.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
   petalReady = /风回原<\/title>/.test(t);
+  const b = document.getElementById("realm-petal");
+  if (b) b.hidden = !petalReady;
 }).catch(() => {
   petalReady = false;
 });
