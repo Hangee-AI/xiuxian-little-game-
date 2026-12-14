@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#080c12" />
-<title>灵墟 · 实景</title>
+<title>灵墟 · 后山秘境</title>
 <link rel="icon" href="data:," />
-<meta name="description" content="灵墟 · 实景：纯代码 three.js 第一人称八景——山门、广场、藏经阁、丹房、剑冢、秘境、渡劫台、迷雾林。" />
+<meta name="description" content="灵墟 · 后山秘境：纯代码 three.js 第一人称五景——后山·山坳、心渊·守塔人、雾林·听雾、烬灯·长明、后山深处·石阵。" />
 <style>
   @font-face {
     font-family: "Lingxu Serif";
@@ -152,7 +152,7 @@
   #hint .hint-m { display: none; }
   #hint .hint-d { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
-  /* ---------------- 八景切换条 ---------------- */
+/* ---------------- 五景切换条 ---------------- */
   #switcher {
     position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
     z-index: 23; display: flex; align-items: stretch; gap: 2px;
@@ -509,10 +509,11 @@
   @media (max-width: 760px) {
     #top { padding: 12px 13px 0; gap: 8px; }
     .brand { gap: 5px; }
-    .brand-lx { font-size: 23px; letter-spacing: .16em; }
-    .brand-sep { height: 13px; }
-    .brand-mod { font-size: 11px; letter-spacing: .24em; }
-    .brand-sub { font-size: 8px; letter-spacing: .28em; padding-left: 2px; }
+    .brand-main { gap: 6px; white-space: nowrap; }
+    .brand-lx { font-size: 20px; letter-spacing: .1em; }
+    .brand-sep { height: 11px; }
+    .brand-mod { font-size: 9px; letter-spacing: .04em; white-space: nowrap; }
+    .brand-sub { font-size: 7px; letter-spacing: .1em; padding-left: 2px; white-space: nowrap; }
     .top-right { gap: 6px; }
     .hud { padding: 6px 9px; gap: 6px; font-size: 10.5px; letter-spacing: .06em; }
     .hud b { font-size: 11.5px; }
@@ -589,32 +590,32 @@
 </style>
 </head>
 <body>
-  <canvas id="stage" aria-label="灵墟实景画面，拖动环视，行走观景"></canvas>
+  <canvas id="stage" aria-label="灵墟后山秘境画面，拖动环视，行走观景"></canvas>
   <div id="scrim-top" aria-hidden="true"></div>
   <div id="scrim-bottom" aria-hidden="true"></div>
   <div id="vignette" aria-hidden="true"></div>
 
   <header id="top">
-    <div class="brand" aria-label="灵墟 · 实景">
+    <div class="brand" aria-label="灵墟 · 后山秘境">
       <div class="brand-main">
         <span class="brand-lx">灵墟</span>
         <span class="brand-sep" aria-hidden="true"></span>
-        <span class="brand-mod">实景</span>
+        <span class="brand-mod">后山秘境</span>
       </div>
-      <div class="brand-sub">LINGXU · 八景 · 第一人称</div>
+      <div class="brand-sub">LINGXU · 后山秘境</div>
     </div>
     <div class="top-right">
       <div class="hud" id="hud" aria-live="polite">
         <span class="hud-item" id="hud-dao">未开命簿</span>
       </div>
       <nav class="top-actions" aria-label="页面操作">
-        <button class="tbtn" id="btn-journal" type="button" title="观景录：八景三十二处">
-          <span class="tb-ic">卷</span><span>观景录</span><span class="tb-n" id="hud-prog">0/32</span>
+        <button class="tbtn" id="btn-journal" type="button" title="后山秘境 · 观景录">
+          <span class="tb-ic">卷</span><span>观景录</span><span class="tb-n" id="hud-prog">0/20</span>
         </button>
         <button class="tbtn" id="btn-audio" type="button" aria-pressed="false" title="山风与磬音（本地合成，默认关）">
           <span class="tb-ic" id="audio-ic">音</span><span id="audio-txt">音息 · 关</span>
         </button>
-        <a class="tbtn" id="btn-map" href="./scenes.html" title="回舆图">
+        <a class="tbtn" id="btn-map" href="./scenes.html?scene=map" title="回舆图">
           <span class="tb-ic">舆</span><span>回舆图</span>
         </a>
         <a class="tbtn" id="btn-title" href="./index.html" title="回标题">
@@ -628,8 +629,8 @@
 
   <div id="scene-title">
     <div class="st-kicker"><span class="st-line" aria-hidden="true"></span><span id="st-no">第 壹 景</span><span class="st-line r" aria-hidden="true"></span></div>
-    <h1 id="st-name">山门 · 云阶</h1>
-    <p id="st-epi">石阶自云里下来，人自石阶上进去。</p>
+    <h1 id="st-name">后山 · 山坳</h1>
+    <p id="st-epi">三界门径，都在后山这一道山坳里。</p>
   </div>
 
   <div id="hint">
@@ -637,14 +638,14 @@
       <span class="hk">拖动</span>环视<span class="hsep">·</span>
       <span class="hk">WASD</span>行走<span class="hsep">·</span>
       <span class="hk">E</span>观景<span class="hsep">·</span>
-      <span class="hk">1–8</span>换景
+      <span class="hk">1–5</span>换景
     </span>
     <span class="hint-m">
-      <span class="hk">拖动</span>环视<span class="hsep">·</span><span class="hk">左下摇杆</span>行走<span class="hsep">·</span><span class="hk">点光点</span>观景
+      <span class="hk">拖动</span>环视<span class="hsep">·</span><span class="hk">左下摇杆</span>行走<span class="hsep">·</span><span class="hk">轻点光点</span>观景
     </span>
   </div>
 
-  <nav id="switcher" aria-label="八景切换"></nav>
+  <nav id="switcher" aria-label="后山秘境五景切换"></nav>
 
   <div id="joystick" aria-hidden="true">
     <div class="joy-base" id="joy-base">
@@ -661,15 +662,15 @@
     <article class="paper card-paper" role="dialog" aria-modal="true" aria-labelledby="card-title">
       <div class="card-seal" aria-hidden="true">灵墟</div>
       <div class="card-head">
-        <div class="card-kicker" id="card-kicker">观景笺 · 第 壹 景</div>
+        <div class="card-kicker" id="card-kicker">观景笺 · 第 壹 景 · 后山</div>
         <button class="p-x" type="button" data-close="card" aria-label="合上笺页">✕</button>
       </div>
-      <h2 id="card-title">石阶 · 回望来路</h2>
+      <h2 id="card-title">三界门径 · 三道门</h2>
       <div class="card-rule" aria-hidden="true"></div>
       <p id="card-text"></p>
       <div class="card-note" id="card-note"></div>
       <div class="card-foot">
-        <span class="card-foot-hint" id="card-foot-hint">此笺观毕，可沿石阶再走一走。</span>
+        <span class="card-foot-hint" id="card-foot-hint">此笺观毕，可沿山径再走一走。</span>
         <button class="p-btn" type="button" data-close="card">合上笺页</button>
       </div>
     </article>
@@ -681,12 +682,12 @@
     <section class="paper journal-paper" role="dialog" aria-modal="true" aria-labelledby="j-title">
       <div class="j-head">
         <div class="j-head-l">
-          <div class="j-kicker">LINGXU · 观景录</div>
-          <h2 id="j-title">八景 · 三十二处</h2>
+          <div class="j-kicker">后山秘境 · 观景录</div>
+          <h2 id="j-title">五景 · 二十处</h2>
         </div>
         <div class="j-head-r">
           <div class="j-progress">
-            <span id="j-prog-text">已观 <b>0</b> / 32</span>
+            <span id="j-prog-text">已观 <b>0</b> / 20</span>
             <div class="j-bar" aria-hidden="true"><i id="j-bar"></i></div>
           </div>
           <button class="p-x" type="button" data-close="journal" aria-label="合上录页">✕</button>
@@ -704,10 +705,10 @@
   <div id="opening">
     <div class="op-inner">
       <div class="op-brand">灵墟</div>
-      <div class="op-sub">LINGXU · 实景</div>
+      <div class="op-sub">LINGXU · 后山秘境</div>
       <div class="op-rule" aria-hidden="true"></div>
-      <div class="op-msg" id="op-msg">正在入景<span class="dots" aria-hidden="true"><i>·</i><i>·</i><i>·</i></span></div>
-      <div class="op-tip">八景<span>·</span>三十二处光点<span>·</span>第一人称山水</div>
+      <div class="op-msg" id="op-msg">正在入山<span class="dots" aria-hidden="true"><i>·</i><i>·</i><i>·</i></span></div>
+      <div class="op-tip">后山秘境<span>·</span>五景二十处观景点<span>·</span>第一人称入山</div>
     </div>
   </div>
 
@@ -715,11 +716,11 @@
   <div id="fallback">
     <div class="fb-inner">
       <div class="fb-brand">灵墟</div>
-      <div class="fb-sub">LINGXU · 实景</div>
+      <div class="fb-sub">LINGXU · 后山秘境</div>
       <div class="fb-rule" aria-hidden="true"></div>
-      <p class="fb-txt" id="fb-txt">此间山水，须得 WebGL 才画得出来。<br />你的浏览器或设备暂且画不了实景——回舆图看二维长卷，也是一样的。</p>
+      <p class="fb-txt" id="fb-txt">后山这一片雾，须得 WebGL 才画得出来。<br />你的浏览器或设备暂且画不了后山秘境——回舆图看二维长卷，也是一样的。</p>
       <div class="fb-acts">
-        <a href="./scenes.html">回舆图</a>
+        <a href="./scenes.html?scene=map">回舆图</a>
         <a href="./index.html">回标题</a>
       </div>
     </div>
@@ -727,7 +728,7 @@
 
   <noscript>
     <div style="position:fixed;inset:0;z-index:99;background:#080c12;color:#f2e6c9;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:serif;">
-      《灵墟 · 实景》需要启用 JavaScript 才能入景。<br /><a href="./scenes.html" style="color:#f0d79a;">回舆图</a>
+      《灵墟 · 后山秘境》需要启用 JavaScript 才能入山。<br /><a href="./scenes.html?scene=map" style="color:#f0d79a;">回舆图</a>
     </div>
   </noscript>
 

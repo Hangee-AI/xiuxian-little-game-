@@ -264,6 +264,46 @@ function migrateCodex(raw) {
 
 // src/data_mind.js
 var MINDS = [
+  /* ---------------- 舆图上的散事：除了等人托付，也会撞见几件小事 ---------------- */
+  {
+    id: "xiaoman_map",
+    npc: "xiao",
+    title: "\u626B\u9636\u7684\u4EBA",
+    say: "\u5C0F\u6EE1\u62C4\u7740\u626B\u5E1A\u7AD9\u5728\u77F3\u9636\u5E95\u4E0B\uFF0C\u8BF4\uFF1A\u300C\u4ECA\u5929\u626B\u5230\u7B2C\u4E03\u5341\u4E09\u7EA7\uFF0C\u5FFD\u7136\u60F3\u2014\u2014\u8FD9\u5C71\u8981\u662F\u6CA1\u4EBA\u626B\uFF0C\u4F1A\u6709\u4EBA\u8BB0\u5F97\u53F0\u9636\u672C\u6765\u7684\u6837\u5B50\u5417\uFF1F\u300D",
+    call: "\u5C0F\u6EE1\u62C4\u7740\u626B\u5E1A\u7AD9\u5728\u77F3\u9636\u5E95\u4E0B\uFF0C\u8BF4\uFF1A\u300C\u4ECA\u5929\u626B\u5230\u7B2C\u4E03\u5341\u4E09\u7EA7\uFF0C\u5FFD\u7136\u60F3\u2014\u2014\u8FD9\u5C71\u8981\u662F\u6CA1\u4EBA\u626B\uFF0C\u4F1A\u6709\u4EBA\u8BB0\u5F97\u53F0\u9636\u672C\u6765\u7684\u6837\u5B50\u5417\uFF1F\u300D",
+    need: [{ key: "visit_map", n: 1, text: "\u5728\u8206\u56FE\u4E0A\u628A\u5B97\u95E8\u5404\u9662\u8D70\u4E00\u904D" }],
+    pay: { bond: 1, merit: 6, log: "\u4F60\u628A\u8FD9\u8BDD\u8BB0\u5728\u4E86\u8D26\u4E0A\u3002\u5C0F\u6EE1\u7B11\u4E86\u7B11\uFF0C\u53C8\u4F4E\u5934\u626B\u4E0B\u4E00\u7EA7\u3002" },
+    due: 6,
+    hint: "\u53BB\u5B97\u95E8\u7684\u5404\u5904\u5730\u754C\u8D70\u4E00\u8D70",
+    scene: "map",
+    weight: 6
+  },
+  {
+    id: "baitang_map",
+    npc: "baitang",
+    title: "\u591C\u91CC\u7684\u5B57",
+    say: "\u767D\u68E0\u5728\u706F\u4E0B\u6284\u4E66\uFF0C\u7B14\u5C16\u987F\u4E86\u987F\uFF1A\u300C\u4F60\u8FC7\u6765\u770B\u770B\uFF0C\u8FD9\u4E24\u4E2A\u5B57\u662F\u4E0D\u662F\u4E00\u6837\uFF1F\u300D",
+    call: "\u767D\u68E0\u5728\u706F\u4E0B\u6284\u4E66\uFF0C\u7B14\u5C16\u987F\u4E86\u987F\uFF1A\u300C\u4F60\u8FC7\u6765\u770B\u770B\uFF0C\u8FD9\u4E24\u4E2A\u5B57\u662F\u4E0D\u662F\u4E00\u6837\uFF1F\u300D",
+    need: [{ key: "copy", n: 2, text: "\u6284\u4E24\u5377\u4E66" }],
+    pay: { bond: 1, merit: 7, log: "\u4F60\u966A\u5979\u628A\u90A3\u4E24\u4E2A\u5B57\u6284\u4E86\u53C8\u6284\u3002\u7EB8\u80CC\u900F\u58A8\uFF0C\u50CF\u662F\u900F\u51FA\u53E6\u4E00\u4E2A\u4EBA\u3002" },
+    due: 8,
+    hint: "\u53BB\u85CF\u7ECF\u9601\u6284\u4E24\u5377\u4E66",
+    scene: "map",
+    weight: 5
+  },
+  {
+    id: "peiqi_map",
+    npc: "peiqi",
+    title: "\u4E00\u682A\u5C31\u591F",
+    say: "\u88F4\u4E03\u8E72\u5728\u5899\u6839\u6652\u836F\uFF0C\u62AC\u5934\u95EE\uFF1A\u300C\u4F60\u91C7\u836F\u7684\u65F6\u5019\uFF0C\u662F\u6311\u6700\u5927\u7684\uFF0C\u8FD8\u662F\u6311\u6700\u987A\u624B\u7684\uFF1F\u300D",
+    call: "\u88F4\u4E03\u8E72\u5728\u5899\u6839\u6652\u836F\uFF0C\u62AC\u5934\u95EE\uFF1A\u300C\u4F60\u91C7\u836F\u7684\u65F6\u5019\uFF0C\u662F\u6311\u6700\u5927\u7684\uFF0C\u8FD8\u662F\u6311\u6700\u987A\u624B\u7684\uFF1F\u300D",
+    need: [{ key: "herb", n: 1, text: "\u4EB2\u624B\u91C7\u4E00\u682A\u836F" }],
+    pay: { bond: 1, merit: 4, log: "\u4F60\u628A\u836F\u644A\u5F00\u7ED9\u4ED6\u770B\u3002\u4ED6\u6311\u4E86\u6311\uFF0C\u8BF4\uFF1A\u300C\u884C\uFF0C\u6CA1\u4F24\u6839\u3002\u300D" },
+    due: 6,
+    hint: "\u53BB\u836F\u5703\u6216\u6797\u5B50\u91CC\u91C7\u4E00\u682A\u836F",
+    scene: "map",
+    weight: 4
+  },
   /* ---------------- 随身散事：不挑地方，按年浮上心来 ---------------- */
   {
     id: "newbie_start",
@@ -14408,6 +14448,10 @@ function newLife() {
     // 只有某个人会给你的东西（id -> { name, desc, year, from }）
     mindSeen: {},
     // 场景叫住过你的年份（scene -> year），免得反复弹
+    mindSnooze: {},
+    // 说了「先记着」的事：到哪一年再提（id -> year）
+    mindLast: {},
+    // 每个场景上一回叫住你的是哪一件（下次换一件，别老是同一个人）
     relicMemo: [],
     // 前世带回来的旧物：只作念想，不作属性（人每世重排，东西认得你）
     /* 因果账：欠、恩、仇、约。到了日子，人和事自己找上门 */
@@ -14571,6 +14615,8 @@ function ensure(state2) {
   if (l.mindLock === void 0) l.mindLock = -1;
   if (!l.keepsakes || typeof l.keepsakes !== "object") l.keepsakes = {};
   if (!l.mindSeen || typeof l.mindSeen !== "object") l.mindSeen = {};
+  if (!l.mindSnooze || typeof l.mindSnooze !== "object") l.mindSnooze = {};
+  if (!l.mindLast || typeof l.mindLast !== "object") l.mindLast = {};
   if (!Array.isArray(l.relicMemo)) l.relicMemo = [];
   if (!Array.isArray(l.ledger)) l.ledger = [];
   if (!l.ledgerDone || typeof l.ledgerDone !== "object") l.ledgerDone = {};
@@ -23208,10 +23254,23 @@ function mindSceneCall(state2, scene) {
     };
   }
   if (l.mindSeen[scene] === l.year || l.mind.length >= MIND_MAX) return null;
-  const cand = MINDS.filter((d) => d.scene === scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
+  const cand = MINDS.filter((d) => d.scene === scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && !(l.mindSnooze[d.id] > l.year) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
   if (cand.length) {
-    const d = cand[0];
+    const lastId = l.mindLast[scene];
+    let pool = cand.filter((x) => x.id !== lastId);
+    if (!pool.length) pool = cand;
+    const wsum = pool.reduce((n2, x) => n2 + Math.max(1, x.weight || 1), 0);
+    let roll2 = Math.random() * wsum;
+    let d = pool[pool.length - 1];
+    for (const x of pool) {
+      roll2 -= Math.max(1, x.weight || 1);
+      if (roll2 <= 0) {
+        d = x;
+        break;
+      }
+    }
     l.mindSeen[scene] = l.year;
+    l.mindLast[scene] = d.id;
     const who = d.party ? { name: partyNames(state2, d).join("\u3001"), role: "\u4E24\u4E2A\u4EBA\u7684\u4E8B" } : d.npc ? NPCS[d.npc] || { name: d.npc, role: "" } : { name: "\u81EA\u5DF1", role: "\u7B54\u5E94\u8FC7\u81EA\u5DF1\u7684\u4E8B" };
     return { kind: "offer", id: d.id, def: d, title: d.title, who, line: d.call || d.say };
   }
@@ -23246,6 +23305,13 @@ function mindOffer(state2, id) {
   l.mind.push({ id, got: l.year, due: l.year + (d.due || 8) });
   const who = d.npc ? (NPCS[d.npc] || {}).name : "\u4F60\u81EA\u5DF1";
   log6(state2, "bond", `${who}\u6258\u4F60\u4E00\u4EF6\u4E8B\uFF1A${d.title}\u3002`, d.npc || null);
+  return true;
+}
+function mindSnooze(state2, id, years = 3) {
+  const l = ensure(state2);
+  const d = mindDef(id);
+  if (!d || l.mindDone[id] || l.mindLost[id] || l.mind.some((m) => m.id === id)) return false;
+  l.mindSnooze[id] = l.year + Math.max(1, years | 0);
   return true;
 }
 function keepsakeList(state2) {
@@ -34113,6 +34179,18 @@ function claimPetalReward(state2) {
 // src/scenes.js
 ensureSerifFont();
 var PORTAL_2D = typeof window !== "undefined" && !!window.__LINGXU_2D_ONLY;
+var EMBED = new URLSearchParams(location.search).get("embed") === "1";
+if (EMBED) {
+  document.documentElement.classList.add("embed");
+  document.body.classList.add("embed");
+}
+function notifyEmbedClose() {
+  if (!EMBED) return;
+  try {
+    parent.postMessage({ type: "lx-panel-close" }, "*");
+  } catch {
+  }
+}
 var SCENES = {
   gate: {
     name: "\u5C71\u95E8",
@@ -34165,7 +34243,7 @@ var SCENES = {
     name: "\u85CF\u7ECF\u9601",
     sub: "\u6284\u4E00\u5377\u7ECF",
     img: "./assets/pano/library.jpg",
-    imgPool: ["abyss-glb-full", "abyss-menu", "abyss-world"],
+    imgPool: ["library", "library-in"],
     spots: [
       { x: 50, y: 58, label: "\u53D6\u4E00\u5377\u7ECF", act: "readlib" },
       { x: 18, y: 22, label: "\u7A97 \xB7 \u4E00\u7EBF\u5929\u5149", act: "look", id: "library_window", text: "\u7A97\u5F00\u5728\u5F88\u9AD8\u7684\u5730\u65B9\uFF0C\u5149\u53EA\u5728\u6B63\u5348\u843D\u4E0B\u6765\u4E00\u5C0F\u7247\u3002\u4ED6\u4EEC\u8BF4\uFF0C\u6284\u7ECF\u8981\u770B\u8FD9\u4E00\u7247\u5149\u8D70\u5230\u54EA\u513F\u3002" }
@@ -34175,7 +34253,7 @@ var SCENES = {
     name: "\u8FF7\u96FE\u68EE\u6797",
     sub: "\u91C7\u836F",
     img: "./assets/pano/forest.jpg",
-    imgPool: ["abyss-bloom", "abyss-glb-world", "abyss-world"],
+    imgPool: ["forest", "forest2", "forest3", "forest4", "forest5", "forest6", "forest7"],
     spots: [
       { x: 50, y: 60, label: "\u5FAA\u58F0\u6DF1\u5165", act: "listen" },
       { x: 19, y: 76, label: "\u754C\u77F3 \xB7 \u5165\u8005\u81EA\u614E", act: "look", id: "forest_stone", text: "\u754C\u77F3\u4E0A\u523B\u7740\u300C\u5165\u8005\u81EA\u614E\u300D\u56DB\u4E2A\u5B57\u3002\u4E0B\u9762\u6709\u4EBA\u7528\u70AD\u6DFB\u4E86\u4E00\u53E5\uFF1A\u300C\u4E0D\u6562\u3002\u300D" }
@@ -34185,7 +34263,6 @@ var SCENES = {
     name: "\u4E39\u623F",
     sub: "\u70BC\u4E00\u7089\u4E39",
     img: "./assets/pano/alchemy.jpg",
-    imgPool: ["abyss-glb-full", "abyss-dom", "abyss-world"],
     spots: [
       { x: 50, y: 60, label: "\u7089\u524D \xB7 \u843D\u836F", act: "alchemy" },
       { x: 20, y: 72, label: "\u836F\u5703 \xB7 \u65AD\u9504", act: "look", id: "alchemy_hoe", text: "\u4E00\u628A\u65AD\u9504\u63D2\u5728\u5784\u8FB9\uFF0C\u67C4\u4E0A\u7F20\u7740\u5E03\u3002\u5E03\u5DF2\u7ECF\u70C2\u4E86\uFF0C\u7F20\u4E86\u4E0D\u6B62\u4E00\u9053\u2014\u2014\u6709\u4EBA\u5728\u8FD9\u513F\u79CD\u4E86\u5F88\u591A\u5E74\u3002" }
@@ -34195,7 +34272,6 @@ var SCENES = {
     name: "\u5251\u51A2",
     sub: "\u62E9\u4E00\u67C4\u5251",
     img: "./assets/pano/sword.jpg",
-    imgPool: ["abyss-combat", "abyss-combat2", "abyss-glb-combat", "abyss-final-combat"],
     spots: [
       { x: 50, y: 62, label: "\u62D4\u5251", act: "sword" },
       { x: 16, y: 44, label: "\u5251\u7891 \xB7 \u78E8\u5E73\u7684\u540D\u5B57", act: "look", id: "sword_stele", text: "\u7891\u4E0A\u7684\u540D\u5B57\u88AB\u4EBA\u4E00\u5200\u4E00\u5200\u78E8\u8FC7\uFF0C\u53EA\u5269\u4E00\u7247\u51F9\u3002\u78E8\u5F97\u5F88\u6162\u3001\u5F88\u6574\u9F50\u2014\u2014\u4E0D\u662F\u6068\uFF0C\u662F\u4E0D\u60F3\u8BA9\u4EBA\u77E5\u9053\u3002" },
@@ -34206,6 +34282,7 @@ var SCENES = {
     name: "\u79D8\u5883",
     sub: "\u5BFB\u4E09\u4FE1\u7269",
     img: "./assets/pano/realm.jpg",
+    imgPool: ["realm", "realm2", "realm8"],
     spots: [
       { x: 50, y: 58, label: "\u63A8\u95E8\u800C\u5165", act: "realm" },
       /* 后山三界门径是另一套 3D 试炼，别让人先绕进秘境面板才找得到入口。 */
@@ -34231,7 +34308,6 @@ var SCENES = {
     name: "\u7B26\u5C71 \xB7 \u6731\u7802\u5D16",
     sub: "\u753B\u4E00\u9053\u7B26",
     img: "./assets/pano/fu.jpg",
-    imgPool: ["abyss-glb-full", "abyss-world", "abyss-hero"],
     spots: [
       { x: 72, y: 72, label: "\u77F3\u6848 \xB7 \u94FA\u7EB8\u6536\u7B14", act: "drawfu" },
       { x: 22, y: 34, label: "\u5D16\u58C1 \xB7 \u524D\u4EBA\u7B14\u610F", act: "look", id: "fu_cliff", text: "\u5D16\u58C1\u4E0A\u6709\u4E00\u6574\u7247\u6731\u7802\u7EA2\uFF0C\u7EA2\u91CC\u538B\u7740\u51E0\u9053\u7B14\u950B\u3002\u6CA1\u6709\u843D\u6B3E\u2014\u2014\u523B\u7684\u4EBA\u663E\u7136\u4E0D\u6253\u7B97\u8BA9\u8C01\u8BA4\u51FA\u6765\u3002" },
@@ -34243,7 +34319,6 @@ var SCENES = {
     name: "\u9635\u773C \xB7 \u65E7\u9635\u7A9F",
     sub: "\u843D\u4E00\u5EA7\u9635",
     img: "./assets/pano/zhen.jpg",
-    imgPool: ["abyss-glb-full", "abyss-world", "abyss-inspect-gate"],
     spots: [
       { x: 50, y: 74, label: "\u7A9F\u5FC3 \xB7 \u8E0F\u4F4D\u843D\u773C", act: "setzhen" },
       { x: 24, y: 66, label: "\u6B8B\u9635 \xB7 \u7F3A\u4E86\u4E00\u89D2", act: "look", id: "zhen_broken", text: "\u5730\u4E0A\u9635\u7EB9\u6B8B\u4E86\u5927\u534A\uFF0C\u72EC\u7F3A\u4E1C\u5317\u4E00\u89D2\u3002\u7F3A\u5F97\u6574\u9F50\uFF0C\u50CF\u662F\u88AB\u4EBA\u62A0\u8D70\u7684\u3002" },
@@ -34255,7 +34330,6 @@ var SCENES = {
     name: "\u767E\u5B9D\u9601",
     sub: "\u7075\u77F3\u4E70\u5356",
     img: "./assets/pano/shop.jpg",
-    imgPool: ["abyss-glb-full", "abyss-menu", "abyss-world"],
     spots: [
       { x: 74, y: 66, label: "\u67DC\u53F0 \xB7 \u4E70\u5356", act: "shop" },
       { x: 22, y: 30, label: "\u67B6\u9876 \xB7 \u843D\u7070\u7684\u5323\u5B50", act: "look", id: "shop_box", text: "\u6700\u4E0A\u5C42\u4E00\u53EA\u5323\u5B50\u843D\u4E86\u7070\uFF0C\u7070\u91CC\u6709\u4E00\u5708\u5E72\u51C0\u7684\u6307\u75D5\u2014\u2014\u6709\u4EBA\u6700\u8FD1\u78B0\u8FC7\uFF0C\u53C8\u653E\u56DE\u53BB\u4E86\u3002" },
@@ -34427,6 +34501,9 @@ var meritEl = document.getElementById("merit");
 var promptEl = document.getElementById("prompt");
 var toastEl = document.getElementById("toast");
 var panelRoot = document.getElementById("panel-root");
+if (EMBED) panelRoot.addEventListener("click", (e) => {
+  if (e.target === panelRoot) notifyEmbedClose();
+});
 var fogEl = document.getElementById("fog");
 var ageEl = document.getElementById("r-age");
 var leftEl = document.getElementById("r-left");
@@ -34907,6 +34984,11 @@ function showMindCall(scene) {
           syncHud();
           toast(`\u5FC3\u4E0A\u591A\u4E86\u4E00\u4EF6\u4E8B\uFF1A${c.title}`);
         }
+      } else if (a === "later" && c.kind === "offer") {
+        if (mindSnooze(state, c.id, 3)) {
+          save();
+          toast("\u8BB0\u4E0B\u4E86\u3002\u8FC7\u51E0\u5E74\u4ED6\u518D\u5F00\u53E3\u3002");
+        }
       } else if (a === "settle" || a === "open") {
         openPanel("mind");
       }
@@ -35324,7 +35406,8 @@ function onSpot(s, noFate) {
     return;
   }
   if (s.act === "backgate") {
-    fogTo("gate", "\u5C71\u95E8 \xB7 \u4E91\u6DF1\u4E0D\u77E5\u5904");
+    save();
+    location.href = "./panorama.html?pano=gate&nointro=1";
     return;
   }
   if (s.act === "plaza") {
@@ -35416,9 +35499,14 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("#back-map");
   if (!b) return;
   e.preventDefault();
+  if (EMBED) {
+    notifyEmbedClose();
+    return;
+  }
   if (cur2 !== "map") fogTo("map", "\u5B97\u95E8 \xB7 \u8206\u56FE");
 });
 document.addEventListener("keydown", (e) => {
+  if (EMBED) return;
   if (e.key !== "Escape" || battleActive() || fogBusy) return;
   if (panelRoot.classList.contains("open")) return;
   if (document.querySelector(".moment")) return;
@@ -35585,6 +35673,9 @@ function closePanel() {
   panelRoot.dataset.pid = "";
   document.removeEventListener("keydown", onEsc);
   if (cancel) cancel();
+  if (EMBED) setTimeout(() => {
+    if (!panelRoot.classList.contains("open")) notifyEmbedClose();
+  }, 260);
 }
 var onEsc = (e) => {
   if (e.key !== "Escape" || battleActive()) return;
@@ -37077,7 +37168,14 @@ function openBackhill(fromScene = false) {
     return;
   }
   save();
-  window.open("./backhill.html?from=lingxu2d", "lingxu-backhill");
+  if (EMBED) {
+    try {
+      parent.postMessage({ type: "lx-goto", href: "./shijing.html?from=scenes" }, "*");
+    } catch {
+    }
+    return;
+  }
+  location.href = "./shijing.html?from=scenes";
 }
 var dungeonFrame = null;
 var dungeonClosing = false;
@@ -39613,8 +39711,8 @@ var CAST_TAG_LINE = {
 };
 var backhillReady = PORTAL_2D ? false : null;
 if (!PORTAL_2D) {
-  fetch("./backhill.html", { method: "HEAD", cache: "no-store" }).then((r) => {
-    backhillReady = r.ok;
+  fetch("./shijing.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+    backhillReady = /后山秘境<\/title>/.test(t);
   }).catch(() => {
     backhillReady = false;
   });

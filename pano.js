@@ -19598,6 +19598,46 @@ function readSave() {
 
 // src/data_mind.js
 var MINDS = [
+  /* ---------------- 舆图上的散事：除了等人托付，也会撞见几件小事 ---------------- */
+  {
+    id: "xiaoman_map",
+    npc: "xiao",
+    title: "\u626B\u9636\u7684\u4EBA",
+    say: "\u5C0F\u6EE1\u62C4\u7740\u626B\u5E1A\u7AD9\u5728\u77F3\u9636\u5E95\u4E0B\uFF0C\u8BF4\uFF1A\u300C\u4ECA\u5929\u626B\u5230\u7B2C\u4E03\u5341\u4E09\u7EA7\uFF0C\u5FFD\u7136\u60F3\u2014\u2014\u8FD9\u5C71\u8981\u662F\u6CA1\u4EBA\u626B\uFF0C\u4F1A\u6709\u4EBA\u8BB0\u5F97\u53F0\u9636\u672C\u6765\u7684\u6837\u5B50\u5417\uFF1F\u300D",
+    call: "\u5C0F\u6EE1\u62C4\u7740\u626B\u5E1A\u7AD9\u5728\u77F3\u9636\u5E95\u4E0B\uFF0C\u8BF4\uFF1A\u300C\u4ECA\u5929\u626B\u5230\u7B2C\u4E03\u5341\u4E09\u7EA7\uFF0C\u5FFD\u7136\u60F3\u2014\u2014\u8FD9\u5C71\u8981\u662F\u6CA1\u4EBA\u626B\uFF0C\u4F1A\u6709\u4EBA\u8BB0\u5F97\u53F0\u9636\u672C\u6765\u7684\u6837\u5B50\u5417\uFF1F\u300D",
+    need: [{ key: "visit_map", n: 1, text: "\u5728\u8206\u56FE\u4E0A\u628A\u5B97\u95E8\u5404\u9662\u8D70\u4E00\u904D" }],
+    pay: { bond: 1, merit: 6, log: "\u4F60\u628A\u8FD9\u8BDD\u8BB0\u5728\u4E86\u8D26\u4E0A\u3002\u5C0F\u6EE1\u7B11\u4E86\u7B11\uFF0C\u53C8\u4F4E\u5934\u626B\u4E0B\u4E00\u7EA7\u3002" },
+    due: 6,
+    hint: "\u53BB\u5B97\u95E8\u7684\u5404\u5904\u5730\u754C\u8D70\u4E00\u8D70",
+    scene: "map",
+    weight: 6
+  },
+  {
+    id: "baitang_map",
+    npc: "baitang",
+    title: "\u591C\u91CC\u7684\u5B57",
+    say: "\u767D\u68E0\u5728\u706F\u4E0B\u6284\u4E66\uFF0C\u7B14\u5C16\u987F\u4E86\u987F\uFF1A\u300C\u4F60\u8FC7\u6765\u770B\u770B\uFF0C\u8FD9\u4E24\u4E2A\u5B57\u662F\u4E0D\u662F\u4E00\u6837\uFF1F\u300D",
+    call: "\u767D\u68E0\u5728\u706F\u4E0B\u6284\u4E66\uFF0C\u7B14\u5C16\u987F\u4E86\u987F\uFF1A\u300C\u4F60\u8FC7\u6765\u770B\u770B\uFF0C\u8FD9\u4E24\u4E2A\u5B57\u662F\u4E0D\u662F\u4E00\u6837\uFF1F\u300D",
+    need: [{ key: "copy", n: 2, text: "\u6284\u4E24\u5377\u4E66" }],
+    pay: { bond: 1, merit: 7, log: "\u4F60\u966A\u5979\u628A\u90A3\u4E24\u4E2A\u5B57\u6284\u4E86\u53C8\u6284\u3002\u7EB8\u80CC\u900F\u58A8\uFF0C\u50CF\u662F\u900F\u51FA\u53E6\u4E00\u4E2A\u4EBA\u3002" },
+    due: 8,
+    hint: "\u53BB\u85CF\u7ECF\u9601\u6284\u4E24\u5377\u4E66",
+    scene: "map",
+    weight: 5
+  },
+  {
+    id: "peiqi_map",
+    npc: "peiqi",
+    title: "\u4E00\u682A\u5C31\u591F",
+    say: "\u88F4\u4E03\u8E72\u5728\u5899\u6839\u6652\u836F\uFF0C\u62AC\u5934\u95EE\uFF1A\u300C\u4F60\u91C7\u836F\u7684\u65F6\u5019\uFF0C\u662F\u6311\u6700\u5927\u7684\uFF0C\u8FD8\u662F\u6311\u6700\u987A\u624B\u7684\uFF1F\u300D",
+    call: "\u88F4\u4E03\u8E72\u5728\u5899\u6839\u6652\u836F\uFF0C\u62AC\u5934\u95EE\uFF1A\u300C\u4F60\u91C7\u836F\u7684\u65F6\u5019\uFF0C\u662F\u6311\u6700\u5927\u7684\uFF0C\u8FD8\u662F\u6311\u6700\u987A\u624B\u7684\uFF1F\u300D",
+    need: [{ key: "herb", n: 1, text: "\u4EB2\u624B\u91C7\u4E00\u682A\u836F" }],
+    pay: { bond: 1, merit: 4, log: "\u4F60\u628A\u836F\u644A\u5F00\u7ED9\u4ED6\u770B\u3002\u4ED6\u6311\u4E86\u6311\uFF0C\u8BF4\uFF1A\u300C\u884C\uFF0C\u6CA1\u4F24\u6839\u3002\u300D" },
+    due: 6,
+    hint: "\u53BB\u836F\u5703\u6216\u6797\u5B50\u91CC\u91C7\u4E00\u682A\u836F",
+    scene: "map",
+    weight: 4
+  },
   /* ---------------- 随身散事：不挑地方，按年浮上心来 ---------------- */
   {
     id: "newbie_start",
@@ -30197,6 +30237,10 @@ function newLife() {
     // 只有某个人会给你的东西（id -> { name, desc, year, from }）
     mindSeen: {},
     // 场景叫住过你的年份（scene -> year），免得反复弹
+    mindSnooze: {},
+    // 说了「先记着」的事：到哪一年再提（id -> year）
+    mindLast: {},
+    // 每个场景上一回叫住你的是哪一件（下次换一件，别老是同一个人）
     relicMemo: [],
     // 前世带回来的旧物：只作念想，不作属性（人每世重排，东西认得你）
     /* 因果账：欠、恩、仇、约。到了日子，人和事自己找上门 */
@@ -30360,6 +30404,8 @@ function ensure(state) {
   if (l.mindLock === void 0) l.mindLock = -1;
   if (!l.keepsakes || typeof l.keepsakes !== "object") l.keepsakes = {};
   if (!l.mindSeen || typeof l.mindSeen !== "object") l.mindSeen = {};
+  if (!l.mindSnooze || typeof l.mindSnooze !== "object") l.mindSnooze = {};
+  if (!l.mindLast || typeof l.mindLast !== "object") l.mindLast = {};
   if (!Array.isArray(l.relicMemo)) l.relicMemo = [];
   if (!Array.isArray(l.ledger)) l.ledger = [];
   if (!l.ledgerDone || typeof l.ledgerDone !== "object") l.ledgerDone = {};
@@ -39442,6 +39488,61 @@ function showLine(text) {
   clearTimeout(lineTimer);
   lineTimer = setTimeout(() => el.classList.remove("on"), 5200);
 }
+var embedFrame = null;
+var embedStyleOn = false;
+function ensureEmbedStyle() {
+  if (embedStyleOn || document.getElementById("embed-panel-style")) return;
+  embedStyleOn = true;
+  const st = document.createElement("style");
+  st.id = "embed-panel-style";
+  st.textContent = "#embed-panel{position:fixed;inset:0;z-index:260;opacity:0;transition:opacity .22s ease;background:rgba(4,6,9,.2);}#embed-panel.on{opacity:1;}#embed-panel iframe{display:block;width:100%;height:100%;border:0;background:transparent;}";
+  document.head.appendChild(st);
+}
+function openEmbedPanel(pid) {
+  if (embedFrame || !pid) return;
+  ensureEmbedStyle();
+  flushSaveFromDisk();
+  const wrap = document.createElement("div");
+  wrap.id = "embed-panel";
+  const f = document.createElement("iframe");
+  f.src = "./scenes.html?panel=" + encodeURIComponent(pid) + "&embed=1";
+  f.title = "\u8D26\u672C";
+  f.setAttribute("allow", "autoplay");
+  f.setAttribute("allowtransparency", "true");
+  wrap.appendChild(f);
+  document.body.appendChild(wrap);
+  embedFrame = wrap;
+  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add("on")));
+}
+function closeEmbedPanel() {
+  if (!embedFrame) return;
+  const wrap = embedFrame;
+  embedFrame = null;
+  wrap.classList.remove("on");
+  setTimeout(() => wrap.remove(), 280);
+  try {
+    saved = migrateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")) || {};
+  } catch {
+    saved = {};
+  }
+  syncMerit();
+  updateYearHud();
+  if (typeof refreshSpots === "function") refreshSpots();
+}
+window.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "lx-panel-close") closeEmbedPanel();
+  if (e.data && e.data.type === "lx-goto" && typeof e.data.href === "string" && e.data.href.startsWith("./")) {
+    closeEmbedPanel();
+    location.href = e.data.href;
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && embedFrame) {
+    e.preventDefault();
+    e.stopPropagation();
+    closeEmbedPanel();
+  }
+}, true);
 function readSave2() {
   return migrateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")) || {};
 }
@@ -40396,10 +40497,7 @@ function onSpot(s) {
     return;
   }
   if (s.act === "panel") {
-    flushSaveFromDisk();
-    fogTo(() => {
-      location.href = `./scenes.html?panel=${s.to}`;
-    });
+    openEmbedPanel(s.to);
     return;
   }
   if (s.act === "spirit") {
@@ -40794,6 +40892,15 @@ if (!IS_GATE) {
   ended = true;
   const hint = document.getElementById("hint");
   if (hint) hint.textContent = "\u62D6\u52A8 \xB7 \u73AF\u89C6\u6B64\u666F";
+  try {
+    const pv = PANO === "library-in" ? "library" : PANO === "realm-2" ? "realm" : PANO;
+    if (pv && pv !== "gate" && localStorage.getItem(SAVE_KEY)) {
+      saveNow((c) => {
+        mindDo(c, "visit_" + pv, 1);
+      });
+    }
+  } catch {
+  }
   const NAMES = {
     plaza: "\u5B97\u95E8\u5E7F\u573A",
     alchemy: "\u70BC\u4E39\u623F",
@@ -41117,6 +41224,7 @@ function panoPaused() {
   if (!ended) return true;
   if (genderGate && genderGate.classList.contains("on")) return true;
   if (panelRoot.classList.contains("open")) return true;
+  if (embedFrame) return true;
   if (document.body.classList.contains("in-battle")) return true;
   if (document.body.classList.contains("in-beast")) return true;
   return false;
