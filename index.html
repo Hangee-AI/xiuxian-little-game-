@@ -9,11 +9,9 @@
       <meta property="og:type" content="website" />
     <meta property="og:title" content="灵墟 · 仙途" />
     <meta property="og:description" content="修仙人生模拟：测灵根、看命簿、入剑狱、回山落账，一世一世地走。" />
-    <meta property="og:image" content="https://xiuxian1-a10.pages.dev/assets/scenes/gate.jpg" />
+    <meta property="og:image" content="https://xiuxian1-a10.pages.dev/assets/gate-v2-CywcbLcl.jpg" />
     <meta name="theme-color" content="#05060a" />
-    <script type="module" crossorigin src="./assets/index-Dc-f_8-h.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BciEp-n6.css">
-  <style>
+    <style>
       /* 手机横屏（矮屏）压缩排版，避免标题与页脚被裁切 */
       @media (max-height: 520px) and (orientation: landscape) {
         .title-shell { padding: 10px 0; justify-content: center; }
@@ -35,13 +33,11 @@
         .title-meta { margin-top: 6px; padding-top: 6px; font-size: 9px; }
         .title-rail { display: none; }
       }
-      /* 首页只使用一张动态 WebP；减弱动态时由 picture 切换到静态原图 */
-      .title-bg .title-bg-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 36% center; pointer-events: none; }
-      @media (max-width: 640px) {
-        .title-bg .title-bg-still { object-position: 24% center; }
-      }
+      @media (prefers-reduced-motion: reduce) { .title-bg-motion { display: none; } }
     </style>
-      </head>
+      <script type="module" crossorigin src="./assets/index-9OEnxzXc.js"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-C9hBSr40.css">
+    </head>
   <body class="title-mode">
     <div id="app">
       <div id="vignette"></div>
@@ -60,11 +56,8 @@
 
       <div id="intro">
         <div class="title-bg" aria-hidden="true">
-          <picture>
-            <source media="(prefers-reduced-motion: reduce)" srcset="./assets/scenes/gate.jpg" />
-            <source media="(max-width: 640px)" srcset="./assets/scenes/gate-animated-mobile.webp" />
-            <img class="title-bg-still" src="./assets/scenes/gate-animated.webp" alt="" fetchpriority="high" />
-          </picture>
+          <img src="./assets/gate-v2-CywcbLcl.jpg" alt="" />
+          <img class="title-bg-motion" src="./assets/gate-lite-DLIx-RSd.webp" alt="" />
         </div>
         <div class="title-shade" aria-hidden="true"></div>
         <div class="title-shell">
@@ -90,8 +83,10 @@
 
           <div class="title-secondary">
             <button type="button" id="menu-dungeon">剑狱残卷</button>
+            <button type="button" id="menu-shijing">实景</button>
             <button type="button" id="menu-ledger">命簿</button>
             <button type="button" id="menu-settings">设置</button>
+            <button type="button" id="menu-about">说明</button>
             <button type="button" id="menu-credits">制作名单</button>
           </div>
 
@@ -108,12 +103,12 @@
             </div>
             <div class="title-meta">
               <span>建议全屏 · 键鼠 / 触屏</span>
-              <span>v0.1 切片 · 存档只留本机</span>
+              <span>v1.0 · 存档只留本机</span>
             </div>
           </footer>
         </div>
 
-        <div class="title-rail" aria-hidden="true">一世一簿 · 因果自记</div>
+        <div class="title-rail" aria-hidden="true">残卷命簿 · 因果自记</div>
 
         <div class="title-confirm" id="title-confirm" hidden>
           <div class="confirm-card">
@@ -130,7 +125,39 @@
 
       <div id="panel-root"></div>
     </div>
-
-
+    <script>
+      (function () {
+        var layer = document.getElementById('leaf-layer');
+        if (!layer) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var narrow = window.innerWidth < 640;
+        var n = narrow ? 10 : 18;
+        var colors = ['#e8c98a', '#dcb168', '#c08a45', '#9c6a34', '#b89a5a'];
+        var frag = document.createDocumentFragment();
+        for (var k = 0; k < n; k++) {
+          var leaf = document.createElement('span');
+          leaf.className = 'leaf';
+          var near = k % 6 === 2;
+          var size = near ? 34 + Math.random() * 14 : (narrow ? 10 : 11) + Math.random() * 13;
+          var dur = near ? 14 + Math.random() * 8 : 10 + Math.random() * 11;
+          leaf.style.left = (Math.random() * 106 - 3) + '%';
+          leaf.style.width = size.toFixed(1) + 'px';
+          leaf.style.height = (size * 1.18).toFixed(1) + 'px';
+          leaf.style.opacity = near ? (0.26 + Math.random() * 0.14).toFixed(2) : (0.22 + Math.random() * 0.5).toFixed(2);
+          leaf.style.animationDuration = dur.toFixed(1) + 's';
+          leaf.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+          leaf.style.setProperty('--dx', (Math.random() * 150 - 75).toFixed(0) + 'px');
+          var inner = document.createElement('i');
+          inner.style.background = 'linear-gradient(90deg,rgba(60,35,15,0) 47%,rgba(60,35,15,.5) 50%,rgba(60,35,15,0) 53%),linear-gradient(135deg,' + colors[k % colors.length] + ',#5a3517)';
+          inner.style.animationDuration = (2.6 + Math.random() * 3.4).toFixed(1) + 's';
+          inner.style.animationDelay = (-Math.random() * 4).toFixed(1) + 's';
+          if (near) inner.style.filter = 'blur(0.6px)';
+          else if (Math.random() < 0.35) inner.style.filter = 'blur(0.8px)';
+          leaf.appendChild(inner);
+          frag.appendChild(leaf);
+        }
+        layer.appendChild(frag);
+      })();
+    </script>
   </body>
 </html>

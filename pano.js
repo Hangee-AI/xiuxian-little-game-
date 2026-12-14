@@ -3499,27 +3499,27 @@ var Matrix4 = class _Matrix4 {
       te[6] = b * c;
       te[10] = a * c;
     } else if (euler.order === "YZX") {
-      const ac3 = a * c, ad = a * d, bc = b * c, bd = b * d;
+      const ac2 = a * c, ad = a * d, bc = b * c, bd = b * d;
       te[0] = c * e;
-      te[4] = bd - ac3 * f;
+      te[4] = bd - ac2 * f;
       te[8] = bc * f + ad;
       te[1] = f;
       te[5] = a * e;
       te[9] = -b * e;
       te[2] = -d * e;
       te[6] = ad * f + bc;
-      te[10] = ac3 - bd * f;
+      te[10] = ac2 - bd * f;
     } else if (euler.order === "XZY") {
-      const ac3 = a * c, ad = a * d, bc = b * c, bd = b * d;
+      const ac2 = a * c, ad = a * d, bc = b * c, bd = b * d;
       te[0] = c * e;
       te[4] = -f;
       te[8] = d * e;
-      te[1] = ac3 * f + bd;
+      te[1] = ac2 * f + bd;
       te[5] = a * e;
       te[9] = ad * f - bc;
       te[2] = bc * f - ad;
       te[6] = b * e;
-      te[10] = bd * f + ac3;
+      te[10] = bd * f + ac2;
     }
     te[3] = 0;
     te[7] = 0;
@@ -19346,6 +19346,17 @@ if (typeof window !== "undefined") {
   }
 }
 
+// src/fonts.js
+var STYLE_ID = "lingxu-serif-font";
+function ensureSerifFont() {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
+  const href = new URL("./assets/fonts/NotoSerifSC-subset.woff2", document.baseURI).href;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = `@font-face{font-family:"Lingxu Serif";src:url("${href}") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}`;
+  document.head.appendChild(style);
+}
+
 // src/spirit.js
 var ELEMENTS = [
   { key: "metal", name: "\u91D1", color: "#e6d29a", desc: "\u9510\u5229\u3001\u6740\u4F10\uFF0C\u5B9C\u5251" },
@@ -19549,6 +19560,41 @@ var ART_FACES = (() => {
     return true;
   });
 })();
+
+// src/save-keys.js
+var SAVE_KEY = "lingxu.save.v1";
+var RELIC_KEY = "lingxu.relic.v1";
+var SETTINGS_KEY = "lingxu.settings.v1";
+var SLOTS_KEY = "lingxu.slots.v1";
+var CODEX_KEY = "lingxu.codex.v1";
+var SAVE_VERSION = 2;
+var CODEX_VERSION = 2;
+function migrateSave(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!raw.saveVersion) raw.saveVersion = SAVE_VERSION;
+  return raw;
+}
+function migrateCodex(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!raw.cats || typeof raw.cats !== "object") raw.cats = {};
+  if (!raw.seeds || typeof raw.seeds !== "object") raw.seeds = {};
+  raw.v = CODEX_VERSION;
+  return raw;
+}
+function flushSaveFromDisk() {
+  try {
+    const raw = readSave();
+    if (raw) localStorage.setItem(SAVE_KEY, JSON.stringify(raw));
+  } catch {
+  }
+}
+function readSave() {
+  try {
+    return migrateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || "null"));
+  } catch {
+    return null;
+  }
+}
 
 // src/data_mind.js
 var MINDS = [
@@ -22918,7 +22964,6 @@ var PATH_NAMES = {
 };
 
 // src/codex.js
-var KEY = "lingxu.codex.v1";
 var BEASTS = [
   { id: "beast_01", name: "\u9752\u9762\u7360", desc: "\u636E\u5B88\u5C71\u4EBA\u8BB2\uFF0C\u5B83\u4E13\u6311\u96EA\u591C\u4E0B\u5C71\uFF0C\u4E0D\u4E3A\u98DF\uFF0C\u53EA\u4E3A\u542C\u4EBA\u95F4\u7684\u7206\u7AF9\u3002" },
   { id: "beast_02", name: "\u96FE\u4E2D\u5F71", desc: "\u96FE\u8D77\u65F6\u5B83\u624D\u663E\u5F62\uFF1B\u4F60\u6570\u6E05\u5B83\u6709\u51E0\u6761\u817F\uFF0C\u96FE\u5C31\u6563\u4E86\u3002" },
@@ -22969,15 +23014,16 @@ var CATS = {
 };
 function read() {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cats) return d;
+    const d = migrateCodex(JSON.parse(localStorage.getItem(CODEX_KEY) || "null"));
+    if (d) return d;
   } catch {
   }
-  return { v: 1, cats: {}, seeds: {} };
+  return { v: CODEX_VERSION, cats: {}, seeds: {} };
 }
 function write(d) {
+  d.v = CODEX_VERSION;
   try {
-    localStorage.setItem(KEY, JSON.stringify(d));
+    localStorage.setItem(CODEX_KEY, JSON.stringify(d));
   } catch {
   }
 }
@@ -23671,27 +23717,27 @@ var EARLY = [
     once: true,
     ageMax: 24,
     scenes: ["map", "plaza"],
-    cond: (s) => ensure(s).bag.herb >= 1,
     title: "\u540C\u95E8\u6765\u501F\u836F",
     body: "\u540C\u95E8\u6572\u4F60\u7684\u95E8\uFF0C\u8BF4\u5BB6\u91CC\u6709\u4EBA\u75C5\u7740\uFF0C\u95EE\u80FD\u4E0D\u80FD\u501F\u4E00\u682A\u836F\uFF0C\u660E\u5E74\u8FD8\u3002",
     opts: [
       {
         t: "\u7ED9\u4ED6",
-        res: "\u4ED6\u6367\u7740\u836F\u8D70\u5F97\u5F88\u5FEB\u3002\u7B2C\u4E8C\u5E74\u6625\u5929\uFF0C\u4ED6\u628A\u836F\u653E\u5728\u4E86\u4F60\u7684\u95E8\u69DB\u4E0A\uFF0C\u591A\u4E86\u4E00\u682A\u3002",
+        cond: (s) => ensure(s).bag.herb >= 1,
+        res: "\u4ED6\u6367\u7740\u836F\u8D70\u5F97\u5F88\u5FEB\uFF0C\u8BF4\u5F00\u6625\u5C31\u8FD8\u3002\u4F60\u6CA1\u653E\u5728\u5FC3\u4E0A\u3002",
         fx: (s) => {
           ensure(s).bag.herb = Math.max(0, ensure(s).bag.herb - 1);
           mark(s, "lend_herb");
           bond(s, "shen", 1);
           gainMerit(s, 3);
-          log(s, "bond", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u7ED9\u4E86\u4ED6\u3002\u7B2C\u4E8C\u5E74\u4ED6\u8FD8\u4E86\u4E24\u682A\u3002", "shen");
+          log(s, "bond", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u7ED9\u4E86\u4ED6\u3002\u5F00\u6625\u4ED6\u4F1A\u628A\u836F\u8FD8\u56DE\u6765\u3002", "shen");
         }
       },
       {
-        t: "\u8BF4\u81EA\u5DF1\u4E5F\u53EA\u5269\u4E00\u682A",
+        t: "\u8BF4\u81EA\u5DF1\u4E5F\u7528\u5F97\u7D27",
         res: "\u4ED6\u8BF4\u4E86\u58F0\u597D\uFF0C\u8D70\u4E86\u3002\u540E\u6765\u5728\u4F19\u623F\u78B0\u89C1\uFF0C\u4ED6\u70B9\u4E86\u70B9\u5934\uFF0C\u6CA1\u8BF4\u8BDD\u3002",
         fx: (s) => {
           mark(s, "refuse_herb");
-          log(s, "deed", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u8BF4\u81EA\u5DF1\u4E5F\u53EA\u5269\u4E00\u682A\u3002");
+          log(s, "deed", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u8BF4\u81EA\u5DF1\u4E5F\u7528\u5F97\u7D27\u3002");
         }
       }
     ]
@@ -25196,6 +25242,56 @@ var LEDGER_OPENERS = [
         fx: (s) => {
           addFavor(s, "shen", -6);
           log5(s, "omen", "\u6C88\u4E09\u6765\u501F\u7075\u77F3\uFF0C\u4F60\u8BF4\u624B\u5934\u4E5F\u7D27\u3002", "shen");
+        }
+      }
+    ]
+  },
+  {
+    id: "lg_med_open",
+    once: true,
+    sig: true,
+    scenes: ["alchemy", "map", "gate"],
+    ageMin: 18,
+    ageMax: 60,
+    title: "\u7089\u8FB9\u90A3\u7897\u836F",
+    body: "\u4F60\u88AB\u836F\u6C14\u545B\u5F97\u54B3\u4E86\u4E00\u58F0\u3002\u9648\u6267\u4E8B\u6CA1\u62AC\u5934\uFF0C\u4ECE\u7089\u8FB9\u7AEF\u8FC7\u4E00\u7897\u9ED1\u836F\uFF0C\u8BF4\uFF1A\u559D\u4E86\u3002\u4F60\u95EE\u591A\u5C11\u94B1\uFF0C\u4ED6\u628A\u8D26\u672C\u7FFB\u5230\u7A7A\u767D\u4E00\u9875\uFF0C\u7B14\u5C16\u505C\u7740\uFF1A\u5148\u8BB0\u7740\uFF0C\u7B49\u4F60\u70BC\u51FA\u4E00\u7089\u50CF\u6837\u7684\u4E39\u518D\u8FD8\u3002\u7897\u6CBF\u70EB\u624B\uFF0C\u836F\u82E6\u5F97\u4F60\u76B1\u7709\u3002",
+    opts: [
+      {
+        t: "\u7AEF\u8D77\u6765\u559D\u4E86\uFF08\u6B20\u4E00\u7897\u836F\u94B1\uFF09",
+        ledger: 1,
+        res: "\u4F60\u4E00\u53E3\u6C14\u559D\u5B8C\u3002\u9648\u6267\u4E8B\u628A\u90A3\u9875\u5199\u4E0A\u51E0\u4E2A\u5B57\uFF0C\u63A8\u5230\u4E00\u8FB9\uFF0C\u50CF\u4EC0\u4E48\u4E5F\u6CA1\u53D1\u751F\u3002",
+        fx: (s) => {
+          addFavor(s, "chen", 4);
+          ledgerAdd(s, {
+            id: "lg_med_chen",
+            chain: "med",
+            kind: "pact",
+            who: "chen",
+            name: "\u9648\u6267\u4E8B",
+            amount: 1,
+            due: y(s) + 8,
+            scene: "alchemy",
+            note: "\u6B20\u9648\u6267\u4E8B\u4E00\u7897\u836F\u94B1\uFF0C\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8"
+          });
+        }
+      },
+      {
+        t: "\u6478\u51FA\u7075\u77F3\u4ED8\u4E86\uFF08\u22123 \u7075\u77F3\uFF09",
+        res: "\u9648\u6267\u4E8B\u770B\u4E86\u4F60\u4E00\u773C\uFF0C\u628A\u7075\u77F3\u6536\u8FDB\u62BD\u5C49\u3002\u4ED6\u8BF4\uFF1A\u8BB0\u6027\u597D\uFF0C\u662F\u4FEE\u4ED9\u7684\u6BDB\u75C5\u3002",
+        cond: (s) => (ensure(s).lingshi || 0) >= 3,
+        fx: (s) => {
+          spendLingshi(s, 3);
+          addFavor(s, "chen", 8);
+          gainMerit(s, 6);
+          log5(s, "deed", "\u4F60\u5728\u4E39\u623F\u4ED8\u4E86\u90A3\u7897\u836F\u94B1\u3002", "chen");
+        }
+      },
+      {
+        t: "\u8BF4\u4E0D\u5FC5\uFF0C\u6211\u81EA\u5DF1\u71AC",
+        res: "\u4F60\u628A\u7897\u63A8\u56DE\u53BB\u3002\u9648\u6267\u4E8B\u54E6\u4E86\u4E00\u58F0\uFF0C\u4F4E\u5934\u53BB\u770B\u7089\u706B\u3002\u90A3\u9875\u8D26\u6CA1\u5199\uFF0C\u706B\u5374\u567C\u556A\u54CD\u4E86\u4E00\u4E0B\u3002",
+        fx: (s) => {
+          addFavor(s, "chen", -5);
+          log5(s, "omen", "\u9648\u6267\u4E8B\u7AEF\u6765\u7684\u836F\uFF0C\u4F60\u6CA1\u559D\u3002", "chen");
         }
       }
     ]
@@ -27971,7 +28067,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u5377\u5203",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u5377\u5203",
     cond: (s) => ensure2(s).way === "sword",
     title: "\u5377\u5203",
     body: "\u5251\u51A2\u7BA1\u4E8B\u628A\u4E00\u67C4\u5377\u4E86\u5203\u7684\u65E7\u5251\u6401\u5728\u4F60\u9762\u524D\u3002\u5251\u810A\u4E0A\u6709\u4E00\u9053\u7EC6\u53E3\uFF0C\u50CF\u88AB\u4EC0\u4E48\u4E1C\u897F\u4ECE\u91CC\u9762\u5543\u8FC7\u3002\n\u4ED6\u8BF4\u8FD9\u5251\u662F\u4ECE\u540E\u5C71\u6361\u56DE\u6765\u7684\uFF0C\u6CA1\u4EBA\u8BA4\u9886\u3002\u4F60\u8981\u662F\u4E0D\u5ACC\u5F03\uFF0C\u5C31\u62FF\u53BB\u7528\u3002",
@@ -28014,7 +28110,7 @@ var WAY_CARDS = [
     id: "wx_sword_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u9798\u4E2D\u6C99",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u9798\u4E2D\u6C99",
     cond: (s) => since4(s, "wx_sword_1") > 0,
     title: "\u5251\u9798\u91CC\u7684\u6C99",
     body: "\u4F60\u5012\u5251\u9798\uFF0C\u5012\u51FA\u4E00\u5C0F\u64AE\u9ED1\u6C99\u3002\u6C99\u91CC\u6709\u94C1\u5C51\uFF0C\u94C1\u5C51\u5F2F\u6210\u6781\u7EC6\u7684\u5251\u5F62\u3002\n\u8FD9\u79CD\u6C99\u53EA\u5728\u540E\u5C71\u90A3\u6761\u65AD\u9053\u4E0A\u89C1\u8FC7\u3002",
@@ -28059,7 +28155,7 @@ var WAY_CARDS = [
     id: "wx_sword_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u95E8\u524D",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u95E8\u524D",
     cond: (s) => since4(s, "wx_sword_2") > 0,
     title: "\u95E8\u5728\u96FE\u91CC",
     body: "\u540E\u5C71\u5C94\u53E3\u591A\u51FA\u4E00\u6761\u77F3\u9636\u3002\u96FE\u91CC\u9732\u51FA\u534A\u622A\u95E8\uFF0C\u95E8\u524D\u5750\u7740\u5B88\u5251\u4EBA\u3002\n\u4ED6\u62AC\u5934\u770B\u4F60\uFF0C\u95EE\uFF1A\u5E26\u5251\u6765\u505A\u4EC0\u4E48\u3002",
@@ -28106,7 +28202,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u7089\u7070",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u7089\u7070",
     cond: (s) => ensure2(s).way === "dan",
     title: "\u7089\u7070\u91CC\u7684\u9ED1\u6E23",
     body: "\u4E39\u623F\u5012\u7089\u7070\uFF0C\u7070\u91CC\u6C89\u7740\u4E00\u5C42\u9ED1\u6E23\u3002\u6559\u4F60\u770B\u7089\u7684\u4EBA\u8BF4\u8FC7\uFF0C\u5251\u72F1\u7684\u5251\u9508\u6CBE\u7089\uFF0C\u706B\u8272\u4F1A\u53D1\u9752\u3002\n\u4ECA\u5929\u8FD9\u7089\u7684\u706B\uFF0C\u9752\u4E86\u4E00\u77AC\u3002",
@@ -28148,7 +28244,7 @@ var WAY_CARDS = [
     id: "wx_dan_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u54B3\u58F0",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u54B3\u58F0",
     cond: (s) => since4(s, "wx_dan_1") > 0,
     title: "\u4E39\u623F\u5916\u7684\u54B3\u58F0",
     body: "\u4E00\u4E2A\u4ECE\u5251\u72F1\u56DE\u6765\u7684\u5F1F\u5B50\u9760\u5728\u4E39\u623F\u5916\u54B3\u8840\u3002\u4ED6\u8BF4\u91CC\u5934\u6709\u4E1C\u897F\u5728\u70E7\uFF0C\u70E7\u7684\u4E0D\u662F\u67F4\u3002\n\u4ED6\u8BF4\u8BDD\u65F6\uFF0C\u8896\u53E3\u9732\u51FA\u4E00\u622A\u65B0\u7F20\u7684\u5E03\u3002",
@@ -28192,7 +28288,7 @@ var WAY_CARDS = [
     id: "wx_dan_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u7089\u5E95",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u7089\u5E95",
     cond: (s) => since4(s, "wx_dan_2") > 0,
     title: "\u7089\u5E95\u7684\u5251\u5F62",
     body: "\u90A3\u7089\u4E39\u6700\u540E\u6CA1\u6210\u3002\u7089\u5E95\u7ED3\u4E86\u4E00\u5C42\u6E23\uFF0C\u5F62\u72B6\u50CF\u4E00\u67C4\u5F88\u5C0F\u7684\u5251\u3002\n\u4E39\u623F\u8001\u4EBA\u770B\u4E86\u5F88\u4E45\uFF0C\u8BF4\uFF1A\u8FD9\u7089\u4E39\u8981\u6210\uFF0C\u5F97\u6709\u4EBA\u4EB2\u81EA\u4E0B\u53BB\u4E00\u8D9F\u3002",
@@ -28238,7 +28334,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u7F3A\u53E3",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u7F3A\u53E3",
     cond: (s) => ensure2(s).way === "fu",
     title: "\u7B26\u811A\u7684\u7F3A\u53E3",
     body: "\u7B26\u644A\u5356\u4F60\u4E00\u5F20\u65E7\u7B26\u3002\u7B26\u811A\u6709\u4E00\u9053\u5251\u5F62\u7F3A\u53E3\uFF0C\u644A\u4E3B\u8BF4\u662F\u4ECE\u5251\u72F1\u95E8\u53E3\u6361\u7684\u3002\n\u4ED6\u8981\u4EF7\u516B\u5757\u7075\u77F3\uFF0C\u4E0D\u8BB2\u4EF7\u3002",
@@ -28281,7 +28377,7 @@ var WAY_CARDS = [
     id: "wx_fu_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u81EA\u88C2",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u81EA\u88C2",
     cond: (s) => since4(s, "wx_fu_1") > 0,
     title: "\u7B26\u81EA\u5DF1\u88C2\u4E86",
     body: "\u90A3\u5F20\u7B26\u591C\u91CC\u88C2\u4E86\u4E00\u9053\u53E3\uFF0C\u88C2\u53E3\u671D\u7740\u540E\u5C71\u3002\u4F60\u628A\u706F\u632A\u8FD1\uFF0C\u88C2\u53E3\u53C8\u957F\u4E86\u4E00\u7EBF\u3002\n\u706F\u6CA1\u6709\u98CE\uFF0C\u7B26\u7EB8\u5374\u5728\u52A8\u3002",
@@ -28325,7 +28421,7 @@ var WAY_CARDS = [
     id: "wx_fu_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u6700\u540E\u4E00\u5F20",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u6700\u540E\u4E00\u5F20",
     cond: (s) => since4(s, "wx_fu_2") > 0,
     title: "\u6700\u540E\u4E00\u5F20\u7B26",
     body: "\u7B26\u7EB8\u53EA\u5269\u6700\u540E\u4E00\u5F20\u3002\u753B\u5B8C\uFF0C\u80FD\u5C01\u4F4F\u5251\u72F1\u95E8\u53E3\u4E00\u6B21\u715E\u6C14\uFF1B\u753B\u4E0D\u5B8C\uFF0C\u7EB8\u5C31\u5E9F\u4E86\u3002\n\u4F60\u628A\u7B14\u8638\u9971\uFF0C\u542C\u89C1\u540E\u5C71\u65B9\u5411\u6709\u98CE\u3002",
@@ -29942,9 +30038,11 @@ var ITEMS = {
   pill: { name: "\u4E39", desc: "\u7EED\u547D\u4E4B\u7269\uFF0C\u4E5F\u662F\u6E21\u52AB\u65F6\u7684\u5E95\u724C\u3002" },
   charm: { name: "\u7B26", desc: "\u4E00\u5F20\u9EC4\u7B26\uFF0C\u9876\u4E0A\u4E00\u6761\u547D\u3002" },
   tally: { name: "\u4FE1\u7269", desc: "\u79D8\u5883\u91CC\u5E26\u51FA\u6765\u7684\u65E7\u7269\uFF0C\u770B\u4E0D\u51FA\u7528\u5904\u3002" },
-  jade: { name: "\u7389", desc: "\u4E0D\u77E5\u8C01\u7559\u4E0B\u7684\uFF0C\u63E1\u4E45\u4E86\u662F\u6E29\u7684\u3002" }
+  jade: { name: "\u7389", desc: "\u4E0D\u77E5\u8C01\u7559\u4E0B\u7684\uFF0C\u63E1\u4E45\u4E86\u662F\u6E29\u7684\u3002" },
+  yaogu_core: { name: "\u836F\u738B\u7634\u6838", desc: "\u836F\u8C37\u5173\u5E95\u7559\u4E0B\u7684\u7634\u6838\uFF0C\u63E1\u4E45\u4E86\u6307\u8282\u53D1\u7EFF\u3002" },
+  leize_core: { name: "\u96F7\u7960\u96F7\u6838", desc: "\u96F7\u7960\u6B8B\u50CF\u6563\u540E\u51DD\u51FA\u7684\u96F7\u6838\uFF0C\u8D34\u8FD1\u8033\u8FB9\u6709\u4F59\u54CD\u3002" }
 };
-var BAG_ORDER = ["herb", "blood", "hide", "bone", "pill", "charm", "tally", "jade"];
+var BAG_ORDER = ["herb", "blood", "hide", "bone", "pill", "charm", "tally", "jade", "yaogu_core", "leize_core"];
 var NPCS = {
   shen: { name: "\u6C88\u4E09", role: "\u540C\u671F\u5916\u95E8" },
   chen: { name: "\u9648\u6267\u4E8B", role: "\u4E39\u623F" },
@@ -33098,7 +33196,6 @@ function applyLineage(l) {
   }
   return g2;
 }
-var RELIC_KEY = "lingxu.relic.v1";
 function readRelic() {
   try {
     return JSON.parse(localStorage.getItem(RELIC_KEY) || "null");
@@ -36888,6 +36985,22 @@ function swing(my) {
   return Math.max(3, Math.round(6 + my * 0.22));
 }
 
+// src/combat-rules.js
+var CRIT_RATE = 0.18;
+var CRIT_MULT = 1.8;
+function rollCritWith(rng = Math.random, rate = CRIT_RATE) {
+  return rng() < rate;
+}
+function rollCrit(rate = CRIT_RATE) {
+  return rollCritWith(Math.random, rate);
+}
+function absorbGuard(guard2, dmg) {
+  const pool2 = Math.max(0, Math.round(guard2 || 0));
+  const hit = Math.max(0, Math.round(dmg || 0));
+  const absorb = Math.min(pool2, hit);
+  return { absorb, left: hit - absorb, guard: pool2 - absorb };
+}
+
 // src/battle.js
 function playerAtk(state) {
   return swing(powerOf(state));
@@ -37043,9 +37156,10 @@ function act(state, b, kind2) {
   const my = powerOf(state);
   const sw = swing(my);
   if (kind2 === "sword") {
-    const crit = Math.random() < 0.18;
+    const crit = rollCrit(CRIT_RATE);
     const swB = sw + (b.atkBonus || 0);
-    const dmg = Math.max(1, Math.round(swB * (0.85 + Math.random() * 0.35) * (crit ? 1.8 : 1)));
+    const base = Math.max(1, Math.round(swB * (0.85 + Math.random() * 0.35)));
+    const dmg = crit ? Math.round(base * CRIT_MULT) : base;
     b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
     out2.dmg = dmg;
     out2.crit = crit;
@@ -37198,12 +37312,10 @@ function enemyTurn(state, b) {
     total += boutHurt(my, foeDown, hpm) * (0.8 + Math.random() * 0.4);
   }
   let reduced = Math.max(1, Math.round(total));
-  let absorbed = 0;
-  if (b.guard > 0) {
-    absorbed = Math.min(b.guard, reduced);
-    b.guard -= absorbed;
-    reduced -= absorbed;
-  }
+  const grd = absorbGuard(b.guard || 0, reduced);
+  const absorbed = grd.absorb;
+  b.guard = grd.guard;
+  reduced = grd.left;
   if (reduced <= 0) {
     out2.text = `\u62A4\u4F53\u66FF\u4F60\u6321\u4F4F\u4E86\u8FD9\u4E00\u4E0B\u3002\uFF08\u62A4\u4F53 \u2212${absorbed}\uFF0C\u5269 ${b.guard}\uFF09`;
     if (b.guard <= 0) out2.text += "\u3000\u62A4\u4F53\u6563\u4E86\u3002";
@@ -37330,204 +37442,302 @@ function settle(state, b) {
   return lines;
 }
 
-// src/sfx.js
-var ac = null;
-var ready = false;
-function unlock() {
-  if (ready) return;
+// src/audio-bus.js
+var AUDIO_SETTINGS_EVENT = "lingxu:audio-settings";
+var AUDIO_DEFAULTS = Object.freeze({
+  sound: true,
+  bgm: true,
+  volume: 70,
+  musicVolume: 100,
+  sfxVolume: 100
+});
+function pct(v, fallback) {
+  const n2 = Number(v);
+  if (!Number.isFinite(n2)) return fallback;
+  return Math.max(0, Math.min(100, n2));
+}
+function readAudioSettings() {
+  let raw = {};
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === "suspended") ac.resume();
-    ready = true;
+    const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+    if (o && typeof o === "object") raw = o;
   } catch {
-    ready = false;
+  }
+  return {
+    ...raw,
+    sound: raw.sound !== false,
+    bgm: raw.bgm !== false,
+    volume: pct(raw.volume ?? AUDIO_DEFAULTS.volume, AUDIO_DEFAULTS.volume),
+    musicVolume: pct(raw.musicVolume ?? AUDIO_DEFAULTS.musicVolume, AUDIO_DEFAULTS.musicVolume),
+    sfxVolume: pct(raw.sfxVolume ?? AUDIO_DEFAULTS.sfxVolume, AUDIO_DEFAULTS.sfxVolume)
+  };
+}
+function audioLevels(s = readAudioSettings()) {
+  const master3 = s.sound ? pct(s.volume, 0) / 100 : 0;
+  return {
+    master: master3,
+    music: s.bgm ? master3 * pct(s.musicVolume, 0) / 100 : 0,
+    sfx: master3 * pct(s.sfxVolume, 0) / 100
+  };
+}
+function emitChange() {
+  if (typeof window === "undefined" || !window.dispatchEvent) return;
+  const evt = typeof CustomEvent === "function" ? new CustomEvent(AUDIO_SETTINGS_EVENT) : new Event(AUDIO_SETTINGS_EVENT);
+  window.dispatchEvent(evt);
+}
+function saveAudioSettings(next) {
+  const merged = { ...readAudioSettings(), ...next };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+  } catch {
+  }
+  emitChange();
+  return merged;
+}
+function subscribeAudioSettings(fn) {
+  if (typeof window === "undefined") return () => {
+  };
+  const onStorage = (ev) => {
+    if (!ev || ev.key === SETTINGS_KEY || ev.key == null) fn();
+  };
+  window.addEventListener(AUDIO_SETTINGS_EVENT, fn);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(AUDIO_SETTINGS_EVENT, fn);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+function createAudioBus(ctx2) {
+  const master3 = ctx2.createGain();
+  const music = ctx2.createGain();
+  const sfx = ctx2.createGain();
+  music.connect(master3);
+  sfx.connect(master3);
+  master3.connect(ctx2.destination);
+  const apply = (smooth) => {
+    const lv = audioLevels();
+    const t = ctx2.currentTime;
+    const channel = (v) => lv.master > 0 ? v / lv.master : 0;
+    const set = (node, value) => {
+      if (!smooth) node.gain.value = value;
+      else node.gain.setTargetAtTime(value, t, 0.03);
+    };
+    set(master3, lv.master);
+    set(music, channel(lv.music));
+    set(sfx, channel(lv.sfx));
+  };
+  apply(false);
+  const bus2 = {
+    ctx: ctx2,
+    master: master3,
+    music,
+    sfx,
+    sync: () => apply(true)
+  };
+  bus2.unsubscribe = subscribeAudioSettings(bus2.sync);
+  return bus2;
+}
+
+// src/audio.js
+var ctx = null;
+var bus = null;
+var master = null;
+var revBus = null;
+var noiseBuf = null;
+function makeNoise(c) {
+  const len = Math.floor(c.sampleRate * 1.2);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+function makeReverb(c) {
+  const len = Math.floor(c.sampleRate * 1.1);
+  const buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const k = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.8);
+    }
+  }
+  const conv = c.createConvolver();
+  conv.buffer = buf;
+  const g2 = c.createGain();
+  g2.gain.value = 0.3;
+  const bus2 = c.createGain();
+  bus2.gain.value = 1;
+  bus2.connect(conv);
+  conv.connect(g2);
+  g2.connect(master);
+  return bus2;
+}
+function ensure3() {
+  if (ctx) {
+    if (ctx.state === "suspended") ctx.resume();
+    return true;
+  }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    bus = createAudioBus(ctx);
+    master = ctx.createGain();
+    master.gain.value = 0.8;
+    master.connect(bus.sfx);
+    noiseBuf = makeNoise(ctx);
+    revBus = makeReverb(ctx);
+    return true;
+  } catch {
+    ctx = null;
+    return false;
+  }
+}
+var pendingPan = 0;
+function out(g2, opt) {
+  let head = g2;
+  if (Math.abs(pendingPan) > 4e-3 && ctx.createStereoPanner) {
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pendingPan));
+    g2.connect(p);
+    head = p;
+  }
+  head.connect(master);
+  if (opt && opt.send && revBus) {
+    const s = ctx.createGain();
+    s.gain.value = opt.send;
+    g2.connect(s);
+    s.connect(revBus);
+  }
+}
+function tone(freq, dur, type = "sine", vol = 0.1, slideTo = null, opt = {}) {
+  if (!ctx) return;
+  const t = ctx.currentTime + (opt.when || 0);
+  const o = ctx.createOscillator();
+  const g2 = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(Math.max(20, freq), t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+  const a = Math.min(dur * 0.5, opt.atk == null ? 6e-3 : opt.atk);
+  g2.gain.setValueAtTime(1e-4, t);
+  g2.gain.exponentialRampToValueAtTime(Math.max(2e-4, vol), t + a);
+  g2.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+  o.connect(g2);
+  out(g2, opt);
+  o.start(t);
+  o.stop(t + dur + 0.04);
+}
+function noise(dur, vol = 0.05, f0 = 1200, f1 = 300, q = 0.9, type = "bandpass", opt = {}) {
+  if (!ctx || !noiseBuf) return;
+  const t = ctx.currentTime + (opt.when || 0);
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.playbackRate.value = opt.rate || 1;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.setValueAtTime(Math.max(40, f0), t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+  f.Q.value = q;
+  const g2 = ctx.createGain();
+  const a = Math.min(dur * 0.5, opt.atk == null ? 4e-3 : opt.atk);
+  g2.gain.setValueAtTime(1e-4, t);
+  g2.gain.exponentialRampToValueAtTime(Math.max(2e-4, vol), t + a);
+  g2.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+  src.connect(f);
+  f.connect(g2);
+  out(g2, opt);
+  src.start(t);
+  src.stop(t + dur + 0.04);
+}
+var rand2 = () => 0.96 + Math.random() * 0.08;
+var COMBAT_GAIN = 0.4;
+function combatLevel(gain) {
+  if (audioLevels().sfx <= 0) return 0;
+  return COMBAT_GAIN * Math.max(0, Math.min(2, Number(gain) || 1));
+}
+function combatSfx(kind2, gain = 1) {
+  const v = combatLevel(gain);
+  if (!v || !ensure3()) return;
+  try {
+    const j = rand2();
+    switch (kind2) {
+      case "thud":
+        tone(150, 0.34, "sine", v * 0.9, 46, { atk: 0.012 });
+        noise(0.13, v * 0.35, 900, 180, 0.7, "lowpass");
+        break;
+      case "roar":
+        tone(74, 0.62, "triangle", v * 0.5, 52, { atk: 0.06, send: 0.08 });
+        noise(0.55, v * 0.28, 260 * j, 180 * j, 1.1, "bandpass", { when: 0.04 });
+        break;
+      case "slash":
+        noise(0.25, v * 0.5, 2600 * j, 700 * j, 2.2, "bandpass", { atk: 0.02 });
+        tone(780 * j, 0.22, "sine", v * 0.05, 700, { atk: 0.01 });
+        break;
+      case "crit":
+        combatSfx("slash", 1.3);
+        tone(1750, 0.3, "triangle", v * 0.34, 980, { atk: 8e-3 });
+        combatSfx("thud", 0.8);
+        break;
+      case "heal":
+        [523.25, 784].forEach((f, i) => {
+          tone(f, 0.9, "sine", v * 0.26, f, { when: i * 0.05, atk: 0.02, send: 0.1 });
+        });
+        break;
+      case "talisman":
+        noise(0.4, v * 0.3, 1200, 2400, 0.9, "highpass", { atk: 0.05 });
+        setTimeout(() => combatSfx("thud", 0.7), 120);
+        break;
+      case "defeat":
+        tone(180, 1.2, "triangle", v * 0.32, 38, { atk: 0.05 });
+        break;
+      case "victory":
+        [392, 523.25, 659.25].forEach((f, i) => {
+          tone(f, 0.7, "triangle", v * 0.22, f, { when: i * 0.12, atk: 0.02, send: 0.1 });
+        });
+        break;
+      case "flee":
+        combatSfx("thud", 0.35);
+        break;
+      default:
+        break;
+    }
+  } catch {
   }
 }
 if (typeof window !== "undefined") {
-  const un = () => {
-    unlock();
-    window.removeEventListener("pointerdown", un);
-    window.removeEventListener("keydown", un);
+  const arm = () => {
+    ensure3();
+    window.removeEventListener("pointerdown", arm);
+    window.removeEventListener("keydown", arm);
   };
-  window.addEventListener("pointerdown", un);
-  window.addEventListener("keydown", un);
+  window.addEventListener("pointerdown", arm);
+  window.addEventListener("keydown", arm);
 }
-function ctx() {
-  if (!ready) return null;
-  if (ac.state === "suspended") ac.resume();
-  return ac;
-}
-var master = null;
-function out() {
-  const c = ctx();
-  if (!c) return null;
-  if (!master) {
-    master = c.createGain();
-    master.gain.value = 0.32;
-    master.connect(c.destination);
-  }
-  return master;
-}
-function noiseBuffer(c, sec3) {
-  const len = Math.floor(c.sampleRate * sec3);
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i += 1) d[i] = Math.random() * 2 - 1;
-  return buf;
-}
+
+// src/sfx.js
 function thud(gain = 1) {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  const g2 = c.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(150, t);
-  osc.frequency.exponentialRampToValueAtTime(46, t + 0.22);
-  g2.gain.setValueAtTime(1e-4, t);
-  g2.gain.exponentialRampToValueAtTime(0.9 * gain, t + 0.012);
-  g2.gain.exponentialRampToValueAtTime(1e-4, t + 0.34);
-  osc.connect(g2).connect(o);
-  osc.start(t);
-  osc.stop(t + 0.36);
-  const n2 = c.createBufferSource();
-  n2.buffer = noiseBuffer(c, 0.12);
-  const nf = c.createBiquadFilter();
-  nf.type = "lowpass";
-  nf.frequency.value = 900;
-  const ng = c.createGain();
-  ng.gain.setValueAtTime(0.35 * gain, t);
-  ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.13);
-  n2.connect(nf).connect(ng).connect(o);
-  n2.start(t);
+  combatSfx("thud", gain);
 }
 function roar(gain = 1) {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  const g2 = c.createGain();
-  const lp = c.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(420, t);
-  lp.frequency.exponentialRampToValueAtTime(180, t + 0.5);
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(74, t);
-  osc.frequency.exponentialRampToValueAtTime(52, t + 0.42);
-  g2.gain.setValueAtTime(1e-4, t);
-  g2.gain.exponentialRampToValueAtTime(0.5 * gain, t + 0.06);
-  g2.gain.exponentialRampToValueAtTime(1e-4, t + 0.62);
-  osc.connect(lp).connect(g2).connect(o);
-  osc.start(t);
-  osc.stop(t + 0.64);
-  const n2 = c.createBufferSource();
-  n2.buffer = noiseBuffer(c, 0.5);
-  const nf = c.createBiquadFilter();
-  nf.type = "bandpass";
-  nf.frequency.value = 260;
-  nf.Q.value = 1.1;
-  const ng = c.createGain();
-  ng.gain.setValueAtTime(0.28 * gain, t + 0.04);
-  ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.55);
-  n2.connect(nf).connect(ng).connect(o);
-  n2.start(t + 0.04);
+  combatSfx("roar", gain);
 }
 function slash(gain = 1) {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  const n2 = c.createBufferSource();
-  n2.buffer = noiseBuffer(c, 0.26);
-  const f = c.createBiquadFilter();
-  f.type = "bandpass";
-  f.Q.value = 2.2;
-  f.frequency.setValueAtTime(2600, t);
-  f.frequency.exponentialRampToValueAtTime(700, t + 0.22);
-  const g2 = c.createGain();
-  g2.gain.setValueAtTime(1e-4, t);
-  g2.gain.exponentialRampToValueAtTime(0.5 * gain, t + 0.02);
-  g2.gain.exponentialRampToValueAtTime(1e-4, t + 0.25);
-  n2.connect(f).connect(g2).connect(o);
-  n2.start(t);
+  combatSfx("slash", gain);
 }
 function heal2() {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  [523.25, 784].forEach((f, i) => {
-    const osc = c.createOscillator();
-    const g2 = c.createGain();
-    osc.type = "sine";
-    osc.frequency.value = f;
-    const st = t + i * 0.05;
-    g2.gain.setValueAtTime(1e-4, st);
-    g2.gain.exponentialRampToValueAtTime(0.26, st + 0.02);
-    g2.gain.exponentialRampToValueAtTime(1e-4, st + 0.9);
-    osc.connect(g2).connect(o);
-    osc.start(st);
-    osc.stop(st + 0.95);
-  });
+  combatSfx("heal");
 }
 function talisman() {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  const n2 = c.createBufferSource();
-  n2.buffer = noiseBuffer(c, 0.4);
-  const f = c.createBiquadFilter();
-  f.type = "highpass";
-  f.frequency.value = 1200;
-  const g2 = c.createGain();
-  g2.gain.setValueAtTime(1e-4, t);
-  g2.gain.exponentialRampToValueAtTime(0.3, t + 0.05);
-  g2.gain.exponentialRampToValueAtTime(1e-4, t + 0.4);
-  n2.connect(f).connect(g2).connect(o);
-  n2.start(t);
-  setTimeout(() => thud(0.7), 120);
+  combatSfx("talisman");
 }
 function defeat() {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  const g2 = c.createGain();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(180, t);
-  osc.frequency.exponentialRampToValueAtTime(38, t + 1.1);
-  g2.gain.setValueAtTime(1e-4, t);
-  g2.gain.exponentialRampToValueAtTime(0.32, t + 0.05);
-  g2.gain.exponentialRampToValueAtTime(1e-4, t + 1.2);
-  osc.connect(g2).connect(o);
-  osc.start(t);
-  osc.stop(t + 1.25);
+  combatSfx("defeat");
 }
 function victory() {
-  const c = ctx();
-  const o = out();
-  if (!c || !o) return;
-  const t = c.currentTime;
-  [392, 523.25, 659.25].forEach((f, i) => {
-    const osc = c.createOscillator();
-    const g2 = c.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = f;
-    const st = t + i * 0.12;
-    g2.gain.setValueAtTime(1e-4, st);
-    g2.gain.exponentialRampToValueAtTime(0.22, st + 0.02);
-    g2.gain.exponentialRampToValueAtTime(1e-4, st + 0.7);
-    osc.connect(g2).connect(o);
-    osc.start(st);
-    osc.stop(st + 0.75);
-  });
+  combatSfx("victory");
 }
 function flee() {
-  thud(0.35);
+  combatSfx("flee");
 }
 
 // src/observe.js
@@ -37872,9 +38082,9 @@ function sync(o = {}) {
 }
 function side(s, d) {
   root.classList.remove("no-hp");
-  const pct = d.max > 0 ? clamp3(d.cur / d.max * 100, 0, 100) : 0;
-  s.fill.style.width = `${pct}%`;
-  s.lag.style.width = `${pct}%`;
+  const pct2 = d.max > 0 ? clamp3(d.cur / d.max * 100, 0, 100) : 0;
+  s.fill.style.width = `${pct2}%`;
+  s.lag.style.width = `${pct2}%`;
   if (d.text !== void 0) s.num.textContent = d.text;
   s.chips.innerHTML = d.chips || "";
   if (d.name !== void 0) s.name.textContent = d.name;
@@ -38390,6 +38600,9 @@ function stamp(text, kind2 = "win") {
 var DIR = "./assets/voice/bgm/";
 var TRACKS = ["bgm-1", "bgm-2", "bgm-3", "bgm-4", "bgm-5", "bgm-6"];
 var ENDING = "ending";
+function musicLevel() {
+  return audioLevels().music * 0.85;
+}
 var running = false;
 var pick3 = "random";
 var track = null;
@@ -38400,7 +38613,7 @@ var endingA = null;
 var level = 0.42;
 var ending = false;
 var switching = false;
-var ac2 = null;
+var ac = null;
 var master2 = null;
 var dry = null;
 var convolver = null;
@@ -38476,12 +38689,12 @@ var ROLLS = [
 ];
 var BASS = [[0, "D2"], [12, "A2"], [24, "D2"], [36, "A2"]];
 function ctxNow() {
-  if (ac2.state === "suspended") ac2.resume();
-  return ac2.currentTime;
+  if (ac.state === "suspended") ac.resume();
+  return ac.currentTime;
 }
 function makeImpulse(sec3, decay) {
-  const len = Math.floor(ac2.sampleRate * sec3);
-  const buf = ac2.createBuffer(2, len, ac2.sampleRate);
+  const len = Math.floor(ac.sampleRate * sec3);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch += 1) {
     const d = buf.getChannelData(ch);
     for (let i = 0; i < len; i += 1) {
@@ -38491,10 +38704,10 @@ function makeImpulse(sec3, decay) {
   return buf;
 }
 function pluck(freq, when, dur, vel, bright) {
-  const sr = ac2.sampleRate;
+  const sr = ac.sampleRate;
   const N = Math.max(2, Math.round(sr / freq));
   const len = Math.max(64, Math.floor(sr * dur));
-  const buf = ac2.createBuffer(1, len, sr);
+  const buf = ac.createBuffer(1, len, sr);
   const d = buf.getChannelData(0);
   const ring2 = new Float32Array(N);
   for (let i = 0; i < N; i += 1) ring2[i] = Math.random() * 2 - 1;
@@ -38507,12 +38720,12 @@ function pluck(freq, when, dur, vel, bright) {
     ring2[idx] = (cur * 0.5 + nxt * 0.5) * damp;
     idx = (idx + 1) % N;
   }
-  const src = ac2.createBufferSource();
+  const src = ac.createBufferSource();
   src.buffer = buf;
-  const lp = ac2.createBiquadFilter();
+  const lp = ac.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.value = bright;
-  const g2 = ac2.createGain();
+  const g2 = ac.createGain();
   g2.gain.value = vel;
   src.connect(lp);
   lp.connect(g2);
@@ -38521,7 +38734,7 @@ function pluck(freq, when, dur, vel, bright) {
   src.start(Math.max(when, ctxNow()));
 }
 function schedule() {
-  if (!running || !ac2) return;
+  if (!running || !ac) return;
   const now = ctxNow();
   const horizon = now + 1.5;
   let guard2 = 0;
@@ -38554,42 +38767,45 @@ function schedule() {
   }
   timer = setTimeout(schedule, 260);
 }
+function synthGain() {
+  return level <= 0 ? 0 : 0.55 * Math.max(0.4, level / 0.42);
+}
 function startSynth() {
   if (running) return true;
   const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
   if (!AC) return false;
   try {
-    ac2 = ac2 || new AC();
+    ac = ac || new AC();
   } catch {
     return false;
   }
   ctxNow();
-  master2 = ac2.createGain();
+  master2 = ac.createGain();
   master2.gain.value = 0;
-  master2.connect(ac2.destination);
-  dry = ac2.createGain();
+  master2.connect(ac.destination);
+  dry = ac.createGain();
   dry.gain.value = 0.66;
   dry.connect(master2);
-  convolver = ac2.createConvolver();
+  convolver = ac.createConvolver();
   convolver.buffer = makeImpulse(3, 2.8);
-  const wet = ac2.createGain();
+  const wet = ac.createGain();
   wet.gain.value = 0.42;
   convolver.connect(wet);
   wet.connect(master2);
-  master2.gain.setTargetAtTime(0.55 * Math.max(0.4, level / 0.42), ac2.currentTime, 2);
+  master2.gain.setTargetAtTime(synthGain(), ac.currentTime, 2);
   running = true;
   pos = 0;
-  nextBeatTime = ac2.currentTime + 0.35;
+  nextBeatTime = ac.currentTime + 0.35;
   schedule();
   return true;
 }
 function stopSynth() {
   clearTimeout(timer);
   timer = null;
-  if (ac2 && master2) {
+  if (ac && master2) {
     try {
-      master2.gain.cancelScheduledValues(ac2.currentTime);
-      master2.gain.setTargetAtTime(1e-4, ac2.currentTime, 0.7);
+      master2.gain.cancelScheduledValues(ac.currentTime);
+      master2.gain.setTargetAtTime(1e-4, ac.currentTime, 0.7);
     } catch {
     }
   }
@@ -38733,8 +38949,11 @@ setInterval(() => {
 }, 4e3);
 function start(opts = {}) {
   if (opts.pick !== void 0) pick3 = opts.pick;
-  if (opts.level !== void 0) level = opts.level;
-  if (running) return true;
+  level = musicLevel();
+  if (running) {
+    setLevel(level);
+    return true;
+  }
   ending = false;
   try {
     const name = pickTrack();
@@ -38795,8 +39014,10 @@ function setPick(p) {
   } catch {
   }
 }
-function setLevel(l) {
-  level = Math.max(0, Math.min(1, Number(l) || 0));
+function setLevel(l = musicLevel()) {
+  const n2 = Number(l);
+  level = Math.max(0, Math.min(1, Number.isFinite(n2) ? n2 : musicLevel()));
+  if (ac && master2) master2.gain.setTargetAtTime(synthGain(), ac.currentTime, 0.4);
   if (!running) return;
   try {
     if (mode === "battle") fadeTo(battleA, Math.min(1, level * 1.1), 400);
@@ -38820,12 +39041,22 @@ function playing() {
 function trackCount() {
   return TRACKS.length;
 }
+if (typeof window !== "undefined") {
+  subscribeAudioSettings(() => setLevel(musicLevel()));
+}
 
 // src/pano.js
+ensureSerifFont();
 var qs = new URLSearchParams(location.search);
-var SAVE_KEY = "lingxu.save.v1";
-var SETTINGS_KEY = "lingxu.settings.v1";
-var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+var saved = migrateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")) || {};
+window.addEventListener("storage", (ev) => {
+  if (ev.key !== SAVE_KEY) return;
+  try {
+    saved = migrateSave(JSON.parse(ev.newValue || "{}")) || {};
+  } catch {
+    saved = {};
+  }
+});
 var settings = {};
 try {
   settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -38833,8 +39064,8 @@ try {
 }
 var panoAudio = null;
 function panoSfx(kind2) {
-  const vol = settings.volume === void 0 ? 50 : settings.volume;
-  if (settings.sound === false || !(vol > 0)) return;
+  const vol = audioLevels().sfx;
+  if (vol <= 0) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -38848,7 +39079,7 @@ function panoSfx(kind2) {
     o.frequency.setValueAtTime(c.f, t);
     o.frequency.exponentialRampToValueAtTime(c.to, t + c.dur);
     g2.gain.setValueAtTime(1e-4, t);
-    g2.gain.exponentialRampToValueAtTime(Math.max(2e-4, vol / 100 * 0.07), t + 0.012);
+    g2.gain.exponentialRampToValueAtTime(Math.max(2e-4, vol * 0.07), t + 0.012);
     g2.gain.exponentialRampToValueAtTime(1e-4, t + c.dur);
     o.connect(g2).connect(panoAudio.destination);
     o.start(t);
@@ -38858,7 +39089,7 @@ function panoSfx(kind2) {
 }
 var meritEl = document.getElementById("merit-value");
 function lifeHudText() {
-  const cur = readSave();
+  const cur = readSave2();
   try {
     return `${daoOf(cur)} \xB7 ${rankOf(cur).name}`;
   } catch {
@@ -39211,10 +39442,11 @@ function showLine(text) {
   clearTimeout(lineTimer);
   lineTimer = setTimeout(() => el.classList.remove("on"), 5200);
 }
-function readSave() {
-  return JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+function readSave2() {
+  return migrateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")) || {};
 }
 function writeSave(v) {
+  v.saveVersion = SAVE_VERSION;
   localStorage.setItem(SAVE_KEY, JSON.stringify(v));
 }
 function syncMerit() {
@@ -39224,7 +39456,7 @@ function syncMerit() {
 function syncMindLine() {
   const el = document.getElementById("mind-line");
   if (!el) return;
-  const st = readSave();
+  const st = readSave2();
   const l = ensure(st);
   const mins = l.mind || [];
   const party = partyOf(st);
@@ -39252,8 +39484,8 @@ function spiritCardHTML(sp) {
   const raw = sp.roots || null;
   const bars = ELEMENTS.map((el, i) => {
     const isMain = el.key === sp.element;
-    const pct = raw ? raw[el.key] || 2 : isMain ? 60 + (sp.purity || 0) % 40 : el.key === sp.subElement ? 28 : 6 + i * 3;
-    return `<div class="bar"><span>${el.name}</span><i><b style="width:${pct}%;background:linear-gradient(90deg,${el.color}55,${el.color})"></b></i><em>${pct}</em></div>`;
+    const pct2 = raw ? raw[el.key] || 2 : isMain ? 60 + (sp.purity || 0) % 40 : el.key === sp.subElement ? 28 : 6 + i * 3;
+    return `<div class="bar"><span>${el.name}</span><i><b style="width:${pct2}%;background:linear-gradient(90deg,${el.color}55,${el.color})"></b></i><em>${pct2}</em></div>`;
   }).join("");
   const traits = (sp.traits || []).map((t) => {
     const o = typeof t === "string" ? TRAITS.find((x) => x.key === t) || { name: t, desc: "" } : t;
@@ -39275,7 +39507,7 @@ function spiritCardHTML(sp) {
   </div>`;
 }
 function openSpirit() {
-  const st = readSave();
+  const st = readSave2();
   if (st.spirit && st.spirit.purity) {
     panelBody.innerHTML = `<h2>\u5B97\u95E8\u5E7F\u573A<span>\u6D4B \u7075 \u6839</span></h2>
       <div class="lede">\u77F3\u4E0A\u4F59\u6E29\u672A\u6563\uFF0C\u4F60\u7684\u6839\u9AA8\u5DF2\u523B\u5728\u518C\u4E0A\u3002</div>
@@ -39290,7 +39522,7 @@ function openSpirit() {
         <button class="btn" data-close>\u6536\u8D77\uFF08Esc\uFF09</button>
       </div>`;
     panelBody.querySelector("#roll-btn").addEventListener("click", () => {
-      const cur = readSave();
+      const cur = readSave2();
       const sp = rollSpirit();
       const ARTIFACT = { metal: "\u9752\u51A5\u5251", wood: "\u9752\u85E4\u6756", water: "\u7384\u6C34\u955C", fire: "\u79BB\u706B\u94C3", earth: "\u539A\u571F\u5370" };
       sp.artifact = ARTIFACT[sp.element] || "\u65E0\u540D\u5668";
@@ -39310,7 +39542,7 @@ function closeSpirit() {
   panelRoot.classList.remove("open");
 }
 function openLearn() {
-  const st = readSave();
+  const st = readSave2();
   const lf = ensure(st);
   const rows = ["dan", "fu", "zhen"].map((k) => {
     const learned = hasPath(st, k);
@@ -39330,7 +39562,7 @@ function openLearn() {
   panelBody.querySelectorAll(".path-card").forEach((el) => {
     el.addEventListener("click", () => {
       const k = el.dataset.p;
-      const cur = readSave();
+      const cur = readSave2();
       const out2 = document.getElementById("learn-out");
       if (hasPath(cur, k)) {
         if (out2) out2.textContent = "\u8FD9\u4E00\u95E8\u4F60\u5DF2\u7ECF\u5165\u8FC7\u4E86\u3002";
@@ -39365,7 +39597,7 @@ function artsRow(a) {
     <span>${a.effText}</span><em>\u7B2C ${a.year} \u5E74\u5F97\u7684</em></div>`;
 }
 function openArts() {
-  const st = readSave();
+  const st = readSave2();
   const l = ensure(st);
   const b = bonus(st);
   const mine = owned(st);
@@ -39397,7 +39629,7 @@ function openArts() {
   panelBody.querySelector("[data-close2]").addEventListener("click", closeSpirit);
   panelBody.querySelectorAll("[data-arts]").forEach((el) => {
     el.addEventListener("click", () => {
-      const s2 = readSave();
+      const s2 = readSave2();
       ensure(s2);
       const r = attempt(s2, Number(el.dataset.arts));
       artsResult = artsResultHTML(r);
@@ -39409,7 +39641,7 @@ function openArts() {
   const dr = panelBody.querySelector("#art-draw");
   if (dr) {
     dr.addEventListener("click", () => {
-      const s2 = readSave();
+      const s2 = readSave2();
       ensure(s2);
       const r = draw(s2);
       artsResult = artsResultHTML(r);
@@ -39421,7 +39653,7 @@ function openArts() {
   const fu = panelBody.querySelector("#art-fuse");
   if (fu) {
     fu.addEventListener("click", () => {
-      const s2 = readSave();
+      const s2 = readSave2();
       ensure(s2);
       const r = fuse(s2);
       artsResult = artsResultHTML(r);
@@ -39466,7 +39698,7 @@ function lifeFx(n2) {
   }, 320);
 }
 function saveNow(mut) {
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   mut(cur, lf);
   writeSave(cur);
@@ -39602,7 +39834,7 @@ function openWander(place) {
   const p0 = WANDER_ALIAS[place] || place;
   const key = WANDER_PLACES[p0] ? p0 : "forest";
   const cfg = WANDER_PLACES[key];
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   cur.wanderAt = cur.wanderAt || {};
   if (cur.wanderAt[key] && lf.year - cur.wanderAt[key] < 3) {
@@ -39668,7 +39900,7 @@ function openWander(place) {
   });
 }
 function openHerb() {
-  const st = readSave();
+  const st = readSave2();
   const lf = ensure(st);
   panelBody.innerHTML = `<h2>\u8FF7\u96FE\u68EE\u6797<span>\u91C7 \u836F</span></h2>
     <p class="lede">\u77F3\u7F1D\u91CC\u7684\u836F\u957F\u5F97\u6BD4\u522B\u5904\u7CBE\u795E\u3002\u6458\u4E00\u682A\uFF0C\u8981\u5F2F\u8170\uFF0C\u8981\u62AC\u5934\u770B\u6709\u6CA1\u6709\u4E1C\u897F\u5728\u770B\u4F60\u3002</p>
@@ -39692,7 +39924,7 @@ function openHerb() {
   });
 }
 function openBeast() {
-  const st = readSave();
+  const st = readSave2();
   const lf = ensure(st);
   const beast = BEASTS2[Math.floor(Math.random() * BEASTS2.length)];
   const shenshi = (st.spirit?.traits || []).some((t) => (t.id || t) === "shenshi");
@@ -39820,7 +40052,7 @@ function beastStat(beast, realm = 0) {
   };
 }
 function openBattle(beast, opt = {}) {
-  const st = readSave();
+  const st = readSave2();
   const lf = ensure(st);
   const st0 = beastStat(beast, realmIndex(st));
   B = newBattle({ name: beast.name, hp: st0.hp, atk: st0.atk, portrait: beast.file || `${beast.key}.png`, plate: !!beast.plate, danger: beast.danger || 0 });
@@ -39887,7 +40119,7 @@ function renderBattleEnd() {
     mindDo(c, "battle", 1);
   });
   const win = B.over === "win";
-  const stNow = readSave();
+  const stNow = readSave2();
   const realmName = (rankOf(stNow) || {}).name || "\u7EC3\u6C14";
   const WIN_LINES = {
     \u7EC3\u6C14: [
@@ -39934,7 +40166,7 @@ function renderBattleEnd() {
   });
 }
 function renderBattle(msg) {
-  const st = readSave();
+  const st = readSave2();
   const lf = ensure(st);
   const art = artNow(st);
   panelBody.innerHTML = `<h2>\u6597 \u6CD5<span>${B.name}</span></h2>
@@ -39974,13 +40206,13 @@ function renderBattle(msg) {
     const key = isItem ? kind2.slice(5) : kind2;
     let variant = ["melee", "melee2", "melee3"][(B.turn || 0) % 3];
     if (isItem) variant = itemVariant(key);
-    else if (kind2 === "art") variant = artNow(readSave())?.variant || "talisman";
+    else if (kind2 === "art") variant = artNow(readSave2())?.variant || "talisman";
     else if (kind2 === "fu") variant = "talisman";
     else if (kind2 === "dan") variant = "motes";
     else if (kind2 === "flee") variant = "flee";
     try {
       await perform(variant, () => {
-        const st2 = readSave();
+        const st2 = readSave2();
         const m = isItem ? useBattleItem(st2, B, key) : act(st2, B, kind2);
         writeSave(st2);
         arenaSync(st2, ensure(st2));
@@ -39996,7 +40228,7 @@ function renderBattle(msg) {
         await fall("foe");
         stamp("\u80DC", "win");
         victory();
-        if (B.beast && B.beast.key) record(readSave(), "beasts", B.beast.key);
+        if (B.beast && B.beast.key) record(readSave2(), "beasts", B.beast.key);
         saveNow(() => {
         });
         renderBattle();
@@ -40014,7 +40246,7 @@ function renderBattle(msg) {
       }
       roar(0.85);
       await foeStrike(() => {
-        const st3 = readSave();
+        const st3 = readSave2();
         const r = enemyTurn(st3, B);
         writeSave(st3);
         arenaSync(st3, ensure(st3));
@@ -40138,6 +40370,7 @@ document.addEventListener("keydown", (e) => {
 function onSpot(s) {
   panoSfx(s.act === "enter" ? "enter" : "click");
   if (s.act === "goPano") {
+    flushSaveFromDisk();
     location.href = `./panorama.html?pano=${encodeURIComponent(s.to)}`;
     return;
   }
@@ -40163,6 +40396,7 @@ function onSpot(s) {
     return;
   }
   if (s.act === "panel") {
+    flushSaveFromDisk();
     fogTo(() => {
       location.href = `./scenes.html?panel=${s.to}`;
     });
@@ -40173,7 +40407,7 @@ function onSpot(s) {
     return;
   }
   if (s.act === "say") {
-    const cur = readSave();
+    const cur = readSave2();
     const r = see(cur, obsKeyOf(s), s.label);
     if (r.first) {
       const hit = spotEls.find((x) => x.def === s);
@@ -40187,6 +40421,7 @@ function onSpot(s) {
     return;
   }
   if (s.act === "enter") {
+    flushSaveFromDisk();
     fogTo(() => {
       location.href = "./scenes.html?scene=map";
     });
@@ -40279,8 +40514,7 @@ function wakeVoice() {
 document.addEventListener("pointerdown", wakeVoice, { once: true });
 document.addEventListener("keydown", wakeVoice, { once: true });
 function volMul() {
-  const vol = settings.volume === void 0 ? 50 : settings.volume;
-  return settings.sound === false || !(vol > 0) ? 0 : vol / 100;
+  return audioLevels().sfx;
 }
 function playVoice(file, fallbackText) {
   if (settings.voiceNarration === false) return;
@@ -40523,9 +40757,8 @@ function endIntro() {
 function kickBgm() {
   if (inIntro()) return;
   if (playing()) return;
-  const vol = settings.volume === void 0 ? 50 : settings.volume;
-  if (settings.sound === false || settings.bgm === false || !(vol > 0)) return;
-  start({ pick: settings.bgmPick || "random", level: 0.85 * (vol / 100) });
+  if (audioLevels().music <= 0) return;
+  start({ pick: settings.bgmPick || "random" });
 }
 window.addEventListener("pointerdown", kickBgm);
 window.addEventListener("keydown", kickBgm);
@@ -40610,7 +40843,7 @@ function setNameGender(name, g2) {
     const lf = ensure(st);
     lf.gender = g2;
     lf.name = (name || "").trim().slice(0, 6) || (g2 === "\u5973" ? "\u65E0\u540D" : "\u65E0\u540D");
-    localStorage.setItem(SAVE_KEY, JSON.stringify(st));
+    writeSave(st);
     saved = st;
   } catch {
   }
@@ -40633,14 +40866,11 @@ if (FORCE_INTRO) {
     const lf0 = ensure(st0);
     lf0.gender = "";
     lf0.name = "";
-    localStorage.setItem(SAVE_KEY, JSON.stringify(st0));
+    writeSave(st0);
     saved = st0;
   } catch {
   }
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-  }
+  writeSettingsNow(settings);
   try {
     console.log("[\u7075\u589F] \u5165\u573A\u91CD\u770B\uFF1A\u5B57\u5E55", !settings.noNarration, "\u65C1\u767D", settings.voiceNarration);
   } catch {
@@ -40792,24 +41022,21 @@ window.__pano = {
   },
   hp: (n2) => {
     saveNow((c) => hurt(c, Math.max(1, hpOf(c) - n2), "\u8C03\u8BD5"));
-    if (B && !B.over) arenaSync(readSave(), ensure(readSave()));
+    if (B && !B.over) arenaSync(readSave2(), ensure(readSave2()));
   },
   lose: () => stamp("\u8D25", "lose"),
   book: (note) => openBook(note),
-  age: () => readSave().life && ensure(readSave()).year,
+  age: () => readSave2().life && ensure(readSave2()).year,
   pass: () => panoYearPass()
 };
-var SLOTS_KEY = "lingxu.slots.v1";
 var SLOT_COUNT = 9;
 var DEFAULT_SETTINGS = {
   skipIntro: false,
   noNarration: false,
   voiceNarration: true,
-  bgm: true,
   bgmPick: "random",
-  sound: true,
-  volume: 50,
-  difficulty: "normal"
+  difficulty: "normal",
+  ...AUDIO_DEFAULTS
 };
 var PICK_NAMES = ["\u66F2\u76EE\u4E00", "\u66F2\u76EE\u4E8C", "\u66F2\u76EE\u4E09", "\u66F2\u76EE\u56DB", "\u66F2\u76EE\u4E94"];
 var PANO_CHEERS = [
@@ -40826,11 +41053,7 @@ function readSettingsNow() {
   }
 }
 function writeSettingsNow(o) {
-  settings = o;
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(o));
-  } catch {
-  }
+  settings = saveAudioSettings(o);
 }
 function pickName(p) {
   return p === "random" || p === void 0 ? "\u968F\u673A" : PICK_NAMES[Number(p)] || "\u968F\u673A";
@@ -40874,7 +41097,7 @@ function panoYearBarEl() {
   return panoYearBar;
 }
 function updateYearHud() {
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   const left = Math.max(0, lf.span - lf.year);
   const ageEl = document.getElementById("pano-age");
@@ -40899,7 +41122,7 @@ function panoPaused() {
   return false;
 }
 function panoYearPass() {
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   if (!lf.span || lf.year >= lf.span) {
     panoDead = true;
@@ -40909,7 +41132,7 @@ function panoYearPass() {
   }
   spend(cur, 1);
   writeSave(cur);
-  const l2 = ensure(readSave());
+  const l2 = ensure(readSave2());
   syncMerit();
   updateYearHud();
   if (l2.year >= l2.span) {
@@ -40937,7 +41160,7 @@ requestAnimationFrame(panoTick);
 syncMerit();
 updateYearHud();
 function showPanoDeath() {
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   const cheer = PANO_CHEERS[Math.floor(Math.random() * PANO_CHEERS.length)];
   playEnding();
@@ -40949,19 +41172,19 @@ function showPanoDeath() {
     <div class="row"><button class="btn gold" id="pk-reborn">\u91CD\u5165\u8F6E\u56DE</button></div>`;
   panelRoot.classList.add("open");
   document.getElementById("pk-reborn").addEventListener("click", () => {
-    writeRelic(readSave());
+    writeRelic(readSave2());
     localStorage.removeItem(SAVE_KEY);
     location.href = "./index.html?intro=1";
   });
 }
 function openCodex() {
-  const cur = readSave();
+  const cur = readSave2();
   panelBody.className = "panel book";
   panelBody.innerHTML = panelHtml(cur);
   panelRoot.classList.add("open");
   panelBody.querySelector("[data-close]")?.addEventListener("click", closePanel);
   panelBody.querySelector("#cx-claim")?.addEventListener("click", () => {
-    const st = readSave();
+    const st = readSave2();
     const gain = claimWu(st);
     if (!gain) return;
     log5(st, "omen", `\u4F60\u7FFB\u4E86\u4E00\u904D\u767E\u518C\uFF0C\u524D\u4E16\u89C1\u8FC7\u7684\u4E1C\u897F\u90FD\u8FD8\u5728\u3002\u8FD9\u4E00\u4E16\u591A\u609F\u4E86 ${gain} \u70B9\u3002`);
@@ -40974,7 +41197,7 @@ function openCodex() {
 var bookConfirm = "";
 function openBook(note) {
   const st = readSettingsNow();
-  const cur = readSave();
+  const cur = readSave2();
   const lf = ensure(cur);
   const left = Math.max(0, lf.span - lf.year);
   const slots = readSlots();
@@ -41010,8 +41233,16 @@ function openBook(note) {
       <div class="bk-act"><button class="btn" data-bgm-pick>\u6362\u4E00\u9996</button></div>
     </div>
     <div class="bk-row">
-      <div class="bk-name">\u97F3\u91CF \xB7 ${st.volume}%<span class="bk-sub">\u97F3\u4E50\u548C\u97F3\u6548\u4E00\u8D77\u8C03</span></div>
-      <div class="bk-act"><button class="btn" data-vol="-">\u5C0F</button><button class="btn" data-vol="+">\u5927</button></div>
+      <div class="bk-name">\u603B\u97F3\u91CF \xB7 ${st.volume}%<span class="bk-sub">\u97F3\u4E50\u548C\u97F3\u6548\u4E00\u8D77\u8C03</span></div>
+      <div class="bk-act"><button class="btn" data-vol="-" data-volume="volume">\u5C0F</button><button class="btn" data-vol="+" data-volume="volume">\u5927</button></div>
+    </div>
+    <div class="bk-row">
+      <div class="bk-name">\u97F3\u4E50\u97F3\u91CF \xB7 ${st.musicVolume}%<span class="bk-sub">\u65E5\u5E38\u66F2\u3001\u6218\u6597\u66F2\u4E0E\u7ED3\u675F\u8BED</span></div>
+      <div class="bk-act"><button class="btn" data-vol="-" data-volume="musicVolume">\u5C0F</button><button class="btn" data-vol="+" data-volume="musicVolume">\u5927</button></div>
+    </div>
+    <div class="bk-row">
+      <div class="bk-name">\u97F3\u6548\u97F3\u91CF \xB7 ${st.sfxVolume}%<span class="bk-sub">\u5408\u6210\u97F3\u3001\u65C1\u767D\u4E0E\u73AF\u5883\u58F0</span></div>
+      <div class="bk-act"><button class="btn" data-vol="-" data-volume="sfxVolume">\u5C0F</button><button class="btn" data-vol="+" data-volume="sfxVolume">\u5927</button></div>
     </div>
     <div class="bk-row">
       <div class="bk-name">\u97F3\u6548<span class="bk-sub">\u9762\u677F\u3001\u7ED3\u7B97\u7684\u5408\u6210\u97F3</span></div>
@@ -41030,7 +41261,7 @@ function openBook(note) {
   panelBody.querySelector("[data-close2]").addEventListener("click", closePanel);
   panelBody.querySelectorAll("[data-slot-save]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.slotSave);
-    const c0 = readSave();
+    const c0 = readSave2();
     const l0 = ensure(c0);
     const arr = readSlots();
     arr[i] = {
@@ -41075,16 +41306,16 @@ function openBook(note) {
     openBook();
   });
   document.getElementById("bk-dl")?.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(readSave())], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(readSave2())], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `lingxu-${ensure(readSave()).year}.json`;
+    a.download = `lingxu-${ensure(readSave2()).year}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
     openBook("\u5DF2\u4E0B\u8F7D\u3002");
   });
   document.getElementById("bk-copy")?.addEventListener("click", () => {
-    const t = JSON.stringify(readSave());
+    const t = JSON.stringify(readSave2());
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(t).then(() => openBook("\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F\u3002")).catch(() => openBook("\u590D\u5236\u88AB\u6D4F\u89C8\u5668\u62E6\u4E86\uFF0C\u7528\u4E0B\u8F7D\u5427\u3002"));
     } else {
@@ -41140,16 +41371,15 @@ function openBook(note) {
     }
     openBook(`\u80CC\u666F\u97F3\u4E50\uFF1A${pickName(s.bgmPick)}\u3002`);
   }));
+  const VOL_LABELS = { volume: "\u603B\u97F3\u91CF", musicVolume: "\u97F3\u4E50\u97F3\u91CF", sfxVolume: "\u97F3\u6548\u97F3\u91CF" };
   panelBody.querySelectorAll("[data-vol]").forEach((b) => b.addEventListener("click", () => {
     const s = readSettingsNow();
-    s.volume = Math.max(0, Math.min(100, (Number(s.volume) || 0) + (b.dataset.vol === "+" ? 25 : -25)));
+    const key = b.dataset.volume || "volume";
+    s[key] = Math.max(0, Math.min(100, (Number(s[key]) || 0) + (b.dataset.vol === "+" ? 25 : -25)));
     writeSettingsNow(s);
-    if (s.volume === 0) stop();
-    else if (s.bgm && s.sound) {
-      if (playing()) setLevel(0.85 * (s.volume / 100));
-      else kickBgm();
-    }
-    openBook(`\u97F3\u91CF\uFF1A${s.volume}%\u3002`);
+    if (audioLevels().music <= 0) stop();
+    else if (!playing()) kickBgm();
+    openBook(`${VOL_LABELS[key]}\uFF1A${s[key]}%\u3002`);
   }));
   panelBody.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", () => {
     const s = readSettingsNow();

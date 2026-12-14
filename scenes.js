@@ -1,3 +1,14 @@
+// src/fonts.js
+var STYLE_ID = "lingxu-serif-font";
+function ensureSerifFont() {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
+  const href = new URL("./assets/fonts/NotoSerifSC-subset.woff2", document.baseURI).href;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = `@font-face{font-family:"Lingxu Serif";src:url("${href}") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}`;
+  document.head.appendChild(style);
+}
+
 // src/spirit.js
 var ELEMENTS = [
   { key: "metal", name: "\u91D1", color: "#e6d29a", desc: "\u9510\u5229\u3001\u6740\u4F10\uFF0C\u5B9C\u5251" },
@@ -199,10 +210,10 @@ var NPC_POOL = [
   { id: "n80", file: "n80.webp", name: "\u767D\u8863\u7435\u7436", role: "wander", tags: ["young", "gentle"], gender: "f", age: "young", art: true }
 ];
 var ART_FACES = (() => {
-  const seen = /* @__PURE__ */ new Set();
+  const seen2 = /* @__PURE__ */ new Set();
   return NPC_POOL.filter((n2) => {
-    if (!n2.art || !n2.file || seen.has(n2.file)) return false;
-    seen.add(n2.file);
+    if (!n2.art || !n2.file || seen2.has(n2.file)) return false;
+    seen2.add(n2.file);
     return true;
   });
 })();
@@ -224,6 +235,31 @@ function hashPick(list, seedStr) {
 }
 function pickNpc(role, seedStr, tags = []) {
   return hashPick(candidates(role, tags), seedStr);
+}
+
+// src/save-keys.js
+var SAVE_KEY = "lingxu.save.v1";
+var RELIC_KEY = "lingxu.relic.v1";
+var SETTINGS_KEY = "lingxu.settings.v1";
+var SLOTS_KEY = "lingxu.slots.v1";
+var SESSION_KEY = "lingxu.session.v1";
+var CODEX_KEY = "lingxu.codex.v1";
+var ABYSS_REWARD_KEY = "lingxu.abyss.reward.v1";
+var TRAIL_MARKS_KEY = "lingxu.trial.marks.v1";
+var SAVE_VERSION = 2;
+var CODEX_VERSION = 2;
+var ABYSS_REWARD_VERSION = 1;
+function migrateSave(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!raw.saveVersion) raw.saveVersion = SAVE_VERSION;
+  return raw;
+}
+function migrateCodex(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!raw.cats || typeof raw.cats !== "object") raw.cats = {};
+  if (!raw.seeds || typeof raw.seeds !== "object") raw.seeds = {};
+  raw.v = CODEX_VERSION;
+  return raw;
 }
 
 // src/data_mind.js
@@ -3673,7 +3709,6 @@ var PATH_NAMES = {
 };
 
 // src/codex.js
-var KEY = "lingxu.codex.v1";
 var BEASTS = [
   { id: "beast_01", name: "\u9752\u9762\u7360", desc: "\u636E\u5B88\u5C71\u4EBA\u8BB2\uFF0C\u5B83\u4E13\u6311\u96EA\u591C\u4E0B\u5C71\uFF0C\u4E0D\u4E3A\u98DF\uFF0C\u53EA\u4E3A\u542C\u4EBA\u95F4\u7684\u7206\u7AF9\u3002" },
   { id: "beast_02", name: "\u96FE\u4E2D\u5F71", desc: "\u96FE\u8D77\u65F6\u5B83\u624D\u663E\u5F62\uFF1B\u4F60\u6570\u6E05\u5B83\u6709\u51E0\u6761\u817F\uFF0C\u96FE\u5C31\u6563\u4E86\u3002" },
@@ -3724,15 +3759,16 @@ var CATS = {
 };
 function read() {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cats) return d;
+    const d = migrateCodex(JSON.parse(localStorage.getItem(CODEX_KEY) || "null"));
+    if (d) return d;
   } catch {
   }
-  return { v: 1, cats: {}, seeds: {} };
+  return { v: CODEX_VERSION, cats: {}, seeds: {} };
 }
 function write(d) {
+  d.v = CODEX_VERSION;
   try {
-    localStorage.setItem(KEY, JSON.stringify(d));
+    localStorage.setItem(CODEX_KEY, JSON.stringify(d));
   } catch {
   }
 }
@@ -3832,10 +3868,10 @@ function panelHtml(state2) {
     const got = items.filter((it) => bucket[it.id]).length;
     const cast = k === "people" || k === "close" || k === "sworn";
     const rows = items.map((it) => {
-      const seen = bucket[it.id];
-      if (!seen) return `<span class="cx-item" title="\u8FD8\u6CA1\u9047\u5230\u8FC7">???</span>`;
+      const seen2 = bucket[it.id];
+      if (!seen2) return `<span class="cx-item" title="\u8FD8\u6CA1\u9047\u5230\u8FC7">???</span>`;
       const badge = cast && bmax[it.id] >= 85 ? " \xB7 \u751F\u6B7B" : cast && bmax[it.id] >= 60 ? " \xB7 \u4EA4\u5FC3" : "";
-      const tip = cast ? `\u8DE8\u4E16\u4EB2\u758F\u6700\u9AD8 ${bmax[it.id] || 0}${it.title ? " \xB7 " + it.title : ""}` : `\u89C1\u8FC7 ${seen} \u6B21`;
+      const tip = cast ? `\u8DE8\u4E16\u4EB2\u758F\u6700\u9AD8 ${bmax[it.id] || 0}${it.title ? " \xB7 " + it.title : ""}` : `\u89C1\u8FC7 ${seen2} \u6B21`;
       const sub = !cast && it.desc ? `<span style="display:block;opacity:.62;font-size:11px;line-height:1.45;margin-top:3px;font-style:italic">${esc(it.desc)}</span>` : "";
       return `<span class="cx-item on" title="${esc(tip)}">${esc(it.name)}${badge}${sub}</span>`;
     }).join("");
@@ -4442,27 +4478,27 @@ var EARLY = [
     once: true,
     ageMax: 24,
     scenes: ["map", "plaza"],
-    cond: (s) => ensure(s).bag.herb >= 1,
     title: "\u540C\u95E8\u6765\u501F\u836F",
     body: "\u540C\u95E8\u6572\u4F60\u7684\u95E8\uFF0C\u8BF4\u5BB6\u91CC\u6709\u4EBA\u75C5\u7740\uFF0C\u95EE\u80FD\u4E0D\u80FD\u501F\u4E00\u682A\u836F\uFF0C\u660E\u5E74\u8FD8\u3002",
     opts: [
       {
         t: "\u7ED9\u4ED6",
-        res: "\u4ED6\u6367\u7740\u836F\u8D70\u5F97\u5F88\u5FEB\u3002\u7B2C\u4E8C\u5E74\u6625\u5929\uFF0C\u4ED6\u628A\u836F\u653E\u5728\u4E86\u4F60\u7684\u95E8\u69DB\u4E0A\uFF0C\u591A\u4E86\u4E00\u682A\u3002",
+        cond: (s) => ensure(s).bag.herb >= 1,
+        res: "\u4ED6\u6367\u7740\u836F\u8D70\u5F97\u5F88\u5FEB\uFF0C\u8BF4\u5F00\u6625\u5C31\u8FD8\u3002\u4F60\u6CA1\u653E\u5728\u5FC3\u4E0A\u3002",
         fx: (s) => {
           ensure(s).bag.herb = Math.max(0, ensure(s).bag.herb - 1);
           mark(s, "lend_herb");
           bond(s, "shen", 1);
           gainMerit(s, 3);
-          log(s, "bond", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u7ED9\u4E86\u4ED6\u3002\u7B2C\u4E8C\u5E74\u4ED6\u8FD8\u4E86\u4E24\u682A\u3002", "shen");
+          log(s, "bond", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u7ED9\u4E86\u4ED6\u3002\u5F00\u6625\u4ED6\u4F1A\u628A\u836F\u8FD8\u56DE\u6765\u3002", "shen");
         }
       },
       {
-        t: "\u8BF4\u81EA\u5DF1\u4E5F\u53EA\u5269\u4E00\u682A",
+        t: "\u8BF4\u81EA\u5DF1\u4E5F\u7528\u5F97\u7D27",
         res: "\u4ED6\u8BF4\u4E86\u58F0\u597D\uFF0C\u8D70\u4E86\u3002\u540E\u6765\u5728\u4F19\u623F\u78B0\u89C1\uFF0C\u4ED6\u70B9\u4E86\u70B9\u5934\uFF0C\u6CA1\u8BF4\u8BDD\u3002",
         fx: (s) => {
           mark(s, "refuse_herb");
-          log(s, "deed", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u8BF4\u81EA\u5DF1\u4E5F\u53EA\u5269\u4E00\u682A\u3002");
+          log(s, "deed", "\u540C\u95E8\u6765\u501F\u836F\uFF0C\u4F60\u8BF4\u81EA\u5DF1\u4E5F\u7528\u5F97\u7D27\u3002");
         }
       }
     ]
@@ -4538,6 +4574,7 @@ var mark2 = (s, k) => {
   const l = ensure(s);
   l.story.flags[k] = l.year;
 };
+var seen = (s, k) => !!ensure(s).story.flags[k];
 var at = (s, lo, hi) => {
   const y2 = ensure(s).year;
   return y2 >= lo && (!hi || y2 <= hi);
@@ -5119,6 +5156,268 @@ var MID = [
             log2(s, "evil", "\u4F60\u5750\u4E86\u4E09\u5341\u5E74\u5FD8\u3002\u4E09\u5341\u5E74\uFF0C\u4EC0\u4E48\u4E5F\u6CA1\u5750\u8FDB\u53BB\u3002");
           }
           mark2(s, "mid_sit_cross");
+        }
+      }
+    ]
+  },
+  /* ================= 元婴：山门换到第三册 ================= */
+  {
+    id: "mid_yuan_third",
+    scenes: ["gate", "plaza", "library"],
+    ageMin: 520,
+    ageMax: 830,
+    cond: (s) => ensure(s).realm >= 3,
+    once: true,
+    title: "\u7B2C\u4E09\u518C\u540D\u518C",
+    body: "\u7BA1\u518C\u7684\u4EBA\u6367\u6765\u4E00\u518C\u65B0\u7684\u540D\u5F55\uFF0C\u5C01\u76AE\u4E0A\u5199\u7740\u300C\u4E09\u300D\u3002\n\u524D\u4E24\u518C\u5DF2\u7ECF\u6536\u8FDB\u540E\u5C71\u77F3\u5BA4\uFF0C\u8BA4\u5F97\u90A3\u4E24\u518C\u7684\u4EBA\u4E5F\u6CA1\u4E86\u3002\n\u4ED6\u7FFB\u5230\u6700\u540E\u4E00\u9875\uFF0C\u95EE\u4F60\u7684\u540D\u5B57\u8BE5\u5199\u5728\u54EA\u4E00\u680F\u3002",
+    opts: [
+      {
+        t: "\u5199\u8FDB\u300C\u7956\u5E08\u300D\u90A3\u4E00\u680F",
+        res: "\u4ED6\u5199\u5F97\u5F88\u6162\uFF0C\u5199\u5B8C\u628A\u518C\u5B50\u5408\u4E0A\uFF0C\u671D\u4F60\u884C\u4E86\u4E2A\u793C\u3002\u4F60\u53D7\u5F97\u8D77\uFF0C\u4E5F\u8BF4\u4E0D\u51FA\u4EC0\u4E48\u3002",
+        fx: (s) => {
+          gainMerit(s, 8);
+          karma(s, 1);
+          mark2(s, "mid_yuan_in");
+          log2(s, "omen", "\u5B97\u95E8\u7B2C\u4E09\u518C\u540D\u518C\u4E0A\uFF0C\u4F60\u7684\u540D\u5B57\u5199\u8FDB\u4E86\u7956\u5E08\u680F\u3002");
+        }
+      },
+      {
+        t: "\u5199\u56DE\u300C\u5F1F\u5B50\u300D\u90A3\u4E00\u680F",
+        res: "\u4ED6\u6123\u4E86\u6123\uFF0C\u8FD8\u662F\u7167\u5199\u4E86\u3002\u7B2C\u4E8C\u5929\uFF0C\u65B0\u638C\u95E8\u4EB2\u81EA\u6765\u95EE\uFF0C\u4F60\u662F\u4E0D\u662F\u5BF9\u5C71\u95E8\u6709\u610F\u89C1\u3002",
+        fx: (s) => {
+          gainMerit(s, 5);
+          mark2(s, "mid_yuan_out");
+          log2(s, "deed", "\u7B2C\u4E09\u518C\u540D\u518C\u4E0A\uFF0C\u4F60\u4ECD\u5199\u56DE\u5F1F\u5B50\u680F\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_yuan_dry",
+    scenes: ["map", "realm", "tribulation"],
+    ageMin: 620,
+    ageMax: 880,
+    cond: (s) => ensure(s).realm >= 3 && (seen(s, "mid_yuan_in") || seen(s, "mid_yuan_out")),
+    once: true,
+    title: "\u7075\u8109\u89C1\u5E95",
+    body: "\u5B97\u95E8\u7684\u7075\u8109\u89C1\u5E95\u4E86\u3002\u6CC9\u773C\u8FD8\u5728\uFF0C\u6C34\u53EA\u5269\u4E00\u6307\u6DF1\u3002\n\u65B0\u638C\u95E8\u5E26\u4EBA\u8DEA\u5728\u6D1E\u5E9C\u5916\uFF0C\u6C42\u4F60\u4E0B\u53BB\u5750\u4E09\u5341\u5E74\uFF0C\u628A\u5730\u8109\u91CD\u65B0\u63A5\u4E0A\u3002\n\u4ED6\u6CA1\u8BF4\u4E09\u5341\u5E74\u4E4B\u540E\u4F60\u8FD8\u5269\u591A\u5C11\u3002",
+    opts: [
+      {
+        t: "\u4E0B\u53BB\u5750\u4E09\u5341\u5E74",
+        cond: (s) => yearsLeft(s) > 40,
+        res: "\u4F60\u5750\u4E86\u4E09\u5341\u5E74\u3002\u51FA\u6765\u65F6\uFF0C\u6CC9\u773C\u91CD\u65B0\u6EE1\u4E86\uFF0C\u8DEA\u5728\u5916\u9762\u7684\u90A3\u6279\u4EBA\u5DF2\u7ECF\u6362\u4E86\u4E00\u4EE3\u3002",
+        fx: (s) => {
+          spend(s, 30, true);
+          gainMerit(s, 10);
+          mark2(s, "mid_yuan_saved");
+          log2(s, "deed", "\u4F60\u5728\u5730\u8109\u91CC\u5750\u4E86\u4E09\u5341\u5E74\u3002\u7075\u8109\u91CD\u65B0\u51FA\u6C34\u3002");
+        }
+      },
+      {
+        t: "\u8BA9\u4ED6\u4EEC\u8FC1\u5C71",
+        res: "\u4F60\u8BF4\u8FD9\u91CC\u7684\u8109\u5DF2\u7ECF\u6B7B\u4E86\uFF0C\u522B\u5B88\u7740\u3002\u4ED6\u4EEC\u6CA1\u542C\uFF0C\u7B2C\u4E8C\u5E74\u8FD8\u662F\u8FC1\u4E86\u3002",
+        fx: (s) => {
+          karma(s, 1);
+          mark2(s, "mid_yuan_let");
+          log2(s, "evil", "\u7075\u8109\u89C1\u5E95\uFF0C\u4F60\u8BA9\u5B97\u95E8\u8FC1\u5C71\u3002\u4ED6\u4EEC\u7B2C\u4E8C\u5E74\u624D\u8D70\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_yuan_next",
+    scenes: ["gate", "plaza", "library"],
+    ageMin: 740,
+    ageMax: 899,
+    cond: (s) => ensure(s).realm >= 3 && (seen(s, "mid_yuan_saved") || seen(s, "mid_yuan_let")),
+    once: true,
+    title: "\u4E0B\u4E00\u4E2A\u767E\u5E74",
+    body: "\u65B0\u638C\u95E8\u4E5F\u8001\u4E86\u3002\u4ED6\u5750\u5728\u4F60\u5F53\u5E74\u5750\u8FC7\u7684\u4F4D\u7F6E\uFF0C\u624B\u6307\u5728\u684C\u4E0A\u6572\u3002\n\u300C\u4F60\u8FD8\u80FD\u770B\u51E0\u4E2A\u767E\u5E74\uFF1F\u300D\u4ED6\u95EE\u3002\n\u6BBF\u5916\u7AD9\u7740\u4E0B\u4E00\u6279\u5B69\u5B50\uFF0C\u6700\u5C0F\u7684\u90A3\u4E2A\u8FD8\u6CA1\u4F60\u5165\u95E8\u65F6\u5927\u3002",
+    opts: [
+      {
+        t: "\u66FF\u4ED6\u770B\u4E00\u4E2A\u767E\u5E74",
+        cond: (s) => yearsLeft(s) > 30,
+        res: "\u4F60\u7B54\u5E94\u4E86\u3002\u4ED6\u677E\u4E86\u4E00\u53E3\u6C14\uFF0C\u50CF\u4E2A\u7EC8\u4E8E\u80FD\u653E\u4E0B\u4E8B\u7684\u665A\u8F88\u3002",
+        fx: (s) => {
+          spend(s, 20, true);
+          gainMerit(s, 9);
+          log2(s, "omen", "\u4F60\u7B54\u5E94\u66FF\u8FD9\u4E00\u4EFB\u638C\u95E8\u518D\u770B\u4E00\u4E2A\u767E\u5E74\u3002");
+        }
+      },
+      {
+        t: "\u8BF4\u770B\u4E0D\u5230\u4E86",
+        res: "\u4ED6\u70B9\u70B9\u5934\uFF0C\u6CA1\u6709\u518D\u95EE\u3002\u4F60\u4EEC\u5750\u4E86\u4E00\u4F1A\u513F\uFF0C\u8C01\u4E5F\u6CA1\u63D0\u4E0B\u4E00\u53E5\u3002",
+        fx: (s) => {
+          gainMerit(s, 5);
+          karma(s, -1);
+          log2(s, "bond", "\u638C\u95E8\u95EE\u4F60\u8FD8\u80FD\u770B\u51E0\u4E2A\u767E\u5E74\u3002\u4F60\u8BF4\u770B\u4E0D\u5230\u4E86\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_yuan_village",
+    scenes: ["map", "plaza"],
+    ageMin: 560,
+    ageMax: 899,
+    cond: (s) => ensure(s).realm >= 3,
+    once: true,
+    title: "\u7960\u5802\u91CC\u7684\u724C\u4F4D",
+    body: "\u4F60\u4E0B\u5C71\u8D70\u4E86\u4E00\u8D9F\u3002\u5F53\u5E74\u90A3\u4E2A\u6751\u5B50\u5DF2\u7ECF\u6210\u4E86\u9547\u3002\n\u9547\u53E3\u6709\u5EA7\u7960\u5802\uFF0C\u91CC\u9762\u4F9B\u7740\u4E00\u5757\u724C\u4F4D\uFF0C\u5199\u7684\u662F\u4F60\u65E9\u5E74\u7684\u540D\u5B57\u3002\n\u4F60\u8D70\u8FDB\u53BB\uFF0C\u6B63\u5728\u626B\u5730\u7684\u8001\u4EBA\u62AC\u5934\u95EE\uFF1A\u9999\u5BA2\uFF1F",
+    opts: [
+      {
+        t: "\u4E0A\u4E09\u70B7\u9999",
+        res: "\u4F60\u628A\u9999\u63D2\u8FDB\u7089\u91CC\u3002\u8001\u4EBA\u8BF4\uFF0C\u8FD9\u724C\u4F4D\u7075\uFF0C\u524D\u5E74\u9547\u4E0A\u53D1\u5927\u6C34\uFF0C\u5C31\u8FD9\u5757\u5730\u6CA1\u6DF9\u3002",
+        fx: (s) => {
+          gainMerit(s, 6);
+          log2(s, "omen", "\u4F60\u56DE\u4E86\u4E00\u8D9F\u5C71\u4E0B\uFF0C\u7ED9\u81EA\u5DF1\u7684\u724C\u4F4D\u4E0A\u4E86\u9999\u3002");
+        }
+      },
+      {
+        t: "\u628A\u724C\u4F4D\u53D6\u4E0B\u6765",
+        res: "\u8001\u4EBA\u62E6\u4E86\u4E00\u4E0B\uFF0C\u6CA1\u62E6\u4F4F\u3002\u4F60\u62B1\u7740\u724C\u4F4D\u8D70\u5230\u9547\u5916\uFF0C\u627E\u4E86\u4E2A\u6CA1\u4EBA\u7684\u5761\u57CB\u4E86\u3002",
+        fx: (s) => {
+          karma(s, -2);
+          log2(s, "deed", "\u4F60\u628A\u5C71\u4E0B\u7960\u5802\u91CC\u81EA\u5DF1\u7684\u724C\u4F4D\u53D6\u8D70\u57CB\u4E86\u3002");
+        }
+      }
+    ]
+  },
+  /* ================= 化神：后山那道门 ================= */
+  {
+    id: "mid_hua_door",
+    scenes: ["realm", "tribulation", "forest"],
+    ageMin: 920,
+    ageMax: 1250,
+    cond: (s) => ensure(s).realm >= 4,
+    once: true,
+    title: "\u540E\u5C71\u7684\u95E8",
+    body: "\u540E\u5C71\u591A\u4E86\u4E00\u9053\u95E8\u3002\u6CA1\u6709\u95E8\u6846\uFF0C\u4E5F\u6CA1\u6709\u5899\uFF0C\u53EA\u662F\u4E00\u9053\u7A84\u7F1D\u3002\n\u4F60\u8D70\u8FD1\u65F6\uFF0C\u91CC\u9762\u6709\u4EBA\u53EB\u4F60\u7684\u540D\u5B57\u2014\u2014\u7528\u7684\u662F\u4F60\u521A\u5165\u95E8\u90A3\u5E74\u7684\u53EB\u6CD5\u3002\n\u90A3\u58F0\u97F3\u4F60\u8BA4\u5F97\u3002\u4EBA\u5DF2\u7ECF\u6B7B\u4E86\u56DB\u767E\u5E74\u3002",
+    opts: [
+      {
+        t: "\u5E94\u4E00\u58F0",
+        res: "\u91CC\u9762\u5B89\u9759\u4E0B\u6765\u3002\u8FC7\u4E86\u5F88\u4E45\uFF0C\u90A3\u58F0\u97F3\u8BF4\uFF1A\u4F60\u7EC8\u4E8E\u542C\u89C1\u4E86\u3002",
+        fx: (s) => {
+          karma(s, -1);
+          mark2(s, "mid_hua_answered");
+          log2(s, "omen", "\u540E\u5C71\u7684\u95E8\u91CC\u6709\u4EBA\u53EB\u4F60\u65E9\u5E74\u7684\u540D\u5B57\u3002\u4F60\u5E94\u4E86\u3002");
+        }
+      },
+      {
+        t: "\u9000\u5F00",
+        res: "\u4F60\u9000\u51FA\u5341\u6B65\u3002\u95E8\u8FD8\u5728\u539F\u5904\uFF0C\u58F0\u97F3\u8FD8\u5728\u53EB\u3002\u4F60\u8F6C\u8EAB\u56DE\u4E86\u6D1E\u5E9C\u3002",
+        fx: (s) => {
+          gainMerit(s, 6);
+          mark2(s, "mid_hua_turned");
+          log2(s, "deed", "\u540E\u5C71\u7684\u95E8\u91CC\u6709\u6545\u4EBA\u53EB\u4F60\u3002\u4F60\u9000\u5F00\u4E86\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_hua_inside",
+    scenes: ["realm", "library"],
+    ageMin: 1040,
+    ageMax: 1400,
+    cond: (s) => ensure(s).realm >= 4 && (seen(s, "mid_hua_answered") || seen(s, "mid_hua_turned")),
+    once: true,
+    title: "\u95E8\u91CC",
+    body: "\u95E8\u5F00\u4E86\u3002\u91CC\u9762\u662F\u56DB\u767E\u5E74\u524D\u7684\u5C71\u95E8\uFF0C\u6A90\u4E0B\u7684\u706F\u8FD8\u4EAE\u7740\u3002\n\u4F60\u8BA4\u8BC6\u7684\u4EBA\u90FD\u5728\u2014\u2014\u5E08\u7236\u5728\u626B\u9662\u5B50\uFF0C\u540C\u95E8\u5728\u4E95\u8FB9\u6253\u6C34\uFF0C\u6CA1\u4EBA\u62AC\u5934\u3002\n\u4ED6\u4EEC\u770B\u4E0D\u89C1\u4F60\uFF0C\u4F60\u4E5F\u8D70\u4E0D\u8FDB\u53BB\u3002\u95E8\u91CC\u95E8\u5916\uFF0C\u9694\u7740\u4E00\u5C42\u5F88\u8584\u7684\u4E1C\u897F\u3002",
+    opts: [
+      {
+        t: "\u628A\u65E7\u5251\u7559\u5728\u95E8\u53E3",
+        res: "\u4F60\u628A\u5251\u653E\u5728\u95E8\u69DB\u4E0A\u3002\u518D\u62AC\u5934\u65F6\uFF0C\u5E08\u7236\u6B63\u5F2F\u8170\u628A\u5B83\u6361\u8D77\u6765\u3002",
+        fx: (s) => {
+          gainMerit(s, 8);
+          mark2(s, "mid_hua_left");
+          log2(s, "omen", "\u4F60\u628A\u65E7\u5251\u7559\u5728\u4E86\u95E8\u91CC\u3002\u5E08\u7236\u5F2F\u8170\u6361\u4E86\u8D77\u6765\u3002");
+        }
+      },
+      {
+        t: "\u6293\u4E00\u628A\u95E8\u91CC\u7684\u571F",
+        res: "\u571F\u662F\u70ED\u7684\u3002\u4F60\u628A\u624B\u6536\u56DE\u6765\uFF0C\u638C\u5FC3\u591A\u4E86\u4E00\u9053\u5F88\u6D45\u7684\u5370\u5B50\uFF0C\u50CF\u5251\u67C4\u538B\u51FA\u6765\u7684\u3002",
+        fx: (s) => {
+          karma(s, -1);
+          mark2(s, "mid_hua_soil");
+          log2(s, "omen", "\u4F60\u4ECE\u95E8\u91CC\u6293\u4E86\u4E00\u628A\u571F\u3002\u571F\u662F\u70ED\u7684\u3002");
+        }
+      },
+      {
+        t: "\u628A\u95E8\u5408\u4E0A",
+        res: "\u95E8\u5408\u4E0A\u65F6\u6CA1\u6709\u58F0\u97F3\u3002\u91CC\u9762\u7684\u706F\u4E00\u76CF\u4E00\u76CF\u706D\u4E86\u3002",
+        fx: (s) => {
+          gainMerit(s, 10);
+          mark2(s, "mid_hua_shut");
+          log2(s, "deed", "\u4F60\u628A\u90A3\u9053\u95E8\u5408\u4E0A\u4E86\u3002\u91CC\u9762\u7684\u706F\u4E00\u76CF\u4E00\u76CF\u706D\u4E86\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_hua_end",
+    scenes: ["realm", "tribulation"],
+    ageMin: 1180,
+    ageMax: 1500,
+    cond: (s) => ensure(s).realm >= 4 && (seen(s, "mid_hua_left") || seen(s, "mid_hua_soil") || seen(s, "mid_hua_shut")),
+    once: true,
+    title: "\u95E8\u5728\u584C",
+    body: "\u90A3\u9053\u95E8\u5F00\u59CB\u584C\u4E86\u3002\u95E8\u91CC\u7684\u5C71\u95E8\u4E5F\u584C\uFF0C\u6A90\u89D2\u4E00\u5757\u4E00\u5757\u5F80\u4E0B\u6389\u3002\n\u6CA1\u6709\u4EBA\u5F80\u5916\u8DD1\u3002\u4ED6\u4EEC\u7AD9\u5728\u90A3\u91CC\uFF0C\u770B\u7740\u4F60\u3002\n\u4F60\u5FFD\u7136\u660E\u767D\uFF0C\u8FD9\u9053\u95E8\u4E00\u76F4\u662F\u4ECE\u91CC\u9762\u6491\u7740\u7684\u3002",
+    opts: [
+      {
+        t: "\u8FDB\u53BB\u6491\u4F4F\uFF08\u6298\u5BFF 50 \u5E74\uFF09",
+        cond: (s) => yearsLeft(s) > 80,
+        res: "\u4F60\u8D70\u8FDB\u53BB\u3002\u95E8\u4E0D\u584C\u4E86\u3002\u5C71\u95E8\u91CC\u7684\u706F\u53C8\u4EAE\u4E86\u4E00\u76CF\uFF0C\u5E08\u7236\u62AC\u8D77\u5934\uFF0C\u597D\u50CF\u770B\u89C1\u4E86\u4F60\u3002",
+        fx: (s) => {
+          spend(s, 50, true);
+          gainMerit(s, 12);
+          log2(s, "omen", "\u4F60\u8D70\u8FDB\u90A3\u9053\u95E8\uFF0C\u6491\u4F4F\u4E86\u91CC\u9762\u584C\u4E0B\u6765\u7684\u5C71\u95E8\u3002");
+        }
+      },
+      {
+        t: "\u7AD9\u5728\u5916\u9762\u770B\u5B83\u584C\u5B8C",
+        res: "\u95E8\u584C\u6210\u4E00\u9053\u6D45\u6C9F\u3002\u6C9F\u91CC\u4EC0\u4E48\u4E5F\u6CA1\u6709\uFF0C\u8FDE\u7070\u90FD\u6CA1\u6709\u3002",
+        fx: (s) => {
+          karma(s, -2);
+          log2(s, "evil", "\u4F60\u7AD9\u5728\u95E8\u5916\uFF0C\u770B\u90A3\u9053\u95E8\u584C\u6210\u4E00\u9053\u6C9F\u3002");
+        }
+      },
+      {
+        t: "\u628A\u95E8\u5C01\u4E0A",
+        cond: (s) => yearsLeft(s) > 30,
+        res: "\u4F60\u7528\u5269\u4E0B\u7684\u4FEE\u4E3A\u628A\u95E8\u5C01\u6B7B\u3002\u4ECE\u90A3\u5929\u8D77\uFF0C\u540E\u5C71\u518D\u6CA1\u6709\u90A3\u9053\u7F1D\u3002",
+        fx: (s) => {
+          spend(s, 20, true);
+          gainMerit(s, 8);
+          log2(s, "deed", "\u4F60\u628A\u540E\u5C71\u90A3\u9053\u95E8\u5C01\u6B7B\u4E86\u3002");
+        }
+      }
+    ]
+  },
+  {
+    id: "mid_hua_name",
+    scenes: ["map", "plaza", "gate"],
+    ageMin: 960,
+    ageMax: 1500,
+    cond: (s) => ensure(s).realm >= 4,
+    once: true,
+    title: "\u6700\u540E\u4E00\u4E2A\u8BB0\u5F97\u4F60\u7684\u4EBA",
+    body: "\u5C71\u4E0B\u6700\u540E\u4E00\u4E2A\u8BB0\u5F97\u4F60\u540D\u5B57\u7684\u4EBA\u6B7B\u4E86\u3002\u662F\u4E2A\u51E1\u4EBA\uFF0C\u6D3B\u4E86\u4E5D\u5341\u4E03\u5C81\u3002\n\u51FA\u6BA1\u90A3\u5929\uFF0C\u4F60\u7AD9\u5728\u4EBA\u7FA4\u5916\uFF0C\u542C\u4ED6\u4EEC\u5FF5\u60BC\u8BCD\u3002\n\u60BC\u8BCD\u91CC\u6709\u4E00\u53E5\uFF1A\u4ED6\u5C0F\u65F6\u5019\u89C1\u8FC7\u4E00\u4F4D\u4ED9\u4EBA\uFF0C\u4ED9\u4EBA\u6478\u8FC7\u4ED6\u7684\u5934\u3002",
+    opts: [
+      {
+        t: "\u8DDF\u5230\u575F\u5730",
+        res: "\u4F60\u8DDF\u7740\u8D70\u5230\u575F\u5730\u3002\u4E0B\u846C\u65F6\uFF0C\u6709\u4E2A\u5C0F\u5B69\u56DE\u5934\u770B\u4E86\u4F60\u4E00\u773C\uFF0C\u53C8\u8F6C\u56DE\u53BB\u3002",
+        fx: (s) => {
+          gainMerit(s, 6);
+          log2(s, "bond", "\u5C71\u4E0B\u6700\u540E\u4E00\u4E2A\u8BB0\u5F97\u4F60\u540D\u5B57\u7684\u4EBA\u6B7B\u4E86\u3002\u4F60\u9001\u4ED6\u5230\u575F\u5730\u3002");
+        }
+      },
+      {
+        t: "\u628A\u540D\u5B57\u544A\u8BC9\u4ED6\u5B59\u5B50",
+        res: "\u5C0F\u5B69\u5FF5\u4E86\u4E24\u904D\uFF0C\u8BF4\u8BB0\u4F4F\u4E86\u3002\u4F60\u77E5\u9053\u4ED6\u8BB0\u4E0D\u4F4F\uFF0C\u8FD8\u662F\u70B9\u4E86\u70B9\u5934\u3002",
+        fx: (s) => {
+          gainMerit(s, 4);
+          karma(s, -1);
+          log2(s, "omen", "\u4F60\u628A\u65E9\u5E74\u7684\u540D\u5B57\u544A\u8BC9\u4E86\u90A3\u4EBA\u7684\u5B59\u5B50\u3002");
         }
       }
     ]
@@ -6591,6 +6890,56 @@ var LEDGER_OPENERS = [
     ]
   },
   {
+    id: "lg_med_open",
+    once: true,
+    sig: true,
+    scenes: ["alchemy", "map", "gate"],
+    ageMin: 18,
+    ageMax: 60,
+    title: "\u7089\u8FB9\u90A3\u7897\u836F",
+    body: "\u4F60\u88AB\u836F\u6C14\u545B\u5F97\u54B3\u4E86\u4E00\u58F0\u3002\u9648\u6267\u4E8B\u6CA1\u62AC\u5934\uFF0C\u4ECE\u7089\u8FB9\u7AEF\u8FC7\u4E00\u7897\u9ED1\u836F\uFF0C\u8BF4\uFF1A\u559D\u4E86\u3002\u4F60\u95EE\u591A\u5C11\u94B1\uFF0C\u4ED6\u628A\u8D26\u672C\u7FFB\u5230\u7A7A\u767D\u4E00\u9875\uFF0C\u7B14\u5C16\u505C\u7740\uFF1A\u5148\u8BB0\u7740\uFF0C\u7B49\u4F60\u70BC\u51FA\u4E00\u7089\u50CF\u6837\u7684\u4E39\u518D\u8FD8\u3002\u7897\u6CBF\u70EB\u624B\uFF0C\u836F\u82E6\u5F97\u4F60\u76B1\u7709\u3002",
+    opts: [
+      {
+        t: "\u7AEF\u8D77\u6765\u559D\u4E86\uFF08\u6B20\u4E00\u7897\u836F\u94B1\uFF09",
+        ledger: 1,
+        res: "\u4F60\u4E00\u53E3\u6C14\u559D\u5B8C\u3002\u9648\u6267\u4E8B\u628A\u90A3\u9875\u5199\u4E0A\u51E0\u4E2A\u5B57\uFF0C\u63A8\u5230\u4E00\u8FB9\uFF0C\u50CF\u4EC0\u4E48\u4E5F\u6CA1\u53D1\u751F\u3002",
+        fx: (s) => {
+          addFavor(s, "chen", 4);
+          ledgerAdd(s, {
+            id: "lg_med_chen",
+            chain: "med",
+            kind: "pact",
+            who: "chen",
+            name: "\u9648\u6267\u4E8B",
+            amount: 1,
+            due: y(s) + 8,
+            scene: "alchemy",
+            note: "\u6B20\u9648\u6267\u4E8B\u4E00\u7897\u836F\u94B1\uFF0C\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8"
+          });
+        }
+      },
+      {
+        t: "\u6478\u51FA\u7075\u77F3\u4ED8\u4E86\uFF08\u22123 \u7075\u77F3\uFF09",
+        res: "\u9648\u6267\u4E8B\u770B\u4E86\u4F60\u4E00\u773C\uFF0C\u628A\u7075\u77F3\u6536\u8FDB\u62BD\u5C49\u3002\u4ED6\u8BF4\uFF1A\u8BB0\u6027\u597D\uFF0C\u662F\u4FEE\u4ED9\u7684\u6BDB\u75C5\u3002",
+        cond: (s) => (ensure(s).lingshi || 0) >= 3,
+        fx: (s) => {
+          spendLingshi(s, 3);
+          addFavor(s, "chen", 8);
+          gainMerit(s, 6);
+          log6(s, "deed", "\u4F60\u5728\u4E39\u623F\u4ED8\u4E86\u90A3\u7897\u836F\u94B1\u3002", "chen");
+        }
+      },
+      {
+        t: "\u8BF4\u4E0D\u5FC5\uFF0C\u6211\u81EA\u5DF1\u71AC",
+        res: "\u4F60\u628A\u7897\u63A8\u56DE\u53BB\u3002\u9648\u6267\u4E8B\u54E6\u4E86\u4E00\u58F0\uFF0C\u4F4E\u5934\u53BB\u770B\u7089\u706B\u3002\u90A3\u9875\u8D26\u6CA1\u5199\uFF0C\u706B\u5374\u567C\u556A\u54CD\u4E86\u4E00\u4E0B\u3002",
+        fx: (s) => {
+          addFavor(s, "chen", -5);
+          log6(s, "omen", "\u9648\u6267\u4E8B\u7AEF\u6765\u7684\u836F\uFF0C\u4F60\u6CA1\u559D\u3002", "chen");
+        }
+      }
+    ]
+  },
+  {
     id: "lg_save_open",
     once: true,
     sig: true,
@@ -6936,6 +7285,73 @@ var LEDGER_OPENERS = [
   }
 ];
 var LEDGER_RETURNS = {
+  /* ---------- 炉边那碗药：一碗药钱，两次回响 ---------- */
+  med: [
+    {
+      title: "\u9648\u6267\u4E8B\u628A\u8D26\u672C\u7FFB\u5230\u90A3\u4E00\u9875",
+      body: (s, e) => `\u516B\u5E74\u524D\u90A3\u7897\u836F\u7684\u8D26\uFF0C\u8FD8\u5728\u3002\u9648\u6267\u4E8B\u628A\u8D26\u672C\u63A8\u5230\u4F60\u9762\u524D\uFF0C\u6307\u4E86\u6307\u90A3\u4E00\u884C\uFF1A\u300C\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8\u3002\u300D\u4ED6\u81EA\u5DF1\u6CA1\u50AC\uFF0C\u7089\u706B\u66FF\u4ED6\u50AC\u4E86\u3002`,
+      opts: [
+        {
+          t: "\u9012\u4E0A\u4E00\u7089\u81EA\u5DF1\u70BC\u7684\u4E39\uFF08\u22121 \u4E39\uFF09",
+          res: "\u9648\u6267\u4E8B\u63B0\u5F00\u4E39\uFF0C\u770B\u4E86\u65AD\u9762\uFF0C\u70B9\u4E86\u70B9\u5934\uFF1A\u300C\u706B\u5019\u8FD8\u5DEE\u4E00\u70B9\uFF0C\u4F46\u8FD9\u662F\u4F60\u81EA\u5DF1\u70BC\u7684\u3002\u300D\u4ED6\u628A\u90A3\u9875\u8D26\u6298\u8D77\u6765\u3002",
+          cond: (s) => (ensure(s).bag?.pill || 0) >= 1,
+          fx: (s, e) => {
+            addItem2(s, "pill", -1);
+            addFavor(s, "chen", 16);
+            gainMerit(s, 10);
+            log6(s, "deed", "\u4F60\u628A\u4E00\u7089\u81EA\u5DF1\u70BC\u7684\u4E39\u9012\u7ED9\u9648\u6267\u4E8B\uFF0C\u836F\u94B1\u4E24\u6E05\u3002", "chen");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u9648\u6267\u4E8B\u8BB0\u7740\u4F60\u90A3\u7089\u836F", stage: 1 });
+          }
+        },
+        {
+          t: "\u518D\u6B20\u51E0\u5E74\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u4F4E\u5934\u770B\u90A3\u884C\u5B57\uFF0C\u8BF4\u518D\u5BBD\u9650\u51E0\u5E74\u3002\u9648\u6267\u4E8B\u628A\u7B14\u6401\u4E0B\uFF1A\u300C\u968F\u4F60\u3002\u7089\u706B\u4E0D\u7B49\u4EBA\uFF0C\u8D26\u672C\u4E5F\u4E0D\u7B49\u3002\u300D",
+          fx: (s, e) => {
+            spend(s, 1);
+            addFavor(s, "chen", -4);
+            e.due = y(s) + 5;
+            e.shown = -99;
+            log6(s, "omen", "\u9648\u6267\u4E8B\u7684\u836F\u94B1\uFF0C\u4F60\u53C8\u6B20\u4E86\u51E0\u5E74\u3002", "chen");
+          }
+        },
+        {
+          t: "\u88C5\u4F5C\u4E0D\u8BB0\u5F97",
+          res: "\u4F60\u8BF4\u4E0D\u8BB0\u5F97\u6709\u8FD9\u56DE\u4E8B\u3002\u9648\u6267\u4E8B\u770B\u4E86\u4F60\u5F88\u4E45\uFF0C\u628A\u8D26\u672C\u5408\u4E0A\u3002\u540E\u6765\u7089\u706B\u5F88\u65FA\uFF0C\u4ED6\u6CA1\u518D\u62AC\u5934\u3002",
+          fx: (s, e) => {
+            addFavor(s, "chen", -12);
+            log6(s, "evil", "\u9648\u6267\u4E8B\u62FF\u7740\u65E7\u8D26\u627E\u6765\uFF0C\u4F60\u8BF4\u4E0D\u8BB0\u5F97\u3002", "chen");
+            ledgerSettle(s, e.id, "lapsed");
+          }
+        }
+      ]
+    },
+    {
+      title: "\u9648\u6267\u4E8B\u7559\u4E0B\u4E00\u53EA\u65E7\u836F\u76D2",
+      body: (s, e) => `\u9648\u6267\u4E8B\u6CA1\u518D\u63D0\u8D26\u3002\u4ED6\u4ECE\u7089\u8FB9\u6478\u51FA\u4E00\u53EA\u65E7\u836F\u76D2\uFF0C\u63A8\u5230\u4F60\u9762\u524D\uFF1A\u300C\u4E0A\u56DE\u90A3\u7089\u4E39\uFF0C\u706B\u5019\u592A\u6025\u3002\u8FD9\u4E2A\u7ED9\u4F60\u3002\u300D\u76D2\u76D6\u4E0A\u6709\u4E00\u9053\u65E7\u70EB\u75A4\uFF0C\u548C\u4ED6\u624B\u4E0A\u7684\u90A3\u51E0\u9053\u4E00\u6837\u3002`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF08\u4E39 +1\uFF09",
+          res: "\u4F60\u6536\u4E0B\u836F\u76D2\u3002\u6253\u5F00\u65F6\u91CC\u9762\u8EBA\u7740\u4E00\u9897\u4E39\uFF0C\u6C14\u5473\u5F88\u82E6\uFF0C\u548C\u4F60\u5F53\u5E74\u559D\u7684\u90A3\u7897\u4E00\u6837\u3002",
+          fx: (s, e) => {
+            addItem2(s, "pill", 1);
+            addFavor(s, "chen", 10);
+            log6(s, "bond", "\u9648\u6267\u4E8B\u7559\u4E0B\u4E00\u53EA\u65E7\u836F\u76D2\u3002", "chen");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u836F\u76D2\u653E\u56DE\u7089\u8FB9",
+          res: "\u4F60\u628A\u836F\u76D2\u653E\u56DE\u539F\u5904\u3002\u9648\u6267\u4E8B\u6CA1\u8BF4\u8BDD\uFF0C\u53EA\u662F\u6DFB\u4E86\u4E00\u6839\u67F4\u3002\u7089\u91CC\u4EAE\u4E86\u4E00\u4E0B\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            log6(s, "deed", "\u9648\u6267\u4E8B\u7559\u4E0B\u7684\u836F\u76D2\uFF0C\u4F60\u653E\u56DE\u7089\u8FB9\u3002", "chen");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
   /* ---------- 借出去的那六块 ---------- */
   lend: [
     {
@@ -10538,7 +10954,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u5377\u5203",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u5377\u5203",
     cond: (s) => ensure2(s).way === "sword",
     title: "\u5377\u5203",
     body: "\u5251\u51A2\u7BA1\u4E8B\u628A\u4E00\u67C4\u5377\u4E86\u5203\u7684\u65E7\u5251\u6401\u5728\u4F60\u9762\u524D\u3002\u5251\u810A\u4E0A\u6709\u4E00\u9053\u7EC6\u53E3\uFF0C\u50CF\u88AB\u4EC0\u4E48\u4E1C\u897F\u4ECE\u91CC\u9762\u5543\u8FC7\u3002\n\u4ED6\u8BF4\u8FD9\u5251\u662F\u4ECE\u540E\u5C71\u6361\u56DE\u6765\u7684\uFF0C\u6CA1\u4EBA\u8BA4\u9886\u3002\u4F60\u8981\u662F\u4E0D\u5ACC\u5F03\uFF0C\u5C31\u62FF\u53BB\u7528\u3002",
@@ -10581,7 +10997,7 @@ var WAY_CARDS = [
     id: "wx_sword_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u9798\u4E2D\u6C99",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u9798\u4E2D\u6C99",
     cond: (s) => since4(s, "wx_sword_1") > 0,
     title: "\u5251\u9798\u91CC\u7684\u6C99",
     body: "\u4F60\u5012\u5251\u9798\uFF0C\u5012\u51FA\u4E00\u5C0F\u64AE\u9ED1\u6C99\u3002\u6C99\u91CC\u6709\u94C1\u5C51\uFF0C\u94C1\u5C51\u5F2F\u6210\u6781\u7EC6\u7684\u5251\u5F62\u3002\n\u8FD9\u79CD\u6C99\u53EA\u5728\u540E\u5C71\u90A3\u6761\u65AD\u9053\u4E0A\u89C1\u8FC7\u3002",
@@ -10626,7 +11042,7 @@ var WAY_CARDS = [
     id: "wx_sword_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u5251\u4FEE \xB7 \u95E8\u524D",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u5251\u4FEE \xB7 \u95E8\u524D",
     cond: (s) => since4(s, "wx_sword_2") > 0,
     title: "\u95E8\u5728\u96FE\u91CC",
     body: "\u540E\u5C71\u5C94\u53E3\u591A\u51FA\u4E00\u6761\u77F3\u9636\u3002\u96FE\u91CC\u9732\u51FA\u534A\u622A\u95E8\uFF0C\u95E8\u524D\u5750\u7740\u5B88\u5251\u4EBA\u3002\n\u4ED6\u62AC\u5934\u770B\u4F60\uFF0C\u95EE\uFF1A\u5E26\u5251\u6765\u505A\u4EC0\u4E48\u3002",
@@ -10673,7 +11089,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u7089\u7070",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u7089\u7070",
     cond: (s) => ensure2(s).way === "dan",
     title: "\u7089\u7070\u91CC\u7684\u9ED1\u6E23",
     body: "\u4E39\u623F\u5012\u7089\u7070\uFF0C\u7070\u91CC\u6C89\u7740\u4E00\u5C42\u9ED1\u6E23\u3002\u6559\u4F60\u770B\u7089\u7684\u4EBA\u8BF4\u8FC7\uFF0C\u5251\u72F1\u7684\u5251\u9508\u6CBE\u7089\uFF0C\u706B\u8272\u4F1A\u53D1\u9752\u3002\n\u4ECA\u5929\u8FD9\u7089\u7684\u706B\uFF0C\u9752\u4E86\u4E00\u77AC\u3002",
@@ -10715,7 +11131,7 @@ var WAY_CARDS = [
     id: "wx_dan_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u54B3\u58F0",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u54B3\u58F0",
     cond: (s) => since4(s, "wx_dan_1") > 0,
     title: "\u4E39\u623F\u5916\u7684\u54B3\u58F0",
     body: "\u4E00\u4E2A\u4ECE\u5251\u72F1\u56DE\u6765\u7684\u5F1F\u5B50\u9760\u5728\u4E39\u623F\u5916\u54B3\u8840\u3002\u4ED6\u8BF4\u91CC\u5934\u6709\u4E1C\u897F\u5728\u70E7\uFF0C\u70E7\u7684\u4E0D\u662F\u67F4\u3002\n\u4ED6\u8BF4\u8BDD\u65F6\uFF0C\u8896\u53E3\u9732\u51FA\u4E00\u622A\u65B0\u7F20\u7684\u5E03\u3002",
@@ -10759,7 +11175,7 @@ var WAY_CARDS = [
     id: "wx_dan_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u4E39\u4FEE \xB7 \u7089\u5E95",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u4E39\u4FEE \xB7 \u7089\u5E95",
     cond: (s) => since4(s, "wx_dan_2") > 0,
     title: "\u7089\u5E95\u7684\u5251\u5F62",
     body: "\u90A3\u7089\u4E39\u6700\u540E\u6CA1\u6210\u3002\u7089\u5E95\u7ED3\u4E86\u4E00\u5C42\u6E23\uFF0C\u5F62\u72B6\u50CF\u4E00\u67C4\u5F88\u5C0F\u7684\u5251\u3002\n\u4E39\u623F\u8001\u4EBA\u770B\u4E86\u5F88\u4E45\uFF0C\u8BF4\uFF1A\u8FD9\u7089\u4E39\u8981\u6210\uFF0C\u5F97\u6709\u4EBA\u4EB2\u81EA\u4E0B\u53BB\u4E00\u8D9F\u3002",
@@ -10805,7 +11221,7 @@ var WAY_CARDS = [
     ageMin: 18,
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u7F3A\u53E3",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u7F3A\u53E3",
     cond: (s) => ensure2(s).way === "fu",
     title: "\u7B26\u811A\u7684\u7F3A\u53E3",
     body: "\u7B26\u644A\u5356\u4F60\u4E00\u5F20\u65E7\u7B26\u3002\u7B26\u811A\u6709\u4E00\u9053\u5251\u5F62\u7F3A\u53E3\uFF0C\u644A\u4E3B\u8BF4\u662F\u4ECE\u5251\u72F1\u95E8\u53E3\u6361\u7684\u3002\n\u4ED6\u8981\u4EF7\u516B\u5757\u7075\u77F3\uFF0C\u4E0D\u8BB2\u4EF7\u3002",
@@ -10848,7 +11264,7 @@ var WAY_CARDS = [
     id: "wx_fu_2",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u81EA\u88C2",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u81EA\u88C2",
     cond: (s) => since4(s, "wx_fu_1") > 0,
     title: "\u7B26\u81EA\u5DF1\u88C2\u4E86",
     body: "\u90A3\u5F20\u7B26\u591C\u91CC\u88C2\u4E86\u4E00\u9053\u53E3\uFF0C\u88C2\u53E3\u671D\u7740\u540E\u5C71\u3002\u4F60\u628A\u706F\u632A\u8FD1\uFF0C\u88C2\u53E3\u53C8\u957F\u4E86\u4E00\u7EBF\u3002\n\u706F\u6CA1\u6709\u98CE\uFF0C\u7B26\u7EB8\u5374\u5728\u52A8\u3002",
@@ -10892,7 +11308,7 @@ var WAY_CARDS = [
     id: "wx_fu_3",
     once: true,
     scenes: EVERY6,
-    kicker: "\u5251\u72F1\u56E0\u679C \xB7 \u7B26\u4FEE \xB7 \u6700\u540E\u4E00\u5F20",
+    kicker: "\u4FEE\u884C\u8DEF\u7EBF \xB7 \u7B26\u4FEE \xB7 \u6700\u540E\u4E00\u5F20",
     cond: (s) => since4(s, "wx_fu_2") > 0,
     title: "\u6700\u540E\u4E00\u5F20\u7B26",
     body: "\u7B26\u7EB8\u53EA\u5269\u6700\u540E\u4E00\u5F20\u3002\u753B\u5B8C\uFF0C\u80FD\u5C01\u4F4F\u5251\u72F1\u95E8\u53E3\u4E00\u6B21\u715E\u6C14\uFF1B\u753B\u4E0D\u5B8C\uFF0C\u7EB8\u5C31\u5E9F\u4E86\u3002\n\u4F60\u628A\u7B14\u8638\u9971\uFF0C\u542C\u89C1\u540E\u5C71\u65B9\u5411\u6709\u98CE\u3002",
@@ -12681,9 +13097,9 @@ function candidates2(state2) {
   const l = ensure(state2);
   const w = initWorld(state2);
   const fav = (f) => l.people[f.id] && l.people[f.id].favor || 0;
-  const seen = (f) => !!(l.met[f.id] || fav(f) > 0 || (f.bond || 0) > 0);
+  const seen2 = (f) => !!(l.met[f.id] || fav(f) > 0 || (f.bond || 0) > 0);
   const alive2 = (w.folk || []).filter((f) => f.state === "\u5728\u5C71\u91CC");
-  alive2.sort((a, b) => (seen(b) ? 1 : 0) - (seen(a) ? 1 : 0) || fav(b) - fav(a) || (b.bond || 0) - (a.bond || 0));
+  alive2.sort((a, b) => (seen2(b) ? 1 : 0) - (seen2(a) ? 1 : 0) || fav(b) - fav(a) || (b.bond || 0) - (a.bond || 0));
   return alive2.slice(0, 3);
 }
 function startFate(state2, id, hint) {
@@ -13458,16 +13874,16 @@ function build(state2, topic) {
 }
 function worldEchoFor(state2, { due = false } = {}) {
   const l = ensure(state2);
-  const seen = l.echoTopics && typeof l.echoTopics === "object" ? l.echoTopics : {};
+  const seen2 = l.echoTopics && typeof l.echoTopics === "object" ? l.echoTopics : {};
   const last = Number(l.pathEchoAt) || 0;
   if (l.year < 30) return null;
   if (due && last && l.year < last + PATH_ECHO_GAP) return null;
   const order = [];
-  if (!seen.road && l.year >= 46 && roadLines(state2).length) order.push("road");
-  if (!seen.resolve && l.story && l.story.flags && l.story.flags.resolve && l.year >= 50) order.push("resolve");
-  if (!seen.way && l.way && WAYS[l.way] && l.year >= 35) order.push("way");
-  if (!seen.goal && l.run && GOALS[l.run.key] && l.year >= 40) order.push("goal");
-  if (!seen.origin && l.origin && ORIGINS[l.origin] && l.year >= 30) order.push("origin");
+  if (!seen2.road && l.year >= 46 && roadLines(state2).length) order.push("road");
+  if (!seen2.resolve && l.story && l.story.flags && l.story.flags.resolve && l.year >= 50) order.push("resolve");
+  if (!seen2.way && l.way && WAYS[l.way] && l.year >= 35) order.push("way");
+  if (!seen2.goal && l.run && GOALS[l.run.key] && l.year >= 40) order.push("goal");
+  if (!seen2.origin && l.origin && ORIGINS[l.origin] && l.year >= 30) order.push("origin");
   if (!order.length) return null;
   return build(state2, order[0]);
 }
@@ -13760,11 +14176,11 @@ function mountainFor(state2, { due = false } = {}) {
 function mountainInfo(state2) {
   const l = ensure(state2);
   const m = l.mountain || {};
-  const seen = m.seen || {};
+  const seen2 = m.seen || {};
   const missedIds = m.missedIds || {};
-  const played = SEASONS.filter((x) => seen[x.id] && !missedIds[x.id]);
-  const covered = SEASONS.filter((x) => seen[x.id]);
-  const next2 = SEASONS.find((x) => !seen[x.id]) || null;
+  const played = SEASONS.filter((x) => seen2[x.id] && !missedIds[x.id]);
+  const covered = SEASONS.filter((x) => seen2[x.id]);
+  const next2 = SEASONS.find((x) => !seen2[x.id]) || null;
   const cur3 = covered.length ? covered[covered.length - 1] : null;
   return {
     season: m.season || 0,
@@ -13780,7 +14196,7 @@ function mountainInfo(state2) {
     lean: m.lean || 0,
     missed: m.missed || 0,
     // 大劫是否真的在场经历过：seen 里有它、且不是跳年时补勾的。
-    calamityPlayed: !!(seen.calamity && !missedIds.calamity),
+    calamityPlayed: !!(seen2.calamity && !missedIds.calamity),
     over: !next2
   };
 }
@@ -13833,9 +14249,11 @@ var ITEMS = {
   pill: { name: "\u4E39", desc: "\u7EED\u547D\u4E4B\u7269\uFF0C\u4E5F\u662F\u6E21\u52AB\u65F6\u7684\u5E95\u724C\u3002" },
   charm: { name: "\u7B26", desc: "\u4E00\u5F20\u9EC4\u7B26\uFF0C\u9876\u4E0A\u4E00\u6761\u547D\u3002" },
   tally: { name: "\u4FE1\u7269", desc: "\u79D8\u5883\u91CC\u5E26\u51FA\u6765\u7684\u65E7\u7269\uFF0C\u770B\u4E0D\u51FA\u7528\u5904\u3002" },
-  jade: { name: "\u7389", desc: "\u4E0D\u77E5\u8C01\u7559\u4E0B\u7684\uFF0C\u63E1\u4E45\u4E86\u662F\u6E29\u7684\u3002" }
+  jade: { name: "\u7389", desc: "\u4E0D\u77E5\u8C01\u7559\u4E0B\u7684\uFF0C\u63E1\u4E45\u4E86\u662F\u6E29\u7684\u3002" },
+  yaogu_core: { name: "\u836F\u738B\u7634\u6838", desc: "\u836F\u8C37\u5173\u5E95\u7559\u4E0B\u7684\u7634\u6838\uFF0C\u63E1\u4E45\u4E86\u6307\u8282\u53D1\u7EFF\u3002" },
+  leize_core: { name: "\u96F7\u7960\u96F7\u6838", desc: "\u96F7\u7960\u6B8B\u50CF\u6563\u540E\u51DD\u51FA\u7684\u96F7\u6838\uFF0C\u8D34\u8FD1\u8033\u8FB9\u6709\u4F59\u54CD\u3002" }
 };
-var BAG_ORDER = ["herb", "blood", "hide", "bone", "pill", "charm", "tally", "jade"];
+var BAG_ORDER = ["herb", "blood", "hide", "bone", "pill", "charm", "tally", "jade", "yaogu_core", "leize_core"];
 var NPCS = {
   shen: { name: "\u6C88\u4E09", role: "\u540C\u671F\u5916\u95E8" },
   chen: { name: "\u9648\u6267\u4E8B", role: "\u4E39\u623F" },
@@ -14801,6 +15219,9 @@ function tribScore(state2, base) {
   r += 0.03 * RANKS.indexOf(rankOf(state2));
   r += diffOf(state2).trib;
   return Math.max(0.05, Math.min(0.75, r));
+}
+function tribChance(state2, base, extra = 0) {
+  return Math.max(0.05, Math.min(0.75, tribScore(state2, base) + (Number(extra) || 0)));
 }
 function alliesOf(state2) {
   const l = ensure(state2);
@@ -18125,11 +18546,19 @@ function ledgerEventFor(state2, sceneId) {
     id: `lg_${e.id}_${stage2}`,
     noVoice: true,
     // 账自己会说话，不用再按年纪加尾巴
+    ledger: 1,
+    // 事件卡上挂专属因果样式
+    ledgerKind: e.kind,
+    ledgerKindName: kd.name || "\u8D26",
+    ledgerWho: e.name || "\u90A3\u4E2A\u4EBA",
+    ledgerNote: e.note || "",
     kicker: `\u56E0\u679C \xB7 ${kd.name || "\u8D26"}`,
     sig: true,
     // 每条账了结，都是这一世的一块碑
     // 当面在哪儿，头图就是哪儿；没场景才退回这条线自己认的地方
     scene: sceneId || e.scene,
+    who: e.name,
+    art: (personDef(e.who) || {}).art || (NPCS[e.who] || {}).art || null,
     title: card.title,
     body: (s) => card.body(s, e),
     opts: card.opts.map((o) => ({
@@ -18221,6 +18650,7 @@ function ledgerTick(state2) {
   return out2;
 }
 EVENTS.push(...EARLY);
+var EARLY_SEED_IDS = ["y_borrow", "y_dog", "y_noodle", "y_cat", "y_oldman"];
 EVENTS.push(...CHAIN);
 EVENTS.push(...CHAIN2);
 EVENTS.push(...DAOX);
@@ -18300,16 +18730,37 @@ function drawEvent(state2, sceneId, force = false) {
       return fp;
     }
   }
-  if (l.year >= 17 && l.year <= 24) {
-    const lastBeatAt = l.story.lastBeatAt || 0;
+  if (l.year >= 18 && l.year <= 24 && l.year - (l.earlyAt || 0) >= 2) {
     const earlySeenN = EVENTS.reduce((n2, e) => n2 + (e.early && l.seen[e.id] ? 1 : 0), 0);
-    if (lastBeatAt && l.year - lastBeatAt === 1 && earlySeenN < 3) {
+    if (earlySeenN < 2) {
+      const seed = EVENTS.filter((e) => EARLY_SEED_IDS.includes(e.id) && !l.seen[e.id] && clean(e) && (!e.cond || e.cond(state2)) && (!e.ageMin || l.year >= e.ageMin) && (!e.ageMax || l.year <= e.ageMax));
+      seed.sort((a, b) => (a.ageMax || 999) - (b.ageMax || 999));
       const small = EVENTS.filter((e) => e.early && fits(e) && clean(e));
-      if (small.length) {
-        const c = pick6(small);
+      const pool = seed.length && Math.random() < 0.6 ? seed : small;
+      if (pool.length) {
+        const c = pick6(pool);
         l.seen[c.id] = 1;
         l.seenYear[c.id] = l.year;
         l.seenCount[c.id] = (l.seenCount[c.id] || 0) + 1;
+        l.earlyAt = l.year;
+        l.evCount += 1;
+        l.lastEv = l.year;
+        return sceneId ? { ...c, scene: sceneId } : c;
+      }
+    }
+  }
+  if (l.year >= 20) {
+    const lastChain = l.chainAt || 0;
+    const chainN = l.chainN || 0;
+    if (l.year - lastChain >= 3 && chainN < 6) {
+      const chain = EVENTS.filter((e) => e.chain && fits(e) && clean(e));
+      if (chain.length) {
+        const c = pick6(chain);
+        l.seen[c.id] = 1;
+        l.seenYear[c.id] = l.year;
+        l.seenCount[c.id] = (l.seenCount[c.id] || 0) + 1;
+        l.chainAt = l.year;
+        l.chainN = chainN + 1;
         l.evCount += 1;
         l.lastEv = l.year;
         return sceneId ? { ...c, scene: sceneId } : c;
@@ -18447,8 +18898,13 @@ function drawEvent(state2, sceneId, force = false) {
   }
   if (!card && l.year >= 26 && l.year <= 52) {
     const midPool = EVENTS.filter((e) => e.id.startsWith("a2_") && fits(e) && clean(e));
-    if (midPool.length && Math.random() < 0.55) card = pick6(midPool);
+    const seenA2 = EVENTS.some((e) => e.id.startsWith("a2_") && l.seen[e.id]);
+    if (midPool.length && (!seenA2 || Math.random() < 0.55)) card = pick6(midPool);
   }
+  let drought = false;
+  let systemDue = false;
+  let systemPool = [];
+  const SYSTEM_RE = /^(a2_|o_|sp_|w_|g_|dg_|dc_|ts_|m_mount|d_mount|c_mount|e_dao|e_disc|lineage_)/;
   if (!card && !force) {
     const gap = l.year - l.lastEv;
     let chance3 = 0.45;
@@ -18457,7 +18913,11 @@ function drawEvent(state2, sceneId, force = false) {
     else if (yearsLeft(state2) <= 30) chance3 = 0.6;
     const trialPool = EVENTS.filter((e) => e.trial && fits(e) && clean(e));
     const trialDue = (l.drawN || 0) - (l.lastTrialCardN || 0) >= 3 && trialPool.length > 0;
-    if (!trialDue && Math.random() > chance3) return null;
+    const freshPool = EVENTS.filter((e) => fits(e) && clean(e) && !l.seen[e.id]);
+    drought = freshPool.length > 0 && !!l.lastNewAt && l.year - l.lastNewAt >= 3;
+    systemPool = EVENTS.filter((e) => SYSTEM_RE.test(e.id) && fits(e) && clean(e) && !l.seen[e.id]);
+    systemDue = systemPool.length > 0 && !!l.systemAt && l.year - l.systemAt >= 4;
+    if (!trialDue && !drought && !systemDue && Math.random() > chance3) return null;
     if (trialDue) card = pick6(trialPool);
   }
   if (!card && l.year >= 60) {
@@ -18535,12 +18995,15 @@ function drawEvent(state2, sceneId, force = false) {
   if (!card) {
     const pool = EVENTS.filter((e) => fits(e) && clean(e));
     const fresh = pool.filter((e) => !l.seen[e.id]);
-    card = fresh.length && Math.random() < 0.7 ? pick6(fresh) : pick6(pool);
+    card = systemDue && systemPool.length ? pick6(systemPool) : drought && fresh.length ? pick6(fresh) : fresh.length && Math.random() < 0.7 ? pick6(fresh) : pick6(pool);
   }
   if (!card) return null;
+  const wasNew = !l.seen[card.id];
   l.seen[card.id] = 1;
   l.seenYear[card.id] = l.year;
   l.seenCount[card.id] = (l.seenCount[card.id] || 0) + 1;
+  if (wasNew) l.lastNewAt = l.year;
+  if (SYSTEM_RE.test(card.id)) l.systemAt = l.year;
   if (card.id.startsWith("dg_") || card.id.startsWith("dc_") || card.id.startsWith("ts_")) {
     l.echoCardAt = l.year;
   }
@@ -18733,6 +19196,42 @@ function voiceOf(state2, card) {
   }
   return { tone: tone2, line };
 }
+var BOOK_RETURN_INTERLUDE = {
+  id: "s11_book_return",
+  kicker: "\u4E2D\u9014 \xB7 \u56DE\u5C71",
+  title: "\u7B2C\u4E09\u5E74\uFF0C\u4F60\u56DE\u4E86\u4E00\u8D9F\u5C71\u95E8",
+  body: "\u6279\u6CE8\u7FFB\u5230\u4E00\u534A\uFF0C\u4F60\u5FFD\u7136\u8D77\u8EAB\uFF0C\u8D70\u56DE\u5C71\u95E8\u3002\u77F3\u9636\u8FD8\u662F\u90A3\u4E9B\u77F3\u9636\uFF0C\u626B\u9636\u7684\u4EBA\u6362\u4E86\u4E00\u4E2A\u3002\u4F60\u7AD9\u4E86\u4E00\u4F1A\u513F\uFF0C\u60F3\u8D77\u81EA\u5DF1\u5DF2\u7ECF\u516D\u5E74\u6CA1\u597D\u597D\u770B\u8FC7\u5B83\u3002",
+  scene: "library",
+  opts: [
+    {
+      t: "\u7AD9\u4E00\u4F1A\u513F\u5C31\u56DE\u53BB\uFF08\u4E0D\u8017\u5E74\uFF09",
+      res: "\u4F60\u6CA1\u8DDF\u4EFB\u4F55\u4EBA\u8BF4\u8BDD\u3002\u56DE\u5230\u85CF\u7ECF\u9601\u65F6\uFF0C\u90A3\u9875\u6279\u6CE8\u8FD8\u5728\u539F\u5904\u3002",
+      fx: (s) => log6(s, "omen", "\u7167\u6279\u6CE8\u4FEE\u884C\u7684\u7B2C\u4E09\u5E74\uFF0C\u4F60\u56DE\u4E86\u4E00\u8D9F\u5C71\u95E8\uFF0C\u53EA\u7AD9\u4E86\u4E00\u4F1A\u513F\u3002")
+    },
+    {
+      t: "\u6284\u4E0B\u90A3\u9875\u6279\u6CE8\uFF08\u4E0D\u8017\u5E74\uFF09",
+      res: "\u4F60\u628A\u90A3\u51E0\u884C\u5B57\u6284\u8FDB\u81EA\u5DF1\u7684\u518C\u5B50\u3002\u5B57\u8FD8\u662F\u4F60\u7684\u5B57\uFF0C\u5374\u50CF\u662F\u4ECE\u5F88\u8FDC\u7684\u5730\u65B9\u5BC4\u56DE\u6765\u7684\u3002",
+      fx: (s) => {
+        ensure(s).wu += 1;
+        log6(s, "deed", "\u4F60\u6284\u4E0B\u4E86\u90A3\u9875\u6279\u6CE8\uFF0C\u609F\u6027 +1\u3002");
+      }
+    }
+  ]
+};
+function consumeInterlude(state2) {
+  const l = ensure(state2);
+  const id = l.pendingInterlude;
+  if (!id) return null;
+  delete l.pendingInterlude;
+  if (id !== BOOK_RETURN_INTERLUDE.id || l.seen?.[id]) return null;
+  l.seen = l.seen || {};
+  l.seenYear = l.seenYear || {};
+  l.seenCount = l.seenCount || {};
+  l.seen[id] = 1;
+  l.seenYear[id] = l.year;
+  l.seenCount[id] = (l.seenCount?.[id] || 0) + 1;
+  return BOOK_RETURN_INTERLUDE;
+}
 function applyOption(state2, opt, card) {
   const l = ensure(state2);
   const at2 = l.year;
@@ -18743,6 +19242,9 @@ function applyOption(state2, opt, card) {
   }
   const res = typeof opt.res === "function" ? opt.res(state2) : opt.res || "";
   if (card && !card.debug) rememberChoice(state2, card, opt, at2);
+  if (!previewDepth && card?.id === "s11_book" && /两年/.test(opt.t || "") && !l.pendingInterlude) {
+    l.pendingInterlude = BOOK_RETURN_INTERLUDE.id;
+  }
   return res;
 }
 function rememberChoice(state2, card, opt, at2) {
@@ -18856,9 +19358,9 @@ function pvRange(vals) {
 }
 function mergeEntries(lists) {
   const firsts = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const list of lists) for (const it of list) if (!seen.has(it.id)) {
-    seen.add(it.id);
+  const seen2 = /* @__PURE__ */ new Set();
+  for (const list of lists) for (const it of list) if (!seen2.has(it.id)) {
+    seen2.add(it.id);
     firsts.push(it);
   }
   return firsts.map((it) => {
@@ -19145,7 +19647,6 @@ function applyLineage(l) {
   }
   return g;
 }
-var RELIC_KEY = "lingxu.relic.v1";
 function readRelic() {
   try {
     return JSON.parse(localStorage.getItem(RELIC_KEY) || "null");
@@ -22828,8 +23329,8 @@ function personList(state2) {
     const lost = Object.keys(l.mindLost || {}).filter(about);
     const keeps = Object.values(l.keepsakes || {}).filter((k) => k.from === d.name);
     const rivalMet = id === RIVAL_ID && !!(l.rival && l.rival.met);
-    const seen = !!(p.met || l.met[id] || active.length || done.length || rivalMet);
-    const met = !!personDef(id) || seen;
+    const seen2 = !!(p.met || l.met[id] || active.length || done.length || rivalMet);
+    const met = !!personDef(id) || seen2;
     return {
       id,
       name: d.name,
@@ -22842,7 +23343,7 @@ function personList(state2) {
       favor: p.favor,
       tier: favorTier(p.favor),
       met,
-      seen,
+      seen: seen2,
       fate: !!(l.fate && l.fate.id === id),
       gone: isGone(l, id) || id === RIVAL_ID && !!(l.rival && l.rival.dead),
       inParty: l.party.ids.includes(id),
@@ -23612,12 +24113,12 @@ var THREADS = [
 function openThreads(state2) {
   const l = ensure(state2);
   const flags = l.story && l.story.flags || {};
-  const seen = l.seen || {};
+  const seen2 = l.seen || {};
   const out2 = [];
   for (const th of THREADS) {
     const at2 = flags[th.k];
     if (at2 === void 0 || at2 === null || at2 === false) continue;
-    if (th.done.some((id) => seen[id])) continue;
+    if (th.done.some((id) => seen2[id])) continue;
     const yr = typeof at2 === "number" ? Math.max(0, l.year - at2) : 0;
     out2.push({ k: th.k, title: th.t, sub: th.sub, years: yr, wait: !!th.wait, at: typeof at2 === "number" ? at2 : 0 });
   }
@@ -23869,22 +24370,109 @@ function silhouette() {
   return cv2;
 }
 
+// src/audio-bus.js
+var AUDIO_SETTINGS_EVENT = "lingxu:audio-settings";
+var AUDIO_DEFAULTS = Object.freeze({
+  sound: true,
+  bgm: true,
+  volume: 70,
+  musicVolume: 100,
+  sfxVolume: 100
+});
+function pct(v, fallback) {
+  const n2 = Number(v);
+  if (!Number.isFinite(n2)) return fallback;
+  return Math.max(0, Math.min(100, n2));
+}
+function readAudioSettings() {
+  let raw = {};
+  try {
+    const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+    if (o && typeof o === "object") raw = o;
+  } catch {
+  }
+  return {
+    ...raw,
+    sound: raw.sound !== false,
+    bgm: raw.bgm !== false,
+    volume: pct(raw.volume ?? AUDIO_DEFAULTS.volume, AUDIO_DEFAULTS.volume),
+    musicVolume: pct(raw.musicVolume ?? AUDIO_DEFAULTS.musicVolume, AUDIO_DEFAULTS.musicVolume),
+    sfxVolume: pct(raw.sfxVolume ?? AUDIO_DEFAULTS.sfxVolume, AUDIO_DEFAULTS.sfxVolume)
+  };
+}
+function audioLevels(s = readAudioSettings()) {
+  const master3 = s.sound ? pct(s.volume, 0) / 100 : 0;
+  return {
+    master: master3,
+    music: s.bgm ? master3 * pct(s.musicVolume, 0) / 100 : 0,
+    sfx: master3 * pct(s.sfxVolume, 0) / 100
+  };
+}
+function emitChange() {
+  if (typeof window === "undefined" || !window.dispatchEvent) return;
+  const evt = typeof CustomEvent === "function" ? new CustomEvent(AUDIO_SETTINGS_EVENT) : new Event(AUDIO_SETTINGS_EVENT);
+  window.dispatchEvent(evt);
+}
+function saveAudioSettings(next2) {
+  const merged = { ...readAudioSettings(), ...next2 };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+  } catch {
+  }
+  emitChange();
+  return merged;
+}
+function subscribeAudioSettings(fn) {
+  if (typeof window === "undefined") return () => {
+  };
+  const onStorage = (ev) => {
+    if (!ev || ev.key === SETTINGS_KEY || ev.key == null) fn();
+  };
+  window.addEventListener(AUDIO_SETTINGS_EVENT, fn);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(AUDIO_SETTINGS_EVENT, fn);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+function createAudioBus(ctx2) {
+  const master3 = ctx2.createGain();
+  const music = ctx2.createGain();
+  const sfx3 = ctx2.createGain();
+  music.connect(master3);
+  sfx3.connect(master3);
+  master3.connect(ctx2.destination);
+  const apply = (smooth) => {
+    const lv = audioLevels();
+    const t = ctx2.currentTime;
+    const channel = (v) => lv.master > 0 ? v / lv.master : 0;
+    const set = (node, value) => {
+      if (!smooth) node.gain.value = value;
+      else node.gain.setTargetAtTime(value, t, 0.03);
+    };
+    set(master3, lv.master);
+    set(music, channel(lv.music));
+    set(sfx3, channel(lv.sfx));
+  };
+  apply(false);
+  const bus2 = {
+    ctx: ctx2,
+    master: master3,
+    music,
+    sfx: sfx3,
+    sync: () => apply(true)
+  };
+  bus2.unsubscribe = subscribeAudioSettings(bus2.sync);
+  return bus2;
+}
+
 // src/audio.js
-var SETTINGS_KEY = "lingxu.settings.v1";
-var DEFAULT = { sound: true, volume: 70 };
 var ctx = null;
+var bus = null;
 var master = null;
 var revBus = null;
 var noiseBuf = null;
 var lastAt = 0;
-function settings() {
-  try {
-    const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-    return Object.assign({}, DEFAULT, o && typeof o === "object" ? o : {});
-  } catch {
-    return Object.assign({}, DEFAULT);
-  }
-}
 function makeNoise(c) {
   const len = Math.floor(c.sampleRate * 1.2);
   const buf = c.createBuffer(1, len, c.sampleRate);
@@ -23906,12 +24494,12 @@ function makeReverb(c) {
   conv.buffer = buf;
   const g = c.createGain();
   g.gain.value = 0.3;
-  const bus = c.createGain();
-  bus.gain.value = 1;
-  bus.connect(conv);
+  const bus2 = c.createGain();
+  bus2.gain.value = 1;
+  bus2.connect(conv);
   conv.connect(g);
   g.connect(master);
-  return bus;
+  return bus2;
 }
 function ensure3() {
   if (ctx) {
@@ -23922,9 +24510,10 @@ function ensure3() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     ctx = new AC();
+    bus = createAudioBus(ctx);
     master = ctx.createGain();
     master.gain.value = 0.8;
-    master.connect(ctx.destination);
+    master.connect(bus.sfx);
     noiseBuf = makeNoise(ctx);
     revBus = makeReverb(ctx);
     return true;
@@ -24020,6 +24609,16 @@ var SOUND = {
   page(v) {
     noise(0.06, v * 0.045, 2200, 900, 1, "bandpass", { send: 0.03 });
     tone(300, 0.06, "sine", v * 0.016, 220, { atk: 2e-3 });
+  },
+  /* 声音符号：命簿翻页是低而稳的纸声；因果红线是一根弦被拨紧。 */
+  archive(v) {
+    noise(0.09, v * 0.035, 1500, 620, 0.8, "bandpass", { atk: 0.01, send: 0.04 });
+    tone(196, 0.22, "sine", v * 0.028, 180, { atk: 6e-3, send: 0.08 });
+  },
+  thread(v) {
+    tone(196, 0.42, "triangle", v * 0.045, 190, { atk: 8e-3, send: 0.14 });
+    tone(392, 0.28, "sine", v * 0.022, 390, { when: 0.03, atk: 4e-3, send: 0.18 });
+    noise(0.12, v * 0.014, 900, 1800, 1.1, "bandpass", { atk: 0.01, send: 0.08 });
   },
   /* 换章 / 必见卡：一枚印落下去。比翻纸重，比雷轻。 */
   seal(v) {
@@ -24127,28 +24726,1605 @@ var SOUND = {
   }
 };
 function sfx(kind, force = false, pan = 0) {
-  const st = settings();
-  if (!st.sound || st.volume <= 0) return;
+  if (audioLevels().sfx <= 0) return;
   const now = performance.now();
   if (!force && now - lastAt < 110) return;
   lastAt = now;
   const recipe = SOUND[kind] || SOUND.click;
   if (!ensure3()) return;
-  const v = Math.max(0, Math.min(1, st.volume / 100));
   pendingPan = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
   try {
-    recipe(v);
+    recipe(1);
   } catch {
   } finally {
     pendingPan = 0;
   }
+}
+if (typeof window !== "undefined") {
+  const arm = () => {
+    ensure3();
+    window.removeEventListener("pointerdown", arm);
+    window.removeEventListener("keydown", arm);
+  };
+  window.addEventListener("pointerdown", arm);
+  window.addEventListener("keydown", arm);
+}
+
+// src/data_items.js
+var PILLS = [
+  {
+    id: "p_huiqi",
+    name: "\u56DE\u6C14\u4E39",
+    kind: "pill",
+    tier: 1,
+    from: "\u70BC\u4E39",
+    desc: "\u9752\u7070\u4E00\u9897\uFF0C\u634F\u5728\u624B\u91CC\u8FD8\u662F\u6E29\u7684\u3002",
+    text: "\u54BD\u4E0B\u53BB\u6CA1\u4EC0\u4E48\u5473\u9053\u3002\u8FC7\u4E00\u4F1A\u513F\uFF0C\u80F8\u53E3\u90A3\u53E3\u6C14\u56DE\u6765\u4E86\u3002",
+    where: ["any"],
+    eff: { merit: 8 }
+  },
+  {
+    id: "p_ninglu",
+    name: "\u51DD\u9732\u4E39",
+    kind: "pill",
+    tier: 1,
+    from: "\u70BC\u4E39",
+    desc: "\u900F\u6C34\u5149\u7684\u4E00\u9897\uFF0C\u50CF\u9732\u6CA1\u5E72\u900F\u5C31\u6536\u4E86\u3002",
+    text: "\u541E\u4E0B\u540E\u5FC3\u53E3\u53D1\u51C9\u3002\u518D\u5750\u4E0B\u53BB\uFF0C\u5FF5\u5934\u81EA\u5DF1\u6563\u4E86\u3002",
+    where: ["seclude"],
+    eff: { risk: -0.5 }
+  },
+  {
+    id: "p_quhan",
+    name: "\u795B\u5BD2\u4E39",
+    kind: "pill",
+    tier: 1,
+    from: "\u70BC\u4E39",
+    desc: "\u8272\u8D64\uFF0C\u95FB\u7740\u6709\u4E00\u80A1\u7092\u7126\u7684\u59DC\u5473\u3002",
+    text: "\u54BD\u4E0B\u540E\u4ECE\u540E\u80CC\u5F00\u59CB\u70ED\u3002\u591C\u91CC\u624B\u811A\u4E0D\u518D\u51B0\u51C9\u3002",
+    where: ["any"],
+    eff: { span: 2 }
+  },
+  {
+    id: "p_xisui",
+    name: "\u6D17\u9AD3\u4E39",
+    kind: "pill",
+    tier: 2,
+    from: "\u70BC\u4E39",
+    desc: "\u8272\u5982\u51BB\u4F4F\u7684\u58A8\uFF0C\u95FB\u7740\u53D1\u82E6\uFF0C\u82E6\u5F97\u5E72\u51C0\u3002",
+    text: "\u9AA8\u5934\u7F1D\u91CC\u6709\u7EC6\u9488\u5728\u8D70\u3002\u5929\u4EAE\u65F6\uFF0C\u4F60\u770B\u4E1C\u897F\u6E05\u695A\u4E86\u4E9B\u3002",
+    where: ["any"],
+    eff: { wu: 1 }
+  },
+  {
+    id: "p_pozhang",
+    name: "\u7834\u969C\u4E39",
+    kind: "pill",
+    tier: 2,
+    from: "\u70BC\u4E39",
+    desc: "\u4E39\u8EAB\u6709\u4E00\u9053\u7EC6\u7EB9\uFF0C\u50CF\u5251\u7559\u4E0B\u7684\u3002",
+    text: "\u542B\u7740\u4E0D\u54BD\uFF0C\u80FD\u89C9\u51FA\u90A3\u9053\u7EB9\u5728\u52A8\u3002\u5750\u7740\uFF0C\u50CF\u662F\u6709\u4EBA\u66FF\u4F60\u63A8\u95E8\u3002",
+    where: ["trib"],
+    eff: { trib: 0.05 }
+  },
+  {
+    id: "p_guyuan",
+    name: "\u56FA\u5143\u4E39",
+    kind: "pill",
+    tier: 2,
+    from: "\u70BC\u4E39",
+    desc: "\u7070\u767D\u5C0F\u4E38\uFF0C\u5E72\u786C\uFF0C\u6307\u7532\u6390\u4E0D\u8FDB\u53BB\u3002",
+    text: "\u54BD\u4E0B\u53BB\u50CF\u541E\u4E86\u5757\u77F3\u5934\u3002\u77F3\u5934\u6C89\u5728\u4E39\u7530\u91CC\uFF0C\u4E0D\u52A8\u3002",
+    where: ["seclude"],
+    eff: { guard: 1 }
+  },
+  {
+    id: "p_ranxue",
+    name: "\u71C3\u8840\u4E39",
+    kind: "pill",
+    tier: 2,
+    from: "\u70BC\u4E39",
+    desc: "\u6697\u7EA2\u4E00\u4E38\uFF0C\u538B\u788E\u4E86\u6709\u94C1\u9508\u6C14\u3002",
+    text: "\u538B\u5728\u820C\u5E95\uFF0C\u82E6\u5473\u5148\u5230\uFF0C\u70ED\u6C14\u540E\u5230\u3002\u4EBA\u5F88\u4E45\u6CA1\u8FD9\u4E48\u6E05\u9192\u3002",
+    where: ["realm", "trib"],
+    eff: { merit: 30, cost: { span: 3 } }
+  },
+  {
+    id: "p_xuming",
+    name: "\u7EED\u547D\u4E39",
+    kind: "pill",
+    tier: 3,
+    from: "\u5947\u9047",
+    desc: "\u767D\u5F97\u50CF\u9AA8\u5934\uFF0C\u6478\u4E45\u4E86\uFF0C\u6307\u5C16\u53D1\u9EBB\u3002",
+    text: "\u54BD\u4E0B\u53BB\uFF0C\u80FD\u542C\u89C1\u81EA\u5DF1\u5FC3\u8DF3\u6162\u4E0B\u6765\u3002\u591A\u51FA\u6765\u7684\u5E74\u5934\uFF0C\u662F\u501F\u7684\u3002",
+    where: ["any"],
+    eff: { span: 8 }
+  },
+  {
+    id: "p_pojing",
+    name: "\u7834\u5883\u4E39",
+    kind: "pill",
+    tier: 3,
+    from: "\u70BC\u4E39",
+    desc: "\u4E39\u8272\u53D1\u9752\uFF0C\u7089\u91CC\u51FA\u6765\u65F6\u54CD\u8FC7\u4E00\u58F0\u3002",
+    text: "\u542B\u5728\u820C\u4E0B\uFF0C\u5FC3\u8DF3\u5148\u6162\u4E00\u62CD\u3002\u7B49\u96F7\u4E0B\u6765\uFF0C\u90A3\u534A\u606F\u5C31\u591F\u3002",
+    where: ["trib"],
+    eff: { trib: 0.1 }
+  },
+  {
+    id: "p_yinlei",
+    name: "\u5F15\u96F7\u4E39",
+    kind: "pill",
+    tier: 3,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u4E39\u91CC\u6709\u7EC6\u5C0F\u7684\u5149\uFF0C\u4E00\u660E\u4E00\u706D\u3002",
+    text: "\u542B\u5728\u820C\u5E95\uFF0C\u6CA1\u541E\u3002\u96F7\u843D\u5F97\u6162\u4E86\u534A\u606F\uFF0C\u843D\u5B8C\u4F60\u8001\u4E86\u4E00\u622A\u3002",
+    where: ["trib"],
+    eff: { trib: 0.12, cost: { span: 5 } }
+  }
+];
+var TALISMANS = [
+  {
+    id: "t_pingan",
+    name: "\u5E73\u5B89\u7B26",
+    kind: "charm",
+    tier: 1,
+    from: "\u7B26",
+    desc: "\u9EC4\u7EB8\u4E00\u5F20\uFF0C\u6298\u8FC7\u51E0\u9053\uFF0C\u8FB9\u89D2\u8D77\u4E86\u6BDB\u3002",
+    text: "\u8D34\u4E0A\u53BB\u90A3\u51E0\u5929\uFF0C\u7076\u4E0A\u7684\u706B\u4E0D\u54CD\uFF0C\u591C\u91CC\u7761\u5F97\u6C89\u3002",
+    where: ["any"],
+    eff: { karma: -1 }
+  },
+  {
+    id: "t_quhan",
+    name: "\u9A71\u5BD2\u7B26",
+    kind: "charm",
+    tier: 1,
+    from: "\u7B26",
+    desc: "\u7EB8\u9762\u4E00\u5C42\u8584\u7EA2\uFF0C\u624B\u6307\u4E00\u78B0\u5C31\u5316\u3002",
+    text: "\u8D34\u5728\u884C\u674E\u91CC\uFF0C\u8DEF\u4E0A\u6CA1\u518D\u51BB\u9192\u8FC7\u3002\u811A\u662F\u6696\u7684\u3002",
+    where: ["travel"],
+    eff: { travel: 1 }
+  },
+  {
+    id: "t_zhenhun",
+    name: "\u9547\u9B42\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u58A8\u8272\u53D1\u9ED1\u7684\u4E00\u5F20\uFF0C\u770B\u4E45\u4E86\u773C\u775B\u75BC\u3002",
+    text: "\u8D34\u5728\u5FC3\u53E3\uFF0C\u542C\u89C1\u7684\u4E1C\u897F\u5C11\u4E86\u3002\u5FC3\u91CC\u90A3\u70B9\u52A8\u9759\uFF0C\u6309\u4E0B\u53BB\u4E86\u3002",
+    where: ["realm"],
+    eff: { guard: 1 }
+  },
+  {
+    id: "t_chiyan",
+    name: "\u8D64\u7130\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u7B26\u89D2\u81EA\u5DF1\u5377\u8D77\uFF0C\u88C5\u5728\u888B\u91CC\u70EB\u624B\u3002",
+    text: "\u6495\u5F00\u7684\u65F6\u5019\uFF0C\u706B\u4ECE\u7EB8\u91CC\u94BB\u51FA\u6765\uFF0C\u6CBF\u7740\u77F3\u58C1\u8DD1\u4E86\u4E00\u5708\u3002",
+    where: ["realm"],
+    eff: { merit: 18 }
+  },
+  {
+    id: "t_tishen",
+    name: "\u66FF\u8EAB\u7B26",
+    kind: "charm",
+    tier: 3,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u7B26\u4E0A\u591A\u4E86\u4E00\u4E2A\u4EBA\u7684\u5F71\u5B50\uFF0C\u770B\u4E0D\u6E05\u8138\u3002",
+    text: "\u8D34\u8EAB\u6536\u7740\uFF0C\u5B83\u66FF\u4F60\u6B7B\u4E00\u6B21\u3002\u53EA\u662F\u90A3\u4E00\u591C\uFF0C\u4F60\u4F1A\u68A6\u5230\u522B\u4EBA\u3002",
+    where: ["trib"],
+    eff: { guard: 1 }
+  },
+  {
+    id: "t_zhenshan",
+    name: "\u9547\u5C71\u7B26",
+    kind: "charm",
+    tier: 3,
+    from: "\u7B26",
+    desc: "\u7B26\u7EB8\u6BD4\u5BFB\u5E38\u7684\u539A\uFF0C\u538B\u624B\uFF0C\u50CF\u5757\u8584\u7816\u3002",
+    text: "\u8D34\u5728\u95ED\u5173\u7684\u6D1E\u53E3\uFF0C\u5916\u9762\u518D\u54CD\uFF0C\u4E5F\u4F20\u4E0D\u8FDB\u6765\u3002",
+    where: ["seclude"],
+    eff: { dao: 0.2 }
+  },
+  /* 阵法：地上摆的东西，摆好了，路就变短，门就关得上。 */
+  {
+    id: "a_dingjiao",
+    name: "\u5B9A\u89D2\u9635",
+    kind: "array",
+    tier: 1,
+    from: "\u7B26",
+    desc: "\u56DB\u5757\u9752\u77F3\u538B\u56DB\u89D2\uFF0C\u77F3\u4E0B\u57AB\u7740\u65E7\u7B26\u7EB8\u3002",
+    text: "\u8FC8\u8FDB\u53BB\uFF0C\u811A\u4E0B\u5FFD\u7136\u7A33\u4E86\u3002\u50CF\u6709\u4EBA\u6309\u4F4F\u4E86\u4F60\u7684\u80A9\u3002",
+    where: ["realm"],
+    eff: { guard: 1 }
+  },
+  {
+    id: "a_yinlu",
+    name: "\u5F15\u8DEF\u9635",
+    kind: "array",
+    tier: 1,
+    from: "\u7B26",
+    desc: "\u78C1\u77F3\u548C\u9752\u77F3\u6446\u6210\u4E00\u4E32\uFF0C\u6307\u7740\u4E00\u4E2A\u65B9\u5411\u3002",
+    text: "\u96FE\u91CC\u8D70\uFF0C\u811A\u4E0B\u7684\u8DEF\u76F4\u4E86\u4E00\u70B9\u3002\u5C11\u7ED5\u4E86\u534A\u5EA7\u5C71\u3002",
+    where: ["realm"],
+    eff: { merit: 10 }
+  },
+  {
+    id: "a_huanhuan",
+    name: "\u56DE\u73AF\u9635",
+    kind: "array",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u5730\u4E0A\u753B\u4E86\u4E09\u9053\u5708\uFF0C\u8D8A\u91CC\u8D8A\u6DE1\u3002",
+    text: "\u5FC3\u9B54\u8D70\u8FDB\u6765\uFF0C\u8D70\u4E09\u6B65\uFF0C\u56DE\u5230\u539F\u5904\u3002\u5B83\u4E0D\u8BA4\u5F97\u8DEF\u4E86\u3002",
+    where: ["realm"],
+    eff: { guard: 1, wu: 1 }
+  },
+  {
+    id: "a_zhenxin",
+    name: "\u9547\u5FC3\u9635",
+    kind: "array",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u4EE5\u9AA8\u4E3A\u67F1\uFF0C\u7891\u7070\u6492\u4E86\u4E00\u5708\uFF0C\u767D\u5F97\u523A\u773C\u3002",
+    text: "\u5750\u5728\u9635\u91CC\uFF0C\u5916\u9762\u7684\u58F0\u97F3\u8FDB\u4E0D\u6765\u3002\u5FC3\u91CC\u7684\u58F0\u97F3\u4E5F\u5C0F\u4E86\u3002",
+    where: ["realm"],
+    eff: { guard: 2 }
+  },
+  {
+    id: "a_yinlei",
+    name: "\u5F15\u96F7\u9635\u56FE",
+    kind: "array",
+    tier: 3,
+    from: "\u7B26",
+    desc: "\u7EB8\u4E0A\u6709\u7126\u75D5\uFF0C\u7EBF\u662F\u5012\u7740\u753B\u7684\u3002",
+    text: "\u96F7\u843D\u4E0B\u6765\uFF0C\u4F1A\u4EE5\u4E3A\u81EA\u5DF1\u5288\u9519\u4E86\u5730\u65B9\uFF0C\u6162\u4E00\u6162\u3002",
+    where: ["trib"],
+    eff: { trib: 0.08 }
+  },
+  {
+    id: "a_fengmen",
+    name: "\u5C01\u95E8\u9635",
+    kind: "array",
+    tier: 3,
+    from: "\u7B26",
+    desc: "\u9635\u6210\u4E4B\u540E\uFF0C\u77F3\u95E8\u5408\u4E0A\uFF0C\u8FDE\u7F1D\u90FD\u770B\u4E0D\u89C1\u3002",
+    text: "\u4F60\u9000\u51FA\u6765\uFF0C\u56DE\u5934\u627E\u4E86\u534A\u5929\uFF0C\u627E\u4E0D\u5230\u8FDB\u53BB\u7684\u90A3\u9053\u95E8\u3002",
+    where: ["realm"],
+    eff: { merit: 25 }
+  },
+  /* 邪门货：能用，但账记在别处。 */
+  {
+    id: "x_goufu",
+    name: "\u52FE\u9B42\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u6731\u7802\u91CC\u63BA\u4E86\u522B\u7684\u4E1C\u897F\uFF0C\u51D1\u8FD1\u6709\u80A1\u8165\u5473\u3002",
+    text: "\u8D34\u5728\u80CC\u540E\uFF0C\u4F60\u542C\u89C1\u6709\u4EBA\u5728\u5F88\u8FDC\u7684\u5730\u65B9\u53EB\u4F60\u7684\u540D\u5B57\u3002",
+    where: ["trib"],
+    eff: { trib: 0.06, cost: { karma: 1 } }
+  },
+  {
+    id: "x_xuezhen",
+    name: "\u8840\u9635",
+    kind: "array",
+    tier: 2,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u4EE5\u8840\u753B\u7684\u9635\uFF0C\u5E72\u6389\u4E4B\u540E\u662F\u9ED1\u7684\u3002",
+    text: "\u9635\u4E00\u5F00\uFF0C\u8EAB\u4E0A\u70ED\u8D77\u6765\uFF0C\u50CF\u6709\u4EBA\u5728\u66FF\u4F60\u70E7\u4E00\u7089\u706B\u3002",
+    where: ["realm"],
+    eff: { merit: 30, cost: { span: 3 } }
+  },
+  {
+    id: "x_suohun",
+    name: "\u9501\u9B42\u9635",
+    kind: "array",
+    tier: 3,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u9635\u773C\u6263\u7740\u4E00\u679A\u751F\u9508\u7684\u94C1\u9489\uFF0C\u62D4\u4E0D\u52A8\u3002",
+    text: "\u628A\u4E1C\u897F\u9501\u5728\u9635\u91CC\uFF0C\u4E5F\u628A\u81EA\u5DF1\u9501\u8FDB\u53BB\u4E00\u534A\u3002",
+    where: ["realm"],
+    eff: { guard: 2, cost: { karma: 1 } }
+  },
+  /* ---- 第二批：隐遁 / 引兽 / 破甲 / 金钟 ---- */
+  {
+    id: "t_yindun",
+    name: "\u9690\u9041\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u7B26\u9762\u51E0\u4E4E\u770B\u4E0D\u51FA\u7B14\u753B\uFF0C\u50CF\u88AB\u6C34\u6D07\u8FC7\u3002",
+    text: "\u8D34\u4E0A\u90A3\u4E00\u523B\uFF0C\u4F60\u7684\u811A\u6B65\u58F0\u5148\u6CA1\u4E86\uFF0C\u7136\u540E\u662F\u4F60\u7684\u4EBA\u3002",
+    where: ["travel", "realm"],
+    eff: { travel: 2 }
+  },
+  {
+    id: "t_yinshou",
+    name: "\u5F15\u517D\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u6731\u7802\u753B\u7684\u662F\u534A\u53EA\u517D\uFF0C\u53E6\u5916\u534A\u53EA\u5728\u80CC\u9762\u3002",
+    text: "\u7B26\u70E7\u8D77\u6765\u7684\u65F6\u5019\u6709\u80A1\u9A9A\u5473\u3002\u6797\u5B50\u91CC\u6709\u4EC0\u4E48\u5E94\u4E86\u4F60\u4E00\u58F0\u3002",
+    where: ["realm", "travel"],
+    eff: { risk: 1 }
+  },
+  {
+    id: "t_pojia",
+    name: "\u7834\u7532\u7B26",
+    kind: "charm",
+    tier: 2,
+    from: "\u7B26",
+    desc: "\u7B26\u89D2\u662F\u7126\u7684\uFF0C\u50CF\u88AB\u4EC0\u4E48\u54AC\u8FC7\u3002",
+    text: "\u7B26\u4E00\u8D34\u4E0A\u53BB\uFF0C\u5BF9\u65B9\u7684\u62A4\u7532\u81EA\u5DF1\u88C2\u5F00\u4E00\u9053\u7F1D\u3002",
+    where: ["any"],
+    eff: { merit: 12 }
+  },
+  {
+    id: "t_jinzhong",
+    name: "\u91D1\u949F\u7B26",
+    kind: "charm",
+    tier: 3,
+    from: "\u7B26",
+    desc: "\u539A\u5F97\u50CF\u4E24\u4E09\u5C42\u53E0\u7740\uFF0C\u6478\u4E0A\u53BB\u6709\u94DC\u97F3\u3002",
+    text: "\u949F\u58F0\u4E0D\u662F\u8033\u6735\u542C\u89C1\u7684\uFF0C\u662F\u9AA8\u5934\u542C\u89C1\u7684\u3002",
+    where: ["any"],
+    eff: { guard: 4 }
+  },
+  /* ---- 第二批阵图：聚灵 / 迷踪 / 封灵 / 护尘 ---- */
+  {
+    id: "a_juling",
+    name: "\u805A\u7075\u9635",
+    kind: "array",
+    tier: 1,
+    from: "\u9635",
+    desc: "\u56DB\u5757\u9752\u77F3\u538B\u89D2\uFF0C\u4E2D\u95F4\u7A7A\u7740\u4E00\u5C0F\u5757\u5730\u3002",
+    text: "\u7AD9\u8FDB\u53BB\uFF0C\u547C\u5438\u4F1A\u81EA\u5DF1\u6162\u4E0B\u6765\u3002",
+    where: ["any"],
+    eff: { wu: 1 }
+  },
+  {
+    id: "a_mizong",
+    name: "\u8FF7\u8E2A\u9635",
+    kind: "array",
+    tier: 2,
+    from: "\u9635",
+    desc: "\u7EBF\u753B\u5F97\u5F88\u4E71\uFF0C\u8D8A\u770B\u8D8A\u8BA4\u4E0D\u51FA\u4ECE\u54EA\u8FDB\u3002",
+    text: "\u8FFD\u4F60\u7684\u4E1C\u897F\u5728\u9635\u91CC\u8F6C\u4E86\u4E2A\u5708\uFF0C\u6700\u540E\u4ECE\u539F\u8DEF\u51FA\u53BB\u4E86\u3002",
+    where: ["travel", "realm"],
+    eff: { travel: 2, karma: 1 }
+  },
+  {
+    id: "a_fengling",
+    name: "\u5C01\u7075\u9635",
+    kind: "array",
+    tier: 2,
+    from: "\u9635",
+    desc: "\u9635\u773C\u662F\u4E00\u679A\u65E7\u94DC\u94B1\uFF0C\u65B9\u5B54\u671D\u4E0A\u3002",
+    text: "\u9635\u91CC\u7684\u4E1C\u897F\u4E00\u5F00\u53E3\uFF0C\u58F0\u97F3\u5C31\u6389\u5728\u5730\u4E0A\u3002",
+    where: ["any"],
+    eff: { trib: 3 }
+  },
+  {
+    id: "a_huchen",
+    name: "\u62A4\u5C18\u9635",
+    kind: "array",
+    tier: 3,
+    from: "\u9635",
+    desc: "\u753B\u5B8C\u6700\u540E\u4E00\u7B14\uFF0C\u5730\u4E0A\u7684\u571F\u4E0D\u52A8\u4E86\u3002",
+    text: "\u7070\u843D\u4E0B\u6765\uFF0C\u505C\u5728\u4F60\u5934\u9876\u4E00\u6307\u7684\u5730\u65B9\u3002",
+    where: ["any"],
+    eff: { guard: 5 }
+  }
+];
+var ITEM_BY_ID = Object.fromEntries([...PILLS, ...TALISMANS].map((it) => [it.id, it]));
+
+// src/items.js
+var GENERIC = [
+  {
+    id: "pill",
+    name: "\u65E0\u540D\u4E39",
+    kind: "pill",
+    tier: 1,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u4E00\u7C92\u4E0D\u6210\u5F62\u7684\u4E39\uFF0C\u770B\u4E0D\u51FA\u662F\u7167\u7740\u54EA\u5F20\u65B9\u5B50\u70BC\u7684\u3002",
+    text: "\u54BD\u4E0B\u53BB\u662F\u70ED\u7684\u3002\u8BF4\u4E0D\u4E0A\u8865\u5728\u54EA\u91CC\u3002",
+    where: ["any"],
+    eff: { span: 4 }
+  },
+  {
+    id: "charm",
+    name: "\u65E0\u540D\u7B26",
+    kind: "charm",
+    tier: 1,
+    from: "\u522B\u4EBA\u7ED9\u7684",
+    desc: "\u9EC4\u7EB8\u4E0A\u4E00\u7B14\u6731\u7802\uFF0C\u770B\u4E0D\u51FA\u753B\u7684\u662F\u4EC0\u4E48\u7B26\u3002",
+    text: "\u8D34\u5728\u8EAB\u4E0A\uFF0C\u50CF\u591A\u4E86\u4E00\u5C42\u8584\u8584\u7684\u58F3\u3002",
+    where: ["trib"],
+    eff: { trib: 0.04 }
+  }
+];
+var ALL_ITEMS = [...PILLS, ...TALISMANS, ...GENERIC];
+var BY_ID = {};
+for (const it of ALL_ITEMS) BY_ID[it.id] = it;
+var WHERE_NAME = {
+  any: "\u5E73\u65F6",
+  trib: "\u6E21\u52AB\u65F6",
+  seclude: "\u95ED\u5173\u524D",
+  travel: "\u51FA\u95E8\u524D",
+  realm: "\u79D8\u5883\u91CC"
+};
+function ensureItems(state2) {
+  const l = ensure(state2);
+  if (!l.items || typeof l.items !== "object") l.items = {};
+  for (const k of ["tribBoost", "guard", "secBonus", "secRisk", "expSave"]) {
+    if (l[k] === void 0) l[k] = 0;
+  }
+  return l;
+}
+var count = (state2, id) => {
+  const l = ensureItems(state2);
+  return (l.items[id] || 0) + (l.bag[id] || 0);
+};
+function add(state2, id, n2 = 1, quality) {
+  const l = ensureItems(state2);
+  if (BY_ID[id]) {
+    l.items[id] = (l.items[id] || 0) + n2;
+    if (l.items[id] <= 0) delete l.items[id];
+    if (quality) {
+      const ladder = ["\u4E0B\u54C1", "\u4E2D\u54C1", "\u4E0A\u54C1", "\u6781\u54C1"];
+      const curIdx = ladder.indexOf(l.itemQ && l.itemQ[id] || "");
+      const newIdx = ladder.indexOf(quality);
+      if (newIdx >= 0 && newIdx > curIdx) {
+        l.itemQ = l.itemQ || {};
+        l.itemQ[id] = quality;
+      }
+    }
+    return l.items[id] || 0;
+  }
+  return addItem2(state2, id, n2);
+}
+function take(state2, id, n2 = 1) {
+  const l = ensureItems(state2);
+  if (BY_ID[id]) {
+    const owned3 = l.items[id] || 0;
+    if (owned3 >= n2) {
+      l.items[id] -= n2;
+      if (l.items[id] <= 0) delete l.items[id];
+      return true;
+    }
+    const need = n2 - owned3;
+    if ((l.bag[id] || 0) < need) return false;
+    if (owned3) delete l.items[id];
+    l.bag[id] -= need;
+    return true;
+  }
+  return takeItem(state2, id, n2);
+}
+function canUse(state2, id, ctx2) {
+  const it = BY_ID[id];
+  if (!it) return { ok: false, why: "\u8FD9\u4E1C\u897F\u7528\u4E0D\u4E86\u3002" };
+  ensureItems(state2);
+  if (!count(state2, id)) return { ok: false, why: "\u8EAB\u4E0A\u6CA1\u6709\u3002" };
+  const where = it.where || ["any"];
+  if (where.includes("any") || where.includes(ctx2)) return { ok: true };
+  return { ok: false, why: `${it.name}\u4E0D\u662F\u8FD9\u65F6\u5019\u7528\u7684\uFF08${where.map((w) => WHERE_NAME[w] || w).join("/")}\uFF09\u3002` };
+}
+function qualityMul(quality, kind) {
+  if (!quality) return 1;
+  if (kind === "trib") {
+    const map2 = { \u4E0B\u54C1: 0.6, \u4E2D\u54C1: 1, \u4E0A\u54C1: 1.4, \u6781\u54C1: 1.7 };
+    return map2[quality] || 1;
+  }
+  if (kind === "cost") {
+    const map2 = { \u4E0B\u54C1: 1.3, \u4E2D\u54C1: 1, \u4E0A\u54C1: 0.8, \u6781\u54C1: 0.6 };
+    return map2[quality] || 1;
+  }
+  const map = { \u4E0B\u54C1: 0.7, \u4E2D\u54C1: 1, \u4E0A\u54C1: 1.3, \u6781\u54C1: 1.6 };
+  return map[quality] || 1;
+}
+function applyEff(state2, eff, ctx2, quality) {
+  const l = ensureItems(state2);
+  const notes = [];
+  const qSpan = qualityMul(quality, "span");
+  const qTrib = qualityMul(quality, "trib");
+  const qMerit = qualityMul(quality, "merit");
+  const qWu = qualityMul(quality, "wu");
+  if (eff.span) {
+    const v = Math.round(eff.span * qSpan);
+    l.span += v;
+    notes.push(v > 0 ? `\u5BFF\u5143 +${v} \u5E74` : `\u6298\u5BFF ${-v} \u5E74`);
+  }
+  if (eff.merit) {
+    const v = Math.round(eff.merit * qMerit);
+    state2.merit = (state2.merit || 0) + v;
+    notes.push(`\u9053\u884C ${v > 0 ? "+" : ""}${v}`);
+  }
+  if (eff.wu) {
+    const v = Math.round(eff.wu * qWu);
+    l.wu += v;
+    notes.push(`\u609F +${v}`);
+  }
+  if (eff.karma) {
+    l.karma = Math.max(0, (l.karma || 0) + eff.karma);
+    notes.push(`\u4E1A ${eff.karma > 0 ? "+" : ""}${eff.karma}`);
+  }
+  if (eff.trib) {
+    const v = Math.round(eff.trib * qTrib * 100) / 100;
+    l.tribBoost = (l.tribBoost || 0) + v;
+    notes.push("\u4ECA\u5929\u8FD9\u4E00\u5173\uFF0C\u538B\u5F97\u4F4F\u4E00\u4E9B");
+  }
+  if (eff.guard) {
+    l.guard = (l.guard || 0) + eff.guard;
+    notes.push("\u6709\u4E1C\u897F\u66FF\u4F60\u6321\u7740");
+  }
+  if (eff.dao && ctx2 === "seclude") {
+    l.secBonus = (l.secBonus || 0) + eff.dao;
+    notes.push("\u8FD9\u4E00\u95ED\uFF0C\u5165\u5F97\u6DF1\u4E9B");
+  }
+  if (eff.risk && ctx2 === "seclude") {
+    l.secRisk = (l.secRisk || 0) + eff.risk;
+    notes.push("\u5FC3\u91CC\u9759\u4E0B\u6765\u4E86");
+  }
+  if (eff.travel && ctx2 === "travel") {
+    l.expSave = (l.expSave || 0) + eff.travel;
+    notes.push("\u8DEF\u4E0A\u5C11\u8D70\u4E00\u5E74");
+  }
+  if (eff.cost) {
+    const c = eff.cost;
+    const costMul = qualityMul(quality, "cost");
+    if (c.span) {
+      const v = Math.max(1, Math.round(c.span * costMul));
+      l.span -= v;
+      notes.push(`\u6298\u5BFF ${v} \u5E74`);
+    }
+    if (c.karma) {
+      l.karma = Math.max(0, (l.karma || 0) + c.karma);
+      notes.push(`\u4E1A +${c.karma}`);
+    }
+    if (c.merit) {
+      state2.merit = Math.max(0, (state2.merit || 0) - c.merit);
+      notes.push(`\u9053\u884C -${c.merit}`);
+    }
+  }
+  return notes;
+}
+function use(state2, id, ctx2 = "any") {
+  const gate = canUse(state2, id, ctx2);
+  if (!gate.ok) return { ok: false, why: gate.why };
+  const it = BY_ID[id];
+  const l = ensureItems(state2);
+  take(state2, id, 1);
+  const q = l.itemQ && l.itemQ[id] || l.pillGrade || "\u4E2D\u54C1";
+  const notes = applyEff(state2, it.eff || {}, ctx2, q);
+  log6(state2, it.kind === "charm" ? "omen" : "deed", `\u4F60\u7528\u4E86${it.name}\u3002${q !== "\u4E2D\u54C1" ? `\uFF08${q}\uFF09` : ""}`);
+  return { ok: true, item: it, notes, text: it.text || "", quality: q };
+}
+function recipeItem(recipe) {
+  if (!recipe) return null;
+  const want = String(recipe.name || "").replace(/[（(].*$/, "");
+  const hit = ALL_ITEMS.find((it) => it.name === want);
+  if (hit) return hit.id;
+  if (recipe.out && recipe.out.id === "pill") return "pill";
+  if (recipe.out && recipe.out.id === "charm") return "charm";
+  return null;
+}
+function owned(state2) {
+  ensureItems(state2);
+  const l = ensure(state2);
+  const groups = { pill: [], charm: [], array: [], other: [] };
+  for (const it of ALL_ITEMS) {
+    const n2 = (l.items[it.id] || 0) + (l.bag[it.id] || 0);
+    if (n2 > 0) (groups[it.kind] = groups[it.kind] || []).push({ item: it, n: n2 });
+  }
+  groups.other = BAG_ORDER.filter((k) => !["pill", "charm"].includes(k)).map((k) => ({ key: k, n: l.bag[k] || 0, item: ITEMS[k] })).filter((x) => x.n > 0);
+  return groups;
+}
+
+// src/data_arts.js
+var ARTS = [
+  /* ---------------- 一阶 · 闭一年 ---------------- */
+  {
+    id: "shouyi",
+    name: "\u5B88\u4E00\u8BC0",
+    tier: 1,
+    kind: "\u4FEE\u884C",
+    from: "\u6B8B\u5377\u7B2C\u4E00\u9875\uFF0C\u53EA\u6709\u56DB\u4E2A\u5B57\uFF1A\u5B88\u4E00\uFF0C\u52FF\u6563\u3002",
+    text: "\u4F60\u628A\u8FD9\u56DB\u4E2A\u5B57\u56BC\u4E86\u5F88\u4E45\u3002\u540E\u6765\u5165\u5B9A\uFF0C\u5FF5\u5934\u4E00\u6563\u5C31\u60F3\u8D77\u5B83\u3002",
+    eff: { seclude: 0.08 },
+    effText: "\u95ED\u5173\u6BCF\u5E74\u9053\u884C +8%"
+  },
+  {
+    id: "tuna",
+    name: "\u5410\u7EB3\u6CD5",
+    tier: 1,
+    kind: "\u4F53\u9B44",
+    from: "\u6B8B\u5377\u4E0A\u662F\u51E0\u884C\u5410\u7EB3\u7684\u8282\u594F\uFF0C\u88AB\u866B\u86C0\u6389\u4E86\u5927\u534A\u3002",
+    text: "\u4F60\u7167\u7740\u5269\u4E0B\u7684\u51E0\u884C\u7EC3\u3002\u7EC3\u5230\u7B2C\u4E09\u591C\uFF0C\u53D1\u73B0\u81EA\u5DF1\u4E0D\u7528\u60F3\u7740\u547C\u5438\u4E86\u3002",
+    eff: { hp: 12, regen: 1.4 },
+    effText: "\u6C14\u8840\u4E0A\u9650 +12 \xB7 \u6BCF\u5E74\u56DE\u8840 +40%"
+  },
+  /* ---------------- 二阶 · 闭三年 ---------------- */
+  {
+    id: "jianyi",
+    name: "\u5251\u610F",
+    tier: 2,
+    kind: "\u6218\u529B",
+    from: "\u7EB8\u4E0A\u6CA1\u6709\u56FE\uFF0C\u53EA\u6709\u4E00\u9053\u659C\u7740\u5212\u8FC7\u53BB\u7684\u58A8\u75D5\u3002",
+    text: "\u4F60\u628A\u90A3\u9053\u58A8\u75D5\u8BB0\u5728\u773C\u775B\u91CC\u3002\u51FA\u624B\u7684\u65F6\u5019\uFF0C\u624B\u4F1A\u81EA\u5DF1\u627E\u90A3\u6761\u7EBF\u3002",
+    eff: { power: 0.18 },
+    effText: "\u6218\u529B +18%"
+  },
+  {
+    id: "guixi",
+    name: "\u9F9F\u606F",
+    tier: 2,
+    kind: "\u5BFF\u5143",
+    from: "\u6B8B\u5377\u6700\u540E\u4E00\u6BB5\u662F\u7A7A\u7684\uFF0C\u53EA\u5728\u8FB9\u4E0A\u5199\u4E86\u4E2A\u300C\u606F\u300D\u5B57\u3002",
+    text: "\u4F60\u5B66\u4F1A\u628A\u4E00\u53E3\u6C14\u62C9\u5F97\u5F88\u957F\u3002\u957F\u5230\u522B\u4EBA\u4EE5\u4E3A\u4F60\u5728\u6253\u5750\uFF0C\u5176\u5B9E\u4F60\u5728\u7701\u547D\u3002",
+    eff: { pillSpan: 2, pen: 0.7 },
+    effText: "\u6BCF\u9897\u4E39\u591A\u7EED 2 \u5E74 \xB7 \u6298\u5BFF\u7C7B\u60E9\u7F5A \u221230%"
+  },
+  {
+    id: "jingxin",
+    name: "\u9759\u5FC3\u5492",
+    tier: 2,
+    kind: "\u5FC3\u6027",
+    from: "\u4E00\u6BB5\u5492\u6587\uFF0C\u5FF5\u51FA\u6765\u542C\u4E0D\u6E05\uFF0C\u5199\u4E0B\u6765\u53EA\u6709\u4E09\u53E5\u3002",
+    text: "\u5FF5\u5230\u7B2C\u4E09\u53E5\uFF0C\u7ECF\u8109\u91CC\u90A3\u4E9B\u522B\u4EBA\u7684\u58F0\u97F3\u5C31\u9000\u8FDC\u4E86\u3002",
+    eff: { fire: 0.6, craft: 0.04 },
+    effText: "\u95ED\u5173\u8D70\u706B\u7387 \u221240% \xB7 \u70BC\u5668\u70BC\u7B26\u5931\u8D25\u7387 \u22124%"
+  },
+  /* ---------------- 三阶 · 闭五年 ---------------- */
+  {
+    id: "wuxing",
+    name: "\u4E94\u884C\u5F52\u4E00",
+    tier: 3,
+    kind: "\u4FEE\u884C",
+    from: "\u6B8B\u5377\u88AB\u70E7\u6389\u4E86\u4E09\u5206\u4E4B\u4E8C\uFF0C\u5269\u4E0B\u7684\u90E8\u5206\u5728\u8BB2\u4E00\u4EF6\u4E0D\u53EF\u80FD\u7684\u4E8B\u3002",
+    text: "\u4F60\u82B1\u4E86\u4E94\u5E74\u624D\u660E\u767D\uFF1A\u5B83\u4E0D\u662F\u6559\u4F60\u591A\u4F1A\u4E00\u6837\uFF0C\u662F\u6559\u4F60\u522B\u518D\u5206\u90A3\u4E48\u6E05\u3002",
+    eff: { seclude: 0.18, trib: 0.06 },
+    effText: "\u95ED\u5173\u6BCF\u5E74\u9053\u884C +18% \xB7 \u6E21\u52AB +6%"
+  },
+  {
+    id: "taixi",
+    name: "\u80CE\u606F",
+    tier: 3,
+    kind: "\u4F53\u9B44",
+    from: "\u8FD9\u4E00\u9875\u4E0A\u7684\u5B57\u662F\u53CD\u7684\uFF0C\u8981\u5BF9\u7740\u5149\u624D\u8BFB\u5F97\u51FA\u6765\u3002",
+    text: "\u4F60\u5B66\u4F1A\u4E86\u56DE\u5230\u8FD8\u6CA1\u51FA\u751F\u65F6\u7684\u90A3\u79CD\u547C\u5438\u3002\u547D\u77ED\u4E00\u70B9\uFF0C\u4E5F\u625B\u5F97\u4F4F\u3002",
+    eff: { hp: 35, regen: 2, pen: 0.6 },
+    effText: "\u6C14\u8840\u4E0A\u9650 +35 \xB7 \u6BCF\u5E74\u56DE\u8840 \xD72 \xB7 \u6298\u5BFF\u7C7B\u60E9\u7F5A \u221240%"
+  },
+  {
+    id: "jianzun",
+    name: "\u5251\u9053\u72EC\u5C0A",
+    tier: 3,
+    kind: "\u6218\u529B",
+    from: "\u6B8B\u5377\u4E0A\u6CA1\u6709\u5B57\uFF0C\u662F\u4E00\u67C4\u5251\u7684\u5F71\u5B50\uFF0C\u5370\u5728\u7EB8\u4E0A\u70E7\u7A7F\u4E86\u3002",
+    text: "\u4F60\u628A\u90A3\u67C4\u5F71\u5B50\u770B\u4E86\u4E94\u5E74\u3002\u4E94\u5E74\u540E\u4F60\u62D4\u5251\uFF0C\u5251\u6BD4\u4F60\u5148\u52A8\u3002",
+    eff: { power: 0.35, trib: 0.03 },
+    effText: "\u6218\u529B +35% \xB7 \u6E21\u52AB +3%"
+  }
+];
+var SECT_ARTS = [
+  {
+    id: "wenhuo",
+    name: "\u6587\u706B\u8BC0",
+    tier: 1,
+    kind: "\u624B\u827A",
+    sect: "dan",
+    from: "\u4E39\u971E\u957F\u8001\u6559\u4F60\u7684\u7B2C\u4E00\u4EF6\u4E8B\u4E0D\u662F\u914D\u836F\uFF0C\u662F\u770B\u706B\u3002",
+    text: "\u706B\u5927\u4E00\u5206\uFF0C\u4E39\u5C31\u82E6\u3002\u706B\u5C0F\u4E00\u5206\uFF0C\u4E39\u5C31\u751F\u3002\u4F60\u770B\u706B\u770B\u4E86\u5F88\u591A\u5E74\u3002",
+    eff: { craft: 0.06, pillSpan: 1 },
+    effText: "\u70BC\u4E39\u5931\u8D25\u7387 \u22126% \xB7 \u6BCF\u9897\u4E39\u591A\u7EED 1 \u5E74"
+  },
+  {
+    id: "yibi",
+    name: "\u4E00\u7B14\u6210\u7B26",
+    tier: 1,
+    kind: "\u624B\u827A",
+    sect: "fu",
+    from: "\u5356\u7B26\u7684\u4EBA\u8BF4\uFF1A\u7B26\u4E0D\u662F\u753B\u51FA\u6765\u7684\uFF0C\u662F\u4E00\u53E3\u6C14\u5199\u5230\u5E95\u3002",
+    text: "\u4F60\u5B66\u4F1A\u4E86\u4E0D\u505C\u7B14\u3002\u505C\u4E00\u6B21\uFF0C\u7B26\u5C31\u6B7B\u4E86\u3002",
+    eff: { craft: 0.06, trib: 0.02 },
+    effText: "\u5236\u7B26\u5931\u8D25\u7387 \u22126% \xB7 \u6E21\u52AB +2%"
+  },
+  {
+    id: "jiugong",
+    name: "\u4E5D\u5BAB\u6B65",
+    tier: 1,
+    kind: "\u624B\u827A",
+    sect: "zhen",
+    from: "\u8DDB\u5B50\u8BA9\u4F60\u5728\u4ED6\u5E03\u7684\u9635\u91CC\u8D70\u4E86\u4E00\u591C\uFF0C\u8D70\u9519\u4E00\u6B65\u5C31\u70B8\u3002",
+    text: "\u4F60\u540E\u6765\u4E0D\u7528\u770B\u4E5F\u77E5\u9053\uFF0C\u54EA\u4E00\u683C\u662F\u7A7A\u7684\u4E86\u3002",
+    eff: { craft: 0.06, fire: 0.85 },
+    effText: "\u5E03\u9635\u5931\u8D25\u7387 \u22126% \xB7 \u95ED\u5173\u8D70\u706B\u7387 \u221215%"
+  }
+];
+var PATH_ART = { dan: "wenhuo", fu: "yibi", zhen: "jiugong" };
+var ELDER_ART = { dan: "jingxin", jian: "jianyi", zhi: "guixi" };
+var ALL_ARTS = ARTS.concat(SECT_ARTS);
+
+// src/arts.js
+function ensureArts(state2) {
+  const l = ensure(state2);
+  if (!l.arts) l.arts = {};
+  if (l.artFrag === void 0 || l.artFrag === null) l.artFrag = 0;
+  if (!l.artBonus) recalc(state2);
+  return l;
+}
+function recalc(state2) {
+  const l = ensure(state2);
+  const b = { seclude: 0, trib: 0, power: 0, hp: 0, regen: 1, pillSpan: 0, pen: 1, fire: 1, craft: 0, n: 0 };
+  Object.keys(l.arts || {}).forEach((id) => {
+    const a = ALL_ARTS.find((x) => x.id === id);
+    if (!a) return;
+    b.n += 1;
+    const e = a.eff || {};
+    b.seclude += e.seclude || 0;
+    b.trib += e.trib || 0;
+    b.power += e.power || 0;
+    b.hp += e.hp || 0;
+    b.pillSpan += e.pillSpan || 0;
+    b.craft += e.craft || 0;
+    if (e.regen) b.regen *= e.regen;
+    if (e.pen) b.pen = Math.min(b.pen, e.pen);
+    if (e.fire) b.fire = Math.min(b.fire, e.fire);
+  });
+  b.seclude = Math.min(0.4, b.seclude);
+  b.trib = Math.min(0.15, b.trib);
+  b.power = Math.min(0.5, b.power);
+  b.hp = Math.min(60, b.hp);
+  b.regen = Math.min(3, b.regen);
+  b.craft = Math.min(0.12, b.craft);
+  l.artBonus = b;
+  return b;
+}
+function grant(state2, id, how) {
+  const l = ensureArts(state2);
+  if (!id || l.arts[id]) return null;
+  const a = ALL_ARTS.find((x) => x.id === id);
+  if (!a) return null;
+  l.arts[id] = { tier: a.tier, year: l.year, from: how || "" };
+  recalc(state2);
+  const line = how === "sect" ? `\u5E08\u7236\u628A\u300A${a.name}\u300B\u4F20\u7ED9\u4E86\u4F60\u3002\u4ED6\u8BF4\uFF1A\u8FD9\u4E00\u95E8\uFF0C\u522B\u62FF\u53BB\u6362\u94B1\u3002` : `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5F97\u4E86\u300A${a.name}\u300B\u3002`;
+  log6(state2, "deed", line);
+  return a;
+}
+function awardFromPath(state2, path) {
+  return grant(state2, PATH_ART[path], "sect");
+}
+function awardFromElder(state2, elderId) {
+  return grant(state2, ELDER_ART[elderId], "elder");
+}
+function owned2(state2) {
+  const l = ensureArts(state2);
+  return Object.keys(l.arts).map((id) => {
+    const a = ALL_ARTS.find((x) => x.id === id);
+    if (!a) return null;
+    return { ...a, year: l.arts[id].year, tier: l.arts[id].tier || a.tier };
+  }).filter(Boolean).sort((x, y2) => x.year - y2.year);
+}
+
+// src/craft.js
+TEACHERS.xie = DARK_TEACHER;
+for (const card of DARK_CARDS) PATH_CARDS.push(card);
+var MATERIALS = [...DAN_MATERIALS, ...CRAFT_MATERIALS, ...DARK_MATERIALS];
+var RECIPES2 = [...DAN_RECIPES, ...CRAFT_RECIPES, ...DARK_RECIPES];
+var MAT = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
+var REC = Object.fromEntries(RECIPES2.map((r) => [r.id, r]));
+var PATH_KEYS = ["dan", "fu", "zhen"];
+var ADV_KEY = "shu";
+var ADV_NAME = "\u8DEF\u4E0A\u9047\u89C1\u7684\u6B8B\u9875";
+var GRADE_ORDER = ["\u4E0B\u54C1", "\u4E2D\u54C1", "\u4E0A\u54C1", "\u6781\u54C1", "\u5929\u7075\u6839"];
+var clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+var roll = (p) => Math.random() < p;
+function ensureCraft(state2) {
+  const l = ensure(state2);
+  if (!l.craft || typeof l.craft !== "object") l.craft = {};
+  const c = l.craft;
+  if (!c.paths) c.paths = {};
+  if (!c.mats) c.mats = {};
+  if (!c.known) c.known = {};
+  if (!c.made) c.made = {};
+  if (!c.saw) c.saw = {};
+  if (!c.failed) c.failed = {};
+  if (!c.tries) c.tries = {};
+  if (!c.adv) c.adv = {};
+  for (const p of Object.keys(c.made)) {
+    if (c.tries[p] == null) c.tries[p] = c.made[p];
+  }
+  return c;
+}
+function gradeAtLeast(state2, need) {
+  const s = state2.spirit || {};
+  const have = GRADE_ORDER.indexOf(s.gradeName);
+  const want = GRADE_ORDER.indexOf(need);
+  if (have < 0 || want < 0) return false;
+  return have >= want;
+}
+function reqOk(state2, req = {}) {
+  const l = ensure(state2);
+  const s = state2.spirit || {};
+  const c = ensureCraft(state2);
+  if (req.any && !req.any.some((r) => reqOk(state2, r))) return false;
+  if (req.yearMin && l.year < req.yearMin) return false;
+  if (req.yearMax && l.year > req.yearMax) return false;
+  if (req.roots && req.roots.length) {
+    const own = [s.element, s.subElement].filter(Boolean);
+    if (!req.roots.some((r) => own.includes(r))) return false;
+  }
+  if (req.gradeAtLeast && !gradeAtLeast(state2, req.gradeAtLeast)) return false;
+  if (req.bond) {
+    for (const [k, v] of Object.entries(req.bond)) if ((bondOf(state2, k) || 0) < v) return false;
+  }
+  if (req.flags) {
+    for (const f of req.flags) if (!flagOf(state2, f)) return false;
+  }
+  if (req.knows) {
+    for (const k of req.knows) if (!c.known[k]) return false;
+  }
+  if (req.touched && !req.touched.some((k) => touchedOf(state2, k) > 0)) return false;
+  if (req.wuMin && l.wu < req.wuMin) return false;
+  if (req.traits) {
+    const t = (s.traits || []).map((x) => x.id);
+    if (!req.traits.some((x) => t.includes(x))) return false;
+  }
+  if (req.leftMax != null && yearsLeft(state2) > req.leftMax) return false;
+  if (req.karmaMin != null && (l.karma || 0) < req.karmaMin) return false;
+  return true;
+}
+var hasPath2 = (state2, p) => !!ensureCraft(state2).paths[p];
+var teacherOf = (state2, p) => {
+  const rec = ensureCraft(state2).paths[p];
+  return rec ? TEACHERS[rec.teacher] || null : null;
+};
+function learnPath(state2, p, teacher) {
+  const c = ensureCraft(state2);
+  if (c.paths[p]) return false;
+  const l = ensure(state2);
+  const t = teacher || p;
+  const dark = !!(TEACHERS[t] && TEACHERS[t].dark);
+  c.paths[p] = { at: l.year, teacher: t, track: dark ? "dark" : "orth" };
+  c.made[p] = c.made[p] || 0;
+  c.tries[p] = c.tries[p] || 0;
+  record(state2, "paths", p);
+  if (!dark) {
+    const a = awardFromPath(state2, p);
+    if (a) c.gift = { id: a.id, name: a.name, year: l.year };
+  }
+  return true;
+}
+var trackOf = (state2, p) => (ensureCraft(state2).paths[p] || {}).track || null;
+function applyEff2(state2, eff = {}) {
+  if (eff.track && eff.learn) {
+    const c0 = ensureCraft(state2);
+    c0.paths[eff.learn] = c0.paths[eff.learn] || { at: ensure(state2).year, teacher: "xie" };
+    c0.paths[eff.learn].track = eff.track;
+    record(state2, "paths", eff.learn);
+  }
+  if (eff.learn) {
+    const p = eff.learn;
+    const ok = learnPath(state2, p, p);
+    if (ok) {
+      log6(state2, "deed", `\u7B2C ${ensure(state2).year} \u5E74\uFF0C\u4F60\u62DC\u5165${PATH_NAMES[p] ? PATH_NAMES[p].name : p}\u95E8\u4E0B\u3002`);
+    }
+  }
+  if (eff.bond) for (const [k, v] of Object.entries(eff.bond)) bond(state2, k, v);
+  if (eff.wu) ensure(state2).wu += eff.wu;
+  if (eff.karma) ensure(state2).karma += eff.karma;
+  if (eff.items) for (const it of eff.items) {
+    addItem2(state2, it.id, it.n || 1);
+    if (it.id === "charm") mindDo(state2, "craft_fu", 1);
+    if (it.id === "pill") mindDo(state2, "brew", 1);
+  }
+  if (eff.know) for (const k of [].concat(eff.know)) {
+    ensureCraft(state2).known[k] = ensure(state2).year;
+    const kn = KNOWLEDGE.find((x) => x.id === k);
+    if (kn) log6(state2, "omen", `\u4F60\u77E5\u9053\u4E86${kn.name}\u3002`);
+  }
+  if (eff.log) log6(state2, eff.log[0], eff.log[1]);
+}
+function asEventCard(card) {
+  return {
+    ...card,
+    act: null,
+    card: "path",
+    // 选项一旦选了，这条机缘才算用掉：没选（关掉面板/被别的事打断）下次还会遇见他
+    opts: card.opts.map((o) => ({
+      t: o.t,
+      res: o.res,
+      cond: (s) => reqOk(s, o.req || {}),
+      fx: (s) => {
+        const c = ensureCraft(s);
+        c.saw[card.id] = 1;
+        if (card.path === ADV_KEY) {
+          c.adv[card.id] = ensure(s).year;
+          record(s, "adv", card.id);
+        }
+        applyEff2(s, o.eff || {});
+      }
+    }))
+  };
+}
+function advOpen(state2, card) {
+  const know = card.opts.map((o) => o.eff && o.eff.know).find(Boolean);
+  if (know) {
+    const k = KNOWLEDGE.find((x) => x.id === know);
+    if (k && PATH_KEYS.includes(k.path)) return hasPath2(state2, k.path);
+  }
+  return PATH_KEYS.some((p) => hasPath2(state2, p));
+}
+function advOwned(state2) {
+  const c = ensureCraft(state2);
+  return Object.keys(c.adv).map((id) => {
+    const card = PATH_CARDS.find((x) => x.id === id);
+    return { id, year: c.adv[id], title: card ? card.title : id };
+  }).sort((a, b) => a.year - b.year);
+}
+function drawPathCard(state2, sceneId) {
+  const c = ensureCraft(state2);
+  if (ensure(state2).year < 20) return null;
+  for (const card of PATH_CARDS) {
+    if (card.path !== ADV_KEY && hasPath2(state2, card.path)) continue;
+    if (c.saw[card.id]) continue;
+    if (card.scenes && !card.scenes.includes(sceneId)) continue;
+    if (card.path === ADV_KEY && !advOpen(state2, card)) continue;
+    if (!card.dark && (ensure(state2).karma || 0) >= 3) continue;
+    if (!reqOk(state2, card.req || {})) continue;
+    return asEventCard(card);
+  }
+  return null;
+}
+var matCount = (state2, id) => ensureCraft(state2).mats[id] || 0;
+function addMat(state2, id, n2 = 1) {
+  ensureCraft(state2).mats[id] = matCount(state2, id) + n2;
+}
+function takeMat(state2, id, n2 = 1) {
+  const c = ensureCraft(state2);
+  if ((c.mats[id] || 0) < n2) return false;
+  c.mats[id] -= n2;
+  if (c.mats[id] <= 0) delete c.mats[id];
+  return true;
+}
+function matsOwned(state2) {
+  const c = ensureCraft(state2);
+  return Object.keys(c.mats).filter((id) => MAT[id]).map((id) => ({ ...MAT[id], n: c.mats[id] }));
+}
+var PLACE_ALIAS = {
+  gate: ["gate", "plaza"],
+  library: ["library", "map"],
+  sword: ["sword"],
+  alchemy: ["alchemy"],
+  forest: ["forest"],
+  realm: ["realm"],
+  fu: ["fu"],
+  zhen: ["zhen"],
+  tribulation: ["tribulation"]
+};
+var placeMats = (sceneId) => {
+  const ids = PLACE_ALIAS[sceneId] || [sceneId];
+  return MATERIALS.filter((m) => ids.some((x) => m.from.includes(x)));
+};
+function matSources(id) {
+  const m = MAT[id];
+  if (!m) return [];
+  const out2 = [];
+  for (const pid of Object.keys(PLACE_ALIAS)) {
+    if (placeMats(pid).some((x) => x.id === id)) {
+      const nm = PLACE_NAME[pid];
+      if (nm && !out2.includes(nm)) out2.push(nm);
+    }
+  }
+  return out2;
+}
+function gatherSpots() {
+  return Object.keys(PLACE_ALIAS).filter((pid) => placeMats(pid).length).map((pid) => ({ id: pid, name: PLACE_NAME[pid], mats: placeMats(pid) }));
+}
+function neededMats(state2) {
+  const need = {};
+  for (const r of recipesFor(state2, null)) {
+    for (const [id, n2] of Object.entries(r.need || {})) need[id] = (need[id] || 0) + n2 - matCount(state2, id);
+  }
+  return Object.keys(need).filter((id) => need[id] > 0 && MAT[id]);
+}
+function gather(state2, sceneId) {
+  const l = ensure(state2);
+  const pool = placeMats(sceneId);
+  if (!pool.length) return { ok: false, why: "\u8FD9\u91CC\u6CA1\u6709\u80FD\u5E26\u8D70\u7684\u4E1C\u897F\u3002" };
+  spend(state2, 1);
+  const got = [];
+  const want = neededMats(state2).filter((id) => pool.some((m) => m.id === id));
+  let extra;
+  if (want.length) {
+    const id = want[Math.floor(Math.random() * want.length)];
+    addMat(state2, id, 1);
+    got.push(id);
+    extra = roll(0.35) ? 1 : 0;
+  } else {
+    extra = roll(0.35) ? 2 : 1;
+  }
+  for (let i = 0; i < extra; i++) {
+    const bag2 = pool.filter((m) => !got.includes(m.id));
+    if (!bag2.length) break;
+    const total = bag2.reduce((a, m) => a + (m.w || 1), 0);
+    let r = Math.random() * total;
+    let pickM = bag2[0];
+    for (const m of bag2) {
+      r -= m.w || 1;
+      if (r <= 0) {
+        pickM = m;
+        break;
+      }
+    }
+    addMat(state2, pickM.id, 1);
+    got.push(pickM.id);
+  }
+  const kn = tryFindKnowledge(state2, sceneId);
+  const names = got.map((id) => MAT[id].name).join("\u3001");
+  log6(state2, "deed", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5728${PLACE_NAME[sceneId] || "\u5C71\u4E0A"}\u53D6\u4E86${names}\u3002`);
+  return { ok: true, got, names, years: 1, know: kn };
+}
+var PLACE_NAME = {
+  gate: "\u5C71\u95E8\u524D",
+  map: "\u5C71\u9053",
+  plaza: "\u5E7F\u573A",
+  library: "\u85CF\u7ECF\u9601",
+  forest: "\u8FF7\u96FE\u68EE\u6797",
+  alchemy: "\u4E39\u623F\u540E\u5C71",
+  sword: "\u5251\u51A2\u77F3\u7F1D",
+  realm: "\u79D8\u5883\u95E8\u8FB9",
+  tribulation: "\u6E21\u52AB\u53F0\u8FB9",
+  fu: "\u7B26\u5C71",
+  zhen: "\u9635\u7A9F"
+};
+function tryFindKnowledge(state2, place, force = 0) {
+  const c = ensureCraft(state2);
+  const list = KNOWLEDGE.filter((k2) => !c.known[k2.id] && (k2.from || []).includes(place));
+  if (!list.length) return null;
+  if (!force && !roll(0.16)) return null;
+  const k = list[Math.floor(Math.random() * list.length)];
+  c.known[k.id] = ensure(state2).year;
+  log6(state2, "omen", `\u4F60\u77E5\u9053\u4E86${k.name}\uFF1A${k.text}`);
+  return k;
+}
+function recipeKnown(state2, r) {
+  const c = ensureCraft(state2);
+  if (!hasPath2(state2, r.path)) return false;
+  const gift = c.gift && c.gift.recipes;
+  if (Array.isArray(gift) && gift.includes(r.id)) return true;
+  if (c.known[r.id]) return true;
+  if (!r.known) return false;
+  if (r.known.via === "dark") return trackOf(state2, r.path) === "dark";
+  if (r.known.via === "teacher") return hasPath2(state2, r.path) && trackOf(state2, r.path) !== "dark";
+  return !!c.known[r.known.key];
+}
+var RECIPE_YEARS = { 1: 1, 2: 2, 3: 4 };
+function canLearnRecipe(state2, r) {
+  const c = ensureCraft(state2);
+  if (!hasPath2(state2, r.path)) return { ok: false, why: "\u4F60\u8FD8\u6CA1\u5165\u8FD9\u4E00\u95E8\u3002" };
+  if (c.known[r.id]) return { ok: false, why: "\u8FD9\u5F20\u4F60\u5DF2\u7ECF\u4F1A\u4E86\u3002" };
+  const tier = pathTier(state2, r.path);
+  if ((r.tier || 1) > tier) return { ok: false, why: `\u5148\u628A\u8FD9\u4E00\u95E8\u505A\u5230\u300C${TIER_NAME2[tier] || ""}\u300D\uFF0C\u624D\u770B\u5F97\u61C2\u8FD9\u4E00\u5F20\u3002` };
+  if ((ensure(state2).wu || 0) < 1) return { ok: false, why: "\u609F\u6027\u4E0D\u591F\uFF08\u8981 1 \u70B9\uFF09\u3002" };
+  return { ok: true, years: RECIPE_YEARS[r.tier || 1] || 1 };
+}
+function learnRecipe(state2, r) {
+  const chk = canLearnRecipe(state2, r);
+  if (!chk.ok) return chk;
+  const c = ensureCraft(state2);
+  const l = ensure(state2);
+  spend(state2, chk.years);
+  l.wu = Math.max(0, (l.wu || 0) - 1);
+  c.known[r.id] = l.year;
+  log6(state2, "deed", `\u4F60\u82B1\u4E86 ${chk.years} \u5E74\uFF0C\u628A\u300A${r.name}\u300B\u6284\u8FDB\u5FC3\u91CC\u3002`);
+  return { ok: true, years: chk.years };
+}
+function allRecipesFor(state2, path) {
+  return RECIPES2.filter((r) => !path || r.path === path);
+}
+function recipesFor(state2, path) {
+  return RECIPES2.filter((r) => (!path || r.path === path) && recipeKnown(state2, r));
+}
+function pathTier(state2, p) {
+  const c = ensureCraft(state2);
+  const n2 = c.tries[p] || 0;
+  if (!c.paths[p]) return 0;
+  if (n2 >= 9) return 3;
+  if (n2 >= 4) return 2;
+  return 1;
+}
+var TIER_NAME2 = { 0: "\u672A\u5165\u95E8", 1: "\u5165\u95E8", 2: "\u719F\u624B", 3: "\u7CBE\u901A" };
+function pathProgress(state2, p) {
+  const c = ensureCraft(state2);
+  const n2 = c.tries[p] || 0;
+  const tier = pathTier(state2, p);
+  const next2 = tier >= 3 ? null : tier === 1 ? 4 - n2 : 9 - n2;
+  return { tier, made: c.made[p] || 0, failed: c.failed[p] || 0, tries: n2, next: next2 };
+}
+function needDetail(state2, r) {
+  return Object.entries(r.need || {}).map(([id, n2]) => ({
+    id,
+    name: (MAT[id] || {}).name || id,
+    need: n2,
+    have: matCount(state2, id),
+    ok: matCount(state2, id) >= n2
+  }));
+}
+function failRate(state2, r) {
+  const l = ensure(state2);
+  const s = state2.spirit || {};
+  const tier = pathTier(state2, r.path);
+  let f = r.fail || 0.2;
+  f -= (tier - 1) * 0.05;
+  if (r.path === "dan") {
+    if (s.element === "fire") f -= 0.04;
+    if ((s.traits || []).some((t) => t.id === "danxin")) f -= 0.04;
+  }
+  if (r.path === "fu") {
+    if (s.element === "metal" || s.element === "water") f -= 0.03;
+  }
+  if (r.path === "zhen") {
+    if ((s.traits || []).some((t) => t.id === "shenshi")) f -= 0.04;
+    if (s.element === "earth") f -= 0.03;
+  }
+  f -= Math.min(0.12, l.artBonus && l.artBonus.craft || 0);
+  f += Math.min(0.08, (l.karma || 0) * 0.02);
+  if (yearsLeft(state2) <= 15) f += 0.03;
+  return clamp(f, 0.03, 0.6);
+}
+function canCraft(state2, rid) {
+  const r = REC[rid];
+  if (!r) return { ok: false, why: "\u6CA1\u6709\u8FD9\u4E2A\u914D\u65B9\u3002" };
+  if (!hasPath2(state2, r.path)) return { ok: false, why: "\u4F60\u8FD8\u6CA1\u5165\u8FD9\u4E00\u95E8\u3002" };
+  if (!recipeKnown(state2, r)) return { ok: false, why: "\u4F60\u4E0D\u77E5\u9053\u600E\u4E48\u8D77\u624B\u3002" };
+  const need = needDetail(state2, r);
+  const lack = need.filter((x) => !x.ok);
+  if (lack.length) {
+    const list = lack.map((x) => {
+      const src = matSources(x.id).join("/");
+      return `${x.name}\xD7${x.need - x.have}${src ? `\uFF08${src}\uFF09` : ""}`;
+    });
+    return { ok: false, why: `\u8FD8\u5DEE\uFF1A${list.join("\u3001")}` };
+  }
+  return { ok: true };
+}
+function masteryGiftPreview(state2, p) {
+  const c = ensureCraft(state2);
+  if ((c.giftMastery || {})[p]) return null;
+  if (pathTier(state2, p) < 3) return null;
+  return RECIPES2.filter((r) => r.path === p && (r.tier || 1) >= 3).sort((a, b) => (b.tier || 1) - (a.tier || 1))[0] || null;
+}
+function masteryGift(state2, p) {
+  const c = ensureCraft(state2);
+  const g = c.giftMastery || (c.giftMastery = {});
+  if (g[p]) return null;
+  const top = masteryGiftPreview(state2, p);
+  if (!top) return null;
+  g[p] = 1;
+  c.known[top.id] = ensure(state2).year;
+  record(state2, "recipes", top.id);
+  return top;
+}
+function craft(state2, rid) {
+  const r = REC[rid];
+  const ok = canCraft(state2, rid);
+  if (!ok.ok) return { ok: false, why: ok.why };
+  const l = ensure(state2);
+  const c = ensureCraft(state2);
+  const fail2 = failRate(state2, r);
+  for (const [id, n2] of Object.entries(r.need || {})) takeMat(state2, id, n2);
+  spend(state2, r.years || 1);
+  c.tries[r.path] = (c.tries[r.path] || 0) + 1;
+  const bad = roll(fail2);
+  if (bad) {
+    c.failed[r.path] = (c.failed[r.path] || 0) + 1;
+    log6(state2, "omen", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60${PATH_NAMES[r.path].name}\u574F\u4E86\u4E00\u7089\uFF1A${r.name}\u3002`);
+    return { ok: true, bad: true, msg: r.failText || "\u574F\u4E86\u3002", rid, fail: fail2 };
+  }
+  c.made[r.path] = (c.made[r.path] || 0) + 1;
+  record(state2, "recipes", r.id);
+  const bump = { \u4E0B\u54C1: "\u4E2D\u54C1", \u4E2D\u54C1: "\u4E0A\u54C1", \u4E0A\u54C1: "\u6781\u54C1", \u6781\u54C1: "\u6781\u54C1" };
+  const baseQ = r.out.quality || "\u4E2D\u54C1";
+  const fine = roll(0.18 + (pathTier(state2, r.path) - 1) * 0.06) ? bump[baseQ] || baseQ : baseQ;
+  const outId = recipeItem(r) || r.out.id;
+  add(state2, outId, r.out.n || 1, fine);
+  if (r.out.id === "pill") notePill2(state2, fine);
+  if (r.cost) applyCost(state2, r.cost);
+  const dark = trackOf(state2, r.path) === "dark";
+  log6(
+    state2,
+    dark ? "omen" : "deed",
+    `\u7B2C ${l.year} \u5E74\uFF0C\u4F60${PATH_NAMES[r.path].name}\u6210\u4E86${r.name}\uFF08${fine}\uFF09\u3002`
+  );
+  const gift = masteryGift(state2, r.path);
+  if (gift) {
+    log6(state2, "omen", `\u4F60${PATH_NAMES[r.path].name}\u5230\u5934\u4E86\u3002\u6709\u4EBA\u628A\u300A${gift.name}\u300B\u6309\u5728\u4F60\u624B\u8FB9\uFF1A\u300C\u8FD9\u5F20\uFF0C\u6211\u5F53\u5E74\u662F\u6284\u4E86\u5341\u5E74\u3002\u300D`);
+  }
+  return {
+    ok: true,
+    bad: false,
+    msg: r.okText || "\u6210\u4E86\u3002",
+    rid,
+    item: outId,
+    n: r.out.n || 1,
+    quality: fine,
+    fail: fail2,
+    cost: r.cost || null,
+    gift: gift ? { id: gift.id, name: gift.name, tier: gift.tier || 1 } : null
+  };
+}
+function harvest(state2, sceneId) {
+  const l = ensure(state2);
+  const pool = MATERIALS.filter((m) => m.id.startsWith("m_d_") && m.from.includes(sceneId));
+  if (!pool.length) return { ok: false, why: "\u8FD9\u91CC\u6CA1\u6709\u53EF\u4EE5\u53D6\u7684\u4E1C\u897F\u3002" };
+  spend(state2, 1);
+  const got = [];
+  const n2 = roll(0.4) ? 2 : 1;
+  for (let i = 0; i < n2; i++) {
+    const bag2 = pool.filter((m) => !got.includes(m.id));
+    if (!bag2.length) break;
+    const total = bag2.reduce((a, m) => a + (m.w || 1), 0);
+    let r = Math.random() * total;
+    let pickM = bag2[0];
+    for (const m of bag2) {
+      r -= m.w || 1;
+      if (r <= 0) {
+        pickM = m;
+        break;
+      }
+    }
+    addMat(state2, pickM.id, 1);
+    got.push(pickM.id);
+  }
+  const names = got.map((id) => MAT[id].name).join("\u3001");
+  log6(state2, "evil", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5728${PLACE_NAME[sceneId] || "\u5C71\u4E0A"}\u53D6\u4E86${names}\u3002`);
+  return { ok: true, got, names, years: 1 };
+}
+function applyCost(state2, cost = {}) {
+  const l = ensure(state2);
+  if (cost.karma) l.karma += cost.karma;
+  if (cost.span) l.span -= cost.span;
+  if (cost.bondAll) {
+    for (const id of Object.keys(l.npc || {})) {
+      if ((l.npc[id] || 0) > 0) bond(state2, id, cost.bondAll);
+    }
+  }
+}
+function tribBonus(state2) {
+  const c = ensureCraft(state2);
+  let add2 = 0;
+  if (c.paths.dan) add2 += 0.02 + Math.min(0.02, (c.made.dan || 0) * 4e-3);
+  if (c.paths.fu) add2 += 0.015;
+  if (c.paths.zhen) add2 += 0.015;
+  return Math.min(0.07, add2);
+}
+
+// src/combat-rules.js
+var CRIT_RATE = 0.18;
+var CRIT_MULT = 1.8;
+function rollCritWith(rng = Math.random, rate = CRIT_RATE) {
+  return rng() < rate;
+}
+function rollCrit(rate = CRIT_RATE) {
+  return rollCritWith(Math.random, rate);
+}
+function applyCrit(dmg, crit, mult = CRIT_MULT) {
+  return crit ? Math.round(dmg * mult) : dmg;
+}
+var GUARD_PER_LAYER = 10;
+function guardPoints(layers = 0) {
+  return Math.max(0, Math.round(layers * GUARD_PER_LAYER));
+}
+function absorbGuard(guard, dmg) {
+  const pool = Math.max(0, Math.round(guard || 0));
+  const hit = Math.max(0, Math.round(dmg || 0));
+  const absorb = Math.min(pool, hit);
+  return { absorb, left: hit - absorb, guard: pool - absorb };
+}
+
+// src/battle.js
+var COMBAT_ITEM = {
+  // 丹
+  p_huiqi: { heal: 14, note: "\u56DE\u6C14\u4E39\uFF1A\u56DE\u6C14\u8840 14" },
+  p_quhan: { heal: 8, atk: 1, note: "\u795B\u5BD2\u4E39\uFF1A\u56DE 8\uFF0C\u653B +1" },
+  p_pozhang: { atk: 4, note: "\u7834\u969C\u4E39\uFF1A\u672C\u573A\u653B\u51FB +4" },
+  p_xisui: { heal: 26, atk: 2, note: "\u6D17\u9AD3\u4E39\uFF1A\u56DE 26\uFF0C\u653B +2" },
+  p_guyuan: { guard: 20, note: "\u56FA\u5143\u4E39\uFF1A\u62A4\u4F53 20\uFF08\u6321\u6EE1 20 \u70B9\u4F24\u5BB3\u4E3A\u6B62\uFF09" },
+  p_ranxue: { atk: 3, guard: 10, note: "\u71C3\u8840\u4E39\uFF1A\u653B +3\u3001\u62A4\u4F53 10" },
+  p_pojing: { heal: 40, note: "\u7834\u5883\u4E39\uFF1A\u56DE\u6C14\u8840 40" },
+  // 第二批符
+  t_yindun: { escape: true, note: "\u9690\u9041\u7B26\uFF1A\u8FD9\u4E00\u4E0B\u5FC5\u5B9A\u8131\u8EAB" },
+  t_yinshou: { dmg: 14, guard: 18, note: "\u5F15\u517D\u7B26\uFF1A\u62DB\u6765\u7684\u517D\u66FF\u4F60\u6321 18\uFF0C\u6495\u5B83 14" },
+  t_pojia: { dmg: 12, atk: 5, note: "\u7834\u7532\u7B26\uFF1A\u62C6\u5F00\u62A4\u7532\uFF0C\u672C\u573A\u653B\u51FB +5" },
+  t_jinzhong: { guard: 42, note: "\u91D1\u949F\u7B26\uFF1A\u62A4\u4F53 42" },
+  // 第二批阵
+  a_juling: { heal: 12, guard: 12, note: "\u805A\u7075\u9635\uFF1A\u56DE 12\u3001\u62A4\u4F53 12" },
+  a_mizong: { enemyMiss: true, note: "\u8FF7\u8E2A\u9635\uFF1A\u5B83\u4E0B\u4E00\u6B21\u5FC5\u5B9A\u843D\u7A7A" },
+  a_fengling: { atkDown: 3, note: "\u5C01\u7075\u9635\uFF1A\u672C\u573A\u5B83\u653B\u51FB \u22123" },
+  a_huchen: { guard: 46, note: "\u62A4\u5C18\u9635\uFF1A\u62A4\u4F53 46" },
+  // 符
+  t_chiyan: { dmg: 22, note: "\u8D64\u708E\u7B26\uFF1A\u707C\u4F24 22" },
+  t_zhenhun: { dmg: 14, guard: 10, note: "\u9547\u9B42\u7B26\uFF1A\u4F24 14\u3001\u62A4\u4F53 10" },
+  t_tishen: { guard: 30, note: "\u66FF\u8EAB\u7B26\uFF1A\u62A4\u4F53 30\uFF08\u4E00\u6B21\u6027\u7684\u66FF\u8EAB\uFF09" },
+  t_zhenshan: { dmg: 18, note: "\u9547\u5C71\u7B26\uFF1A\u7838\u51FA 18" },
+  t_pingan: { heal: 18, note: "\u5E73\u5B89\u7B26\uFF1A\u56DE\u6C14\u8840 18" },
+  t_quhan: { heal: 10, atk: 1, note: "\u795B\u5BD2\u7B26\uFF1A\u56DE 10\u3001\u653B +1" },
+  // 阵
+  a_yinlei: { dmg: 30, note: "\u5F15\u96F7\u9635\uFF1A\u96F7\u843D 30" },
+  a_dingjiao: { dmg: 10, guard: 15, note: "\u5B9A\u811A\u9635\uFF1A\u4F24 10\u3001\u62A4\u4F53 15" },
+  a_zhenxin: { heal: 20, guard: 10, note: "\u9547\u5FC3\u9635\uFF1A\u56DE 20\u3001\u62A4\u4F53 10" },
+  a_fengmen: { guard: 35, note: "\u5C01\u95E8\u9635\uFF1A\u62A4\u4F53 35" },
+  x_xuezhen: { dmg: 26, atk: 2, note: "\u8840\u9635\uFF08\u90AA\uFF09\uFF1A\u4F24 26\u3001\u653B +2" },
+  // 老存档里的无名物
+  charm: { dmg: 12, note: "\u65E0\u540D\u7B26\uFF1A\u4F24 12" },
+  pill: { heal: 12, note: "\u65E0\u540D\u4E39\uFF1A\u56DE\u6C14\u8840 12" }
+};
+function combatEff(it) {
+  const hit = COMBAT_ITEM[it.id];
+  if (hit) return hit;
+  const e = it.eff || {};
+  const t = it.tier || 1;
+  if (e.guard) return { guard: 10 * e.guard, note: `${it.name}\uFF1A\u62A4\u4F53 ${10 * e.guard}` };
+  if (e.merit) return { dmg: 8 + t * 5, note: `${it.name}\uFF1A\u4F24 ${8 + t * 5}` };
+  if (e.span) return { heal: 6 * t, note: `${it.name}\uFF1A\u56DE\u6C14\u8840 ${6 * t}` };
+  return null;
+}
+function battleItems(state2) {
+  const l = ensureItems(state2);
+  const ids = /* @__PURE__ */ new Set([...Object.keys(l.items || {}), ...Object.keys(l.bag || {}), "charm", "pill"]);
+  const out2 = [];
+  for (const id of ids) {
+    const n2 = count(state2, id);
+    if (!n2) continue;
+    const it = BY_ID[id] || { id, name: id, tier: 1 };
+    const c = combatEff(it);
+    if (!c) continue;
+    const kind = it.kind || (id === "charm" || id === "pill" ? id : "charm");
+    out2.push({ id, name: it.name || id, n: n2, kind, ...c });
+  }
+  const weight = (x) => (x.dmg || 0) + (x.heal || 0) + (x.guard || 0) * 0.5;
+  out2.sort((a, b) => weight(b) - weight(a));
+  return out2;
+}
+function newBattle(opts) {
+  const { name, hp, atk, portrait = "", plate = false, danger = 0, depth = 0 } = opts;
+  const foe = Number.isFinite(danger) ? foePower({ danger }, depth) : Math.max(6, Math.round((atk || 8) * 1.6));
+  const foeHp = Number.isFinite(danger) ? foeHpOf(foe) : Math.max(12, Math.round(hp || 30));
+  return {
+    name,
+    portrait,
+    plate,
+    seed: Math.floor(Math.random() * 7),
+    // 一场之内定下来的口味：同一头兽每次撞你的说法不重样，也不会在同一场里翻来覆去
+    enemyHp: foeHp,
+    enemyMax: foeHp,
+    foe,
+    // 它的战力：算伤害用，踏阵削的也是这个
+    enemyAtk: foe,
+    danger,
+    turn: 0,
+    log: [],
+    over: null
+    // 'win' | 'lose' | 'flee'
+  };
+}
+var SWORD_STANCE = [
+  (n2) => `\u4F60\u6A2A\u5251\u626B\u8FC7\u53BB\uFF0C\u5212\u5F00\u5B83\u808B\u4FA7\u4E00\u9053\u53E3\u5B50\u3002\uFF08${n2}\uFF09`,
+  (n2) => `\u659C\u5288\u7684\u4E00\u5251\u780D\u5728\u5B83\u80A9\u80CC\u4E4B\u95F4\uFF0C\u9707\u5F97\u4F60\u864E\u53E3\u53D1\u9EBB\u3002\uFF08${n2}\uFF09`,
+  (n2) => `\u62A2\u534A\u6B65\u7A81\u523A\uFF0C\u5251\u5C16\u8FDB\u53BB\u534A\u5C3A\uFF0C\u62BD\u51FA\u65F6\u5E26\u51FA\u4E00\u7EBF\u8840\u3002\uFF08${n2}\uFF09`
+];
+function act(state2, b, kind) {
+  const out2 = { text: "", dmg: 0, heal: 0 };
+  if (b.over) return out2;
+  const my2 = powerOf(state2);
+  const sw = swing(my2);
+  if (kind === "sword") {
+    const crit = rollCrit(CRIT_RATE);
+    const swB = sw + (b.atkBonus || 0);
+    const base = Math.max(1, Math.round(swB * (0.85 + Math.random() * 0.35)));
+    const dmg = crit ? Math.round(base * CRIT_MULT) : base;
+    b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
+    out2.dmg = dmg;
+    out2.crit = crit;
+    out2.text = crit ? `\u4E00\u5251\u65A9\u5728\u5B83\u9888\u4FA7\uFF0C\u8840\u6E85\u4E86\u4F60\u534A\u8EAB\u3002\uFF08\u66B4\u51FB ${dmg}\uFF09` : SWORD_STANCE[b.turn % 3](dmg);
+  } else if (kind === "fu") {
+    if (!count(state2, "charm")) {
+      out2.text = "\u888B\u91CC\u7684\u7B26\u7528\u5B8C\u4E86\u3002";
+      return out2;
+    }
+    take(state2, "charm", 1);
+    const dmg = Math.round((sw + (b.atkBonus || 0)) * 1.5 + 10 + Math.random() * 8);
+    b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
+    out2.dmg = dmg;
+    out2.text = `\u4F60\u6296\u5F00\u4E00\u5F20\u7B26\uFF0C\u8D34\u5728\u5B83\u8EAB\u4E0A\u3002\u7B26\u7EB8\u70E7\u5C3D\uFF0C\u5B83\u9000\u4E86\u534A\u6B65\u3002\uFF08${dmg}\uFF09`;
+  } else if (kind === "herb") {
+    if (!count(state2, "herb")) {
+      out2.text = "\u6CA1\u6709\u836F\u4E86\u3002";
+      return out2;
+    }
+    if (hpOf(state2) >= hpMax(state2)) {
+      out2.text = "\u6C14\u8840\u6CA1\u7F3A\uFF0C\u751F\u836F\u5148\u7559\u7740\u3002";
+      return out2;
+    }
+    take(state2, "herb", 1);
+    const healed = heal(state2, 8);
+    out2.heal = healed;
+    out2.text = healed ? `\u4F60\u54AC\u4E86\u4E24\u53E3\u751F\u836F\uFF0C\u82E6\u5F97\u820C\u6839\u53D1\u9EBB\u3002\uFF08\u6C14\u8840 +${healed}\uFF09` : "\u836F\u56BC\u788E\u4E86\uFF0C\u53EF\u4F60\u5DF2\u7ECF\u4E0D\u9700\u8981\u5B83\u3002";
+  } else if (kind === "dan") {
+    if (!count(state2, "pill")) {
+      out2.text = "\u6CA1\u6709\u4E39\u4E86\u3002";
+      return out2;
+    }
+    if (hpOf(state2) >= hpMax(state2)) {
+      out2.text = "\u6C14\u8840\u6CA1\u7F3A\uFF0C\u8FD9\u9897\u4E39\u5148\u7559\u7740\u3002";
+      return out2;
+    }
+    take(state2, "pill", 1);
+    const healed = heal(state2, Math.max(18, Math.round(hpMax(state2) * 0.2)));
+    out2.heal = healed;
+    out2.text = healed ? `\u4F60\u54AC\u788E\u4E00\u9897\u4E39\uFF0C\u8840\u6C14\u7FFB\u4E0A\u6765\u3002\uFF08\u6C14\u8840 +${healed}\uFF09` : "\u4E39\u541E\u4E0B\u53BB\u4E86\uFF0C\u53EF\u4F60\u5DF2\u7ECF\u4E0D\u9700\u8981\u5B83\u3002";
+  } else if (kind === "art") {
+    const arts = [];
+    if (hasPath2(state2, "fu")) arts.push("fu");
+    if (hasPath2(state2, "zhen")) arts.push("zhen");
+    if (hasPath2(state2, "dan")) arts.push("dan");
+    if (!arts.length) {
+      out2.text = "\u4F60\u8FD8\u6CA1\u6709\u5B66\u8FC7\u4EFB\u4F55\u4E00\u95E8\u624B\u6BB5\u3002";
+      return out2;
+    }
+    const pick6 = arts[b.turn % arts.length];
+    if (pick6 === "fu") {
+      const dmg = Math.round((sw + (b.atkBonus || 0)) * 1.25 + my2 * 0.1);
+      b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
+      out2.dmg = dmg;
+      out2.text = `\u4F60\u4EE5\u6307\u70B9\u7A7A\uFF0C\u753B\u4E86\u4E00\u9053\u865A\u7B26\u3002\u7B26\u6210\u5373\u71C3\uFF0C\u706B\u820C\u5377\u8FC7\u53BB\u3002\uFF08${dmg}\uFF09`;
+    } else if (pick6 === "zhen") {
+      b.foe = Math.max(6, b.foe - 5);
+      b.enemyAtk = b.foe;
+      out2.text = "\u4F60\u9000\u534A\u6B65\uFF0C\u811A\u4E0B\u4E00\u8E0F\uFF0C\u9635\u7EB9\u4ECE\u978B\u5E95\u94FA\u5F00\u3002\u5B83\u7684\u52A8\u4F5C\u6162\u4E86\u4E0B\u6765\u3002\uFF08\u5B83\u6218\u529B \u22125\uFF09";
+    } else {
+      const healed = heal(state2, Math.max(10, Math.round(hpMax(state2) * 0.1)));
+      const dmg = Math.max(2, Math.round(sw * 0.45 + (b.atkBonus || 0)));
+      b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
+      out2.heal = healed;
+      out2.dmg = dmg;
+      out2.text = `\u4E39\u6C14\u4ECE\u638C\u5FC3\u6563\u51FA\u53BB\uFF0C\u542B\u7740\u4E00\u70B9\u836F\u529B\u3002\uFF08\u6C14\u8840 +${healed}\uFF0C\u654C ${dmg}\uFF09`;
+    }
+  } else if (kind === "flee") {
+    const p = Math.max(0.15, 0.55 - b.danger * 0.5);
+    if (Math.random() < p) {
+      b.over = "flee";
+      out2.text = "\u4F60\u9000\u8FDB\u96FE\u91CC\u3002\u5B83\u6CA1\u6709\u8FFD\u3002";
+      return out2;
+    }
+    out2.text = "\u4F60\u8F6C\u8EAB\u60F3\u8D70\uFF0C\u5B83\u6BD4\u4F60\u5FEB\u3002";
+  }
+  if (b.enemyHp <= 0) {
+    b.over = "win";
+    out2.text += "\u3000\u5B83\u5012\u4E86\u3002";
+    return out2;
+  }
+  if (b.noEdge && b.enemyHp <= 1) {
+    b.over = "win";
+    out2.text += "\u3000\u5B83\u722C\u8D77\u6765\uFF0C\u8DD1\u4E86\u3002";
+    return out2;
+  }
+  return out2;
+}
+var FOE_HIT = {
+  water: [
+    "\u5B83\u4ECE\u6C34\u91CC\u7FFB\u8EAB\u649E\u4E0A\u6765\uFF0C\u6E7F\u51B7\u987A\u7740\u9AA8\u5934\u5F80\u91CC\u94BB",
+    "\u5B83\u4E00\u5C3E\u626B\u5728\u4F60\u5C0F\u817F\u4E0A\uFF0C\u4F60\u534A\u4E2A\u8EAB\u5B50\u8DCC\u8FDB\u6F6D\u6C34",
+    "\u5B83\u5F20\u53E3\u54AC\u4F4F\u4F60\u7684\u5251\uFF0C\u6C34\u82B1\u6E85\u4E86\u6EE1\u8138"
+  ],
+  poison: [
+    "\u5B83\u80CC\u4E0A\u8113\u5305\u4E00\u9F13\uFF0C\u4E00\u56E2\u7D2B\u96FE\u55B7\u5230\u4F60\u8138\u4E0A",
+    "\u5B83\u820C\u5934\u4E00\u5F39\uFF0C\u7C98\u7269\u64E6\u8FC7\u4F60\u624B\u81C2\uFF0C\u76AE\u8089\u5F53\u573A\u5C31\u6728\u4E86",
+    "\u5B83\u903C\u5F97\u4F60\u540E\u9000\uFF0C\u8165\u751C\u7684\u6C14\u5473\u7CCA\u4F4F\u6EE1\u53E3"
+  ],
+  heavy: [
+    "\u5B83\u538B\u8FC7\u6765\uFF0C\u50CF\u4E00\u5835\u4F1A\u52A8\u7684\u5899",
+    "\u5B83\u4E00\u811A\u8E0F\u4E0B\uFF0C\u77F3\u9636\u88C2\u4E86\uFF0C\u4F60\u88AB\u9707\u5F97\u8033\u4E2D\u53D1\u9E23",
+    "\u5B83\u62FF\u80A9\u649E\u4F60\uFF0C\u4F60\u628A\u5251\u6A2A\u5728\u5C0F\u81C2\u4E0A\u624D\u6CA1\u98DE\u51FA\u53BB"
+  ],
+  bone: [
+    "\u5B83\u4F4E\u5934\u7528\u89D2\u6311\u4F60\uFF0C\u94C3\u94DB\u8FD8\u662F\u4E0D\u54CD",
+    "\u5B83\u56DB\u8E44\u4E00\u9519\uFF0C\u89D2\u4ECE\u4F60\u808B\u4E0B\u64E6\u8FC7\u53BB",
+    "\u5B83\u8F6C\u8EAB\u518D\u649E\uFF0C\u9AA8\u5934\u78B0\u7740\u9AA8\u5934\uFF0C\u54CD\u5F97\u5F88"
+  ],
+  mist: [
+    "\u96FE\u5148\u52A8\u4E86\uFF0C\u7136\u540E\u624D\u662F\u5B83",
+    "\u5B83\u4ECE\u4F60\u80CC\u540E\u7684\u96FE\u91CC\u4F38\u51FA\u6765\uFF0C\u5148\u51C9\u7684\u662F\u540E\u9888",
+    "\u5F71\u5B50\u957F\u4E86\u4E00\u5BF8\uFF0C\u90A3\u4E00\u5BF8\u6B63\u597D\u843D\u5728\u4F60\u8EAB\u4E0A"
+  ],
+  beast: [
+    "\u5B83\u6251\u4E0A\u6765\uFF0C\u4F60\u4E3E\u5251\u53BB\u6321",
+    "\u5B83\u7ED5\u534A\u6B65\u518D\u649E\uFF0C\u649E\u5728\u4F60\u5C0F\u81C2\u4E0A",
+    "\u5B83\u76F4\u633A\u633A\u538B\u8FC7\u6765\uFF0C\u4F60\u9000\u4E86\u4E24\u5927\u6B65",
+    "\u5B83\u722A\u5B50\u64E6\u8FC7\u8170\u4FA7\uFF0C\u8863\u89D2\u7559\u5728\u4E86\u5B83\u624B\u91CC"
+  ],
+  human: [
+    "\u4ED6\u5251\u8D70\u5F97\u5FEB\uFF0C\u4F60\u53EA\u770B\u89C1\u8896\u53E3\u4E00\u52A8",
+    "\u4ED6\u4E00\u638C\u62CD\u5728\u4F60\u62A4\u8155\u4E0A\uFF0C\u864E\u53E3\u4E00\u70ED",
+    "\u4ED6\u62A2\u4E86\u534A\u6B65\uFF0C\u8098\u5C16\u649E\u8FDB\u4F60\u808B\u4E0B",
+    "\u4ED6\u6307\u5C16\u5728\u4F60\u80A9\u4E0A\u4E00\u642D\uFF0C\u534A\u8FB9\u8EAB\u5B50\u8DDF\u7740\u53D1\u9EBB"
+  ]
+};
+function foeHitLine(b) {
+  const kind = b.kind || b.beast && b.beast.kind;
+  const pool = FOE_HIT[kind] || (b.beast ? FOE_HIT.beast : FOE_HIT.human);
+  const i = ((b.seed || 0) + (b.hitN || 0)) % pool.length;
+  b.hitN = (b.hitN || 0) + 1;
+  return pool[i];
+}
+function enemyTurn(state2, b) {
+  const out2 = { text: "", dmg: 0, dead: false };
+  if (b.over) return out2;
+  b.turn += 1;
+  const my2 = powerOf(state2);
+  const hpm = hpMax(state2);
+  if (b.enemyMiss) {
+    b.enemyMiss = false;
+    out2.text = "\u5B83\u5728\u9635\u91CC\u7ED5\u4E86\u4E00\u5708\uFF0C\u6251\u4E86\u4E2A\u7A7A\u3002";
+    return out2;
+  }
+  const hits = b.turn % 3 === 0 ? 2 : 1;
+  const foeDown = Math.max(1, b.foe - (b.enemyAtkDown || 0));
+  let total = 0;
+  for (let i = 0; i < hits; i += 1) {
+    total += boutHurt(my2, foeDown, hpm) * (0.8 + Math.random() * 0.4);
+  }
+  let reduced = Math.max(1, Math.round(total));
+  const grd = absorbGuard(b.guard || 0, reduced);
+  const absorbed = grd.absorb;
+  b.guard = grd.guard;
+  reduced = grd.left;
+  if (reduced <= 0) {
+    out2.text = `\u62A4\u4F53\u66FF\u4F60\u6321\u4F4F\u4E86\u8FD9\u4E00\u4E0B\u3002\uFF08\u62A4\u4F53 \u2212${absorbed}\uFF0C\u5269 ${b.guard}\uFF09`;
+    if (b.guard <= 0) out2.text += "\u3000\u62A4\u4F53\u6563\u4E86\u3002";
+    return out2;
+  }
+  const res = hurt(state2, reduced, `\u6597${b.name}`);
+  out2.dmg = res.dmg;
+  out2.dead = res.dead;
+  const shield = absorbed ? `\u62A4\u4F53\u6321\u4F4F ${absorbed}\uFF0C` : "";
+  const hit = foeHitLine(b);
+  out2.text = hits > 1 ? `${shield}${hit}\uFF0C\u7B2C\u4E8C\u4E0B\u7D27\u8DDF\u7740\u5230\u3002\uFF08\u6C14\u8840 \u2212${res.dmg}\uFF09` : `${shield}${hit}\u3002\uFF08\u6C14\u8840 \u2212${res.dmg}\uFF09`;
+  if (res.dead) {
+    b.over = "lose";
+    out2.text += "\u3000\u89C6\u7EBF\u9ED1\u4E86\u4E0B\u53BB\u3002";
+  }
+  return out2;
 }
 
 // src/duel.js
 var SLOW = typeof location !== "undefined" && /[?&]dxl=1/.test(location.search) ? 4 : 1;
 var wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 var rnd = (a, b) => a + Math.random() * (b - a);
-var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+function hurtMe(state2, amount, reason) {
+  if (!C) return 0;
+  const before = C.hp;
+  C.hp = Math.max(0, C.hp - Math.max(0, Math.round(amount)));
+  const applied = Math.max(0, before - C.hp);
+  if (applied) hurt(state2, applied, reason);
+  return applied;
+}
+function healMe(state2, amount) {
+  if (!C) return 0;
+  const before = C.hp;
+  C.hp = Math.min(C.hpMax, C.hp + Math.max(0, Math.round(amount)));
+  const applied = Math.max(0, C.hp - before);
+  if (applied) heal(state2, applied);
+  return applied;
+}
 var SKILL_DEF = {
   metal: [
     { id: "jianqi", name: "\u5E9A\u91D1\u5251\u6C14", elem: "metal", cost: 7, cd: 0, dmg: 1.55, desc: "\u4E00\u7EBF\u91D1\u6C14\uFF0C\u4E13\u7834\u62A4\u4F53" },
@@ -24193,7 +26369,7 @@ var TRAITS2 = {
   burnx: { name: "\u707C\u5FC3", text: "\u707C\u70E7\u591A\u4E00\u56DE\u5408", burn: 1 },
   shock: { name: "\u9707\u8361", text: "\u66B4\u51FB\u7387 +10%", crit: 0.1 },
   ward: { name: "\u5B88\u6C14", text: "\u51FA\u624B\u5F97\u4E00\u6210\u62A4\u4F53", ward: 0.1 },
-  echo: { name: "\u56DE\u54CD", text: "\u591A\u8FFD\u4E00\u51FB\uFF0845%\uFF09", echo: 0.45 }
+  echo: { name: "\u56DE\u58F0", text: "\u591A\u8FFD\u4E00\u51FB\uFF0845%\uFF09", echo: 0.45 }
 };
 function traitSeed(str) {
   let h = 2166136261;
@@ -24205,7 +26381,7 @@ function traitSeed(str) {
 }
 function rollTraits(skill, state2) {
   const sp = state2.spirit || {};
-  const purity = clamp(sp.purity || 50, 10, 100);
+  const purity = clamp2(sp.purity || 50, 10, 100);
   const n2 = purity >= 78 ? 2 : 1;
   const keys = Object.keys(TRAITS2);
   const out2 = [];
@@ -24241,13 +26417,18 @@ function makeCombat(state2, foe) {
   const dao = powerOf(state2);
   const rank = Math.min(4, Math.floor(dao / 90));
   const hpMax2 = hpMax(state2);
+  const hpNow = Math.max(1, hpOf(state2));
   C = {
     state: state2,
-    hp: Math.max(1, hpOf(state2)),
+    initialHp: hpNow,
+    hp: hpNow,
     hpMax: hpMax2,
     mp: 26 + rank * 8,
     mpMax: 26 + rank * 8,
-    shield: 0,
+    // 大比文字回合里法宝罩出的护体，进浮层也带着，不能只认一种打法。
+    shield: Math.max(0, Math.round(foe.guard || 0)),
+    // 文字回合里已经吃下去的加攻，拔剑上台后仍然算数。
+    atkBonus: Math.max(0, Math.round(foe.myAtkBonus || 0)),
     buffs: [],
     dots: [],
     stance: "roam",
@@ -24257,6 +26438,8 @@ function makeCombat(state2, foe) {
       atk: Math.max(1, Math.round(foe.atk || 6)),
       name: foe.name || "\u6765\u4EBA",
       sub: foe.sub || "",
+      atkDown: Math.max(0, Math.round(foe.atkDown || 0)),
+      missNext: !!foe.relicMiss,
       telegraph: null,
       root: false,
       stun: false,
@@ -24269,11 +26452,12 @@ function makeCombat(state2, foe) {
   return C;
 }
 function itemsOf(state2) {
-  const bag2 = state2.life && state2.life.bag || {};
-  return [
-    { id: "charm", name: "\u7B26", count: bag2.charm || 0, desc: "\u63B7\u4E00\u5F20\u7B26\uFF1A\u4E00\u8BB0\u4E0D\u5403\u67B6\u52BF\u7684\u91CD\u51FB" },
-    { id: "pill", name: "\u4E39", count: bag2.pill || 0, desc: "\u670D\u4E00\u9897\u4E39\uFF1A\u6C14\u8840\u56DE\u4E09\u6210" }
-  ];
+  return battleItems(state2).map((it) => ({
+    id: it.id,
+    name: it.name,
+    count: it.n,
+    desc: it.note || "\u8FD9\u4E00\u6218\u91CC\u80FD\u7528\u3002"
+  }));
 }
 function initFx(canvas) {
   const g = canvas.getContext("2d");
@@ -24636,6 +26820,7 @@ async function playerCast(state2, skill) {
   paint();
   const f = C.foe;
   const my2 = powerOf(state2);
+  const sw = swing(my2) + (C.atkBonus || 0);
   const cost = Math.max(0, (skill.cost || 0) + traitSum(skill, "cost"));
   C.mp = Math.max(0, C.mp - cost);
   if (skill.cd) skill.cdLeft = skill.cd;
@@ -24647,9 +26832,8 @@ async function playerCast(state2, skill) {
   }
   if (skill.heal) {
     await castAnim(skill.elem, true);
-    const n2 = Math.min(C.hpMax - C.hp, Math.round(C.hpMax * skill.heal));
-    C.hp += n2;
-    healAnim(n2);
+    const n2 = healMe(state2, Math.round(C.hpMax * skill.heal));
+    if (n2) healAnim(n2);
     feed(`\u6728\u6C14\u56DE\u8EAB\uFF0C\u6C14\u8840\u56DE\u6765\u4E86 ${n2}\u3002`, "good");
     return afterPlayer(state2);
   }
@@ -24665,16 +26849,16 @@ async function playerCast(state2, skill) {
   const st = stanceOf(C.stance);
   const echo = traitHas(skill, "echo");
   const hits = (skill.hits || 1) + (echo ? 1 : 0);
-  const critRate = 0.16 + traitSum(skill, "crit");
+  const critRate = CRIT_RATE + traitSum(skill, "crit");
   let total = 0;
   for (let i = 0; i < hits; i++) {
     if (f.hp <= 0) break;
-    const crit = Math.random() < critRate;
+    const crit = rollCrit(critRate);
     const isEcho = echo && i === hits - 1;
     let d = Math.max(1, Math.round(
-      swing(my2) * (skill.dmg || 1) * elemMul(state2, skill.elem) * st.dmg * stanceAdvantage(C.stance, f.stance) * (1 + traitSum(skill, "dmg")) * rnd(0.92, 1.1) * (isEcho ? 0.45 : 1)
+      sw * (skill.dmg || 1) * elemMul(state2, skill.elem) * st.dmg * stanceAdvantage(C.stance, f.stance) * (1 + traitSum(skill, "dmg")) * rnd(0.92, 1.1) * (isEcho ? 0.45 : 1)
     ));
-    if (crit) d = Math.round(d * 1.7);
+    d = applyCrit(d, crit);
     if (skill.trueDmg || traitHas(skill, "pierce")) d = Math.round(d * 1.15);
     f.hp = Math.max(0, f.hp - d);
     total += d;
@@ -24683,9 +26867,8 @@ async function playerCast(state2, skill) {
   }
   const leech = traitSum(skill, "leech");
   if (leech > 0 && total > 0) {
-    const heal2 = Math.round(total * leech);
-    C.hp = Math.min(C.hpMax, C.hp + heal2);
-    floatText("#dc-me-fig", `+${heal2}`, "heal");
+    const heal2 = healMe(state2, Math.round(total * leech));
+    if (heal2) floatText("#dc-me-fig", `+${heal2}`, "heal");
     feed("\u56DE\u5143\uFF1A\u6C14\u673A\u987A\u7740\u5251\u950B\u5012\u6D41\u56DE\u6765\u3002", "good");
   }
   const ward = traitSum(skill, "ward");
@@ -24700,14 +26883,17 @@ async function playerCast(state2, skill) {
   }
   if (skill.burn) {
     const turns = skill.burn + traitSum(skill, "burn");
-    C.dots.push({ dmg: Math.max(1, Math.round(swing(my2) * 0.32)), turns });
+    C.dots.push({ dmg: Math.max(1, Math.round(sw * 0.32)), turns });
     feed("\u706B\u8FD8\u9ECF\u5728\u5B83\u8EAB\u4E0A\u3002", "good");
   }
   if (skill.selfHurt) {
-    const sh = Math.max(1, Math.round(C.hpMax * skill.selfHurt));
-    C.hp = Math.max(1, C.hp - sh);
+    const sh = hurtMe(state2, Math.max(1, Math.round(C.hpMax * skill.selfHurt)), "\u6597\u6CD5\u53CD\u566C");
     await hitAnim(false, sh, false, "fire");
     feed("\u7206\u708E\u53CD\u566C\uFF0C\u4F60\u81EA\u5DF1\u4E5F\u88AB\u71CE\u4E86\u4E00\u4E0B\u3002", "bad");
+    if (C.hp <= 0) {
+      C.over = "lose";
+      return endBattle(state2);
+    }
   }
   tickDotsOnFoe();
   if (f.hp <= 0) {
@@ -24717,31 +26903,58 @@ async function playerCast(state2, skill) {
   return afterPlayer(state2);
 }
 async function useItem(state2, id) {
-  const bag2 = state2.life && state2.life.bag || {};
-  if (busy2 || C.over || !bag2[id]) return;
+  if (busy2 || C.over) return;
+  const def = battleItems(state2).find((x) => x.id === id);
+  if (!def || !def.n) return;
+  const pureHeal = def.heal && !def.dmg && !def.guard && !def.atk && !def.escape && !def.enemyMiss && !def.atkDown;
+  if (pureHeal && C.hp >= C.hpMax) {
+    feed("\u6C14\u8840\u6CA1\u7F3A\uFF0C\u8FD9\u4E1C\u897F\u5148\u7559\u7740\u3002", "good");
+    return;
+  }
   busy2 = true;
   paint();
-  if (id === "pill") {
-    bag2.pill -= 1;
-    const n2 = Math.min(C.hpMax - C.hp, Math.round(C.hpMax * 0.32));
-    C.hp += n2;
-    healAnim(n2);
-    feed(`\u4F60\u541E\u4E0B\u4E00\u9897\u4E39\uFF0C\u6C14\u8840\u56DE\u6765 ${n2}\u3002`, "good");
-    return afterPlayer(state2);
+  if (!take(state2, id, 1)) {
+    busy2 = false;
+    return;
   }
-  bag2.charm -= 1;
-  sfx("charm");
-  feed("\u4F60\u6296\u5F00\u4E00\u5F20\u7B26\u3002", "good");
-  const f = C.foe;
-  const my2 = powerOf(state2);
-  const d = Math.round(swing(my2) * 1.8 * rnd(0.95, 1.1));
-  f.hp = Math.max(0, f.hp - d);
-  FX.burst(anchor("#dc-foe-fig").x, anchor("#dc-foe-fig").y, [255, 236, 180], 30, 300, 700, 3.2);
-  await hitAnim(true, d, true, "metal");
-  if (f.hp <= 0) {
-    C.over = "win";
-    return endBattle(state2);
+  const seen2 = [];
+  if (def.escape) {
+    C.over = "flee";
+    seen2.push("\u8131\u8EAB");
   }
+  if (def.dmg) {
+    const d = Math.max(1, Math.round(def.dmg * (0.9 + Math.random() * 0.25)));
+    C.foe.hp = Math.max(0, C.foe.hp - d);
+    seen2.push(`\u4F24 ${d}`);
+    FX.burst(anchor("#dc-foe-fig").x, anchor("#dc-foe-fig").y, [255, 236, 180], 30, 300, 700, 3.2);
+    await hitAnim(true, d, false, "metal");
+  }
+  if (def.heal) {
+    const n2 = healMe(state2, def.heal);
+    if (n2) {
+      healAnim(n2);
+      seen2.push(`\u6C14\u8840 +${n2}`);
+    }
+  }
+  if (def.guard) {
+    C.shield += def.guard;
+    seen2.push(`\u62A4\u4F53 +${def.guard}`);
+  }
+  if (def.atk) {
+    C.atkBonus = (C.atkBonus || 0) + def.atk;
+    seen2.push(`\u653B +${def.atk}`);
+  }
+  if (def.enemyMiss) {
+    C.foe.missNext = true;
+    seen2.push("\u5B83\u4E0B\u4E00\u51FB\u843D\u7A7A");
+  }
+  if (def.atkDown) {
+    C.foe.atkDown = (C.foe.atkDown || 0) + def.atkDown;
+    seen2.push(`\u5B83\u653B \u2212${def.atkDown}`);
+  }
+  feed(`${def.name}\uFF1A${seen2.join(" \xB7 ")}`, "good");
+  if (C.foe.hp <= 0) C.over = "win";
+  if (C.over) return endBattle(state2);
   return afterPlayer(state2);
 }
 async function afterPlayer(state2) {
@@ -24767,6 +26980,13 @@ function pickFoeStance() {
 async function foeTurn(state2) {
   const f = C.foe;
   if (C.over) return;
+  const atk = Math.max(1, Math.round(f.atk - (f.atkDown || 0)));
+  if (f.missNext) {
+    f.missNext = false;
+    feed("\u4ED6\u8896\u91CC\u90A3\u4EF6\u6CD5\u5B9D\u4E00\u95EA\uFF0C\u8FD9\u4E00\u51FB\u843D\u4E86\u7A7A\u3002", "good");
+    floatText("#dc-me-fig", "\u95EA\u5F00", "good");
+    return;
+  }
   if (f.stun || f.root) {
     feed(f.stun ? "\u5B83\u6123\u5728\u539F\u5730\uFF0C\u8FD9\u4E00\u56DE\u5408\u4EC0\u4E48\u90FD\u6CA1\u505A\u3002" : "\u5B83\u5728\u85E4\u91CC\u6323\u4E86\u4E24\u4E0B\uFF0C\u6CA1\u6323\u5F00\u3002", "good");
     f.stun = false;
@@ -24778,7 +26998,7 @@ async function foeTurn(state2) {
   const st = stanceOf(C.stance);
   if (f.telegraph && f.telegraph.turns <= 0) {
     f.telegraph = null;
-    const d2 = Math.round(f.atk * 2.4 * st.taken * stanceAdvantage(f.stance, C.stance) * rnd(0.95, 1.1));
+    const d2 = Math.round(atk * 2.4 * st.taken * stanceAdvantage(f.stance, C.stance) * rnd(0.95, 1.1));
     feed(`${f.name}\u628A\u6512\u4E86\u4E24\u56DE\u5408\u7684\u8FD9\u4E00\u51FB\u7838\u4E86\u4E0B\u6765\u3002`, "bad");
     await wait(180);
     await enemyHit(state2, d2, true);
@@ -24796,7 +27016,7 @@ async function foeTurn(state2) {
     floatText("#dc-me-fig", "\u95EA\u5F00", "good");
     return;
   }
-  const d = Math.round(f.atk * st.taken * stanceAdvantage(f.stance, C.stance) * rnd(0.85, 1.15));
+  const d = Math.round(atk * st.taken * stanceAdvantage(f.stance, C.stance) * rnd(0.85, 1.15));
   await enemyHit(state2, d, false);
   if (!C.over && !f.telegraph && Math.random() < 0.28) {
     f.telegraph = { turns: 1 };
@@ -24812,16 +27032,16 @@ async function enemyHit(state2, dmg, heavy) {
     return;
   }
   await castAnim("earth", false);
-  let d = dmg;
-  if (C.shield > 0) {
-    const absorb = Math.min(C.shield, Math.round(d * 0.6));
-    C.shield -= absorb;
-    d -= absorb;
-    if (absorb > 0) floatText("#dc-me-fig", `\u6321 ${absorb}`, "shield");
+  const grd = absorbGuard(C.shield || 0, dmg);
+  C.shield = grd.guard;
+  if (grd.absorb > 0) floatText("#dc-me-fig", `\u6321 ${grd.absorb}`, "shield");
+  const d = hurtMe(state2, grd.left, "\u6597\u6CD5");
+  if (d > 0) {
+    await hitAnim(false, d, heavy, "earth");
+    feed(`${heavy ? "\u91CD\u51FB" : "\u5B83\u51FA\u624B"}\uFF0C\u4F60\u6328\u4E86 ${d}\u3002`, "bad");
+  } else {
+    feed("\u62A4\u4F53\u628A\u8FD9\u4E00\u4E0B\u5168\u63A5\u4F4F\u4E86\u3002", "good");
   }
-  C.hp = Math.max(0, C.hp - d);
-  await hitAnim(false, d, heavy, "earth");
-  feed(`${heavy ? "\u91CD\u51FB" : "\u5B83\u51FA\u624B"}\uFF0C\u4F60\u6328\u4E86 ${d}\u3002`, "bad");
   if (C.hp <= 0) C.over = "lose";
 }
 async function endBattle(state2) {
@@ -24851,7 +27071,12 @@ function duel(o) {
     name: foe.name,
     sub: foe.sub,
     hp: Math.max(1, Math.round(foe.hp || 60)),
-    atk: Math.max(1, Math.round(foe.atk || 6))
+    atk: Math.max(1, Math.round(foe.atk || 6)),
+    // 文字回合里已经生效的法宝效果必须原样带进浮层，不能在这里漏掉。
+    guard: foe.guard,
+    relicMiss: foe.relicMiss,
+    atkDown: foe.atkDown,
+    myAtkBonus: foe.myAtkBonus
   });
   const meFig = LAYER.querySelector("#dc-me-fig");
   meFig.innerHTML = "";
@@ -24953,8 +27178,6 @@ function duel(o) {
       FX.stop();
       FX.clear();
       LAYER.className = "";
-      const l = state2.life;
-      if (l) l.hp = Math.max(0, Math.round(C.hp));
     }
   });
 }
@@ -25931,1257 +28154,6 @@ var WAY_FLAVOR = {
   ]
 };
 
-// src/data_items.js
-var PILLS = [
-  {
-    id: "p_huiqi",
-    name: "\u56DE\u6C14\u4E39",
-    kind: "pill",
-    tier: 1,
-    from: "\u70BC\u4E39",
-    desc: "\u9752\u7070\u4E00\u9897\uFF0C\u634F\u5728\u624B\u91CC\u8FD8\u662F\u6E29\u7684\u3002",
-    text: "\u54BD\u4E0B\u53BB\u6CA1\u4EC0\u4E48\u5473\u9053\u3002\u8FC7\u4E00\u4F1A\u513F\uFF0C\u80F8\u53E3\u90A3\u53E3\u6C14\u56DE\u6765\u4E86\u3002",
-    where: ["any"],
-    eff: { merit: 8 }
-  },
-  {
-    id: "p_ninglu",
-    name: "\u51DD\u9732\u4E39",
-    kind: "pill",
-    tier: 1,
-    from: "\u70BC\u4E39",
-    desc: "\u900F\u6C34\u5149\u7684\u4E00\u9897\uFF0C\u50CF\u9732\u6CA1\u5E72\u900F\u5C31\u6536\u4E86\u3002",
-    text: "\u541E\u4E0B\u540E\u5FC3\u53E3\u53D1\u51C9\u3002\u518D\u5750\u4E0B\u53BB\uFF0C\u5FF5\u5934\u81EA\u5DF1\u6563\u4E86\u3002",
-    where: ["seclude"],
-    eff: { risk: -0.5 }
-  },
-  {
-    id: "p_quhan",
-    name: "\u795B\u5BD2\u4E39",
-    kind: "pill",
-    tier: 1,
-    from: "\u70BC\u4E39",
-    desc: "\u8272\u8D64\uFF0C\u95FB\u7740\u6709\u4E00\u80A1\u7092\u7126\u7684\u59DC\u5473\u3002",
-    text: "\u54BD\u4E0B\u540E\u4ECE\u540E\u80CC\u5F00\u59CB\u70ED\u3002\u591C\u91CC\u624B\u811A\u4E0D\u518D\u51B0\u51C9\u3002",
-    where: ["any"],
-    eff: { span: 2 }
-  },
-  {
-    id: "p_xisui",
-    name: "\u6D17\u9AD3\u4E39",
-    kind: "pill",
-    tier: 2,
-    from: "\u70BC\u4E39",
-    desc: "\u8272\u5982\u51BB\u4F4F\u7684\u58A8\uFF0C\u95FB\u7740\u53D1\u82E6\uFF0C\u82E6\u5F97\u5E72\u51C0\u3002",
-    text: "\u9AA8\u5934\u7F1D\u91CC\u6709\u7EC6\u9488\u5728\u8D70\u3002\u5929\u4EAE\u65F6\uFF0C\u4F60\u770B\u4E1C\u897F\u6E05\u695A\u4E86\u4E9B\u3002",
-    where: ["any"],
-    eff: { wu: 1 }
-  },
-  {
-    id: "p_pozhang",
-    name: "\u7834\u969C\u4E39",
-    kind: "pill",
-    tier: 2,
-    from: "\u70BC\u4E39",
-    desc: "\u4E39\u8EAB\u6709\u4E00\u9053\u7EC6\u7EB9\uFF0C\u50CF\u5251\u7559\u4E0B\u7684\u3002",
-    text: "\u542B\u7740\u4E0D\u54BD\uFF0C\u80FD\u89C9\u51FA\u90A3\u9053\u7EB9\u5728\u52A8\u3002\u5750\u7740\uFF0C\u50CF\u662F\u6709\u4EBA\u66FF\u4F60\u63A8\u95E8\u3002",
-    where: ["trib"],
-    eff: { trib: 0.05 }
-  },
-  {
-    id: "p_guyuan",
-    name: "\u56FA\u5143\u4E39",
-    kind: "pill",
-    tier: 2,
-    from: "\u70BC\u4E39",
-    desc: "\u7070\u767D\u5C0F\u4E38\uFF0C\u5E72\u786C\uFF0C\u6307\u7532\u6390\u4E0D\u8FDB\u53BB\u3002",
-    text: "\u54BD\u4E0B\u53BB\u50CF\u541E\u4E86\u5757\u77F3\u5934\u3002\u77F3\u5934\u6C89\u5728\u4E39\u7530\u91CC\uFF0C\u4E0D\u52A8\u3002",
-    where: ["seclude"],
-    eff: { guard: 1 }
-  },
-  {
-    id: "p_ranxue",
-    name: "\u71C3\u8840\u4E39",
-    kind: "pill",
-    tier: 2,
-    from: "\u70BC\u4E39",
-    desc: "\u6697\u7EA2\u4E00\u4E38\uFF0C\u538B\u788E\u4E86\u6709\u94C1\u9508\u6C14\u3002",
-    text: "\u538B\u5728\u820C\u5E95\uFF0C\u82E6\u5473\u5148\u5230\uFF0C\u70ED\u6C14\u540E\u5230\u3002\u4EBA\u5F88\u4E45\u6CA1\u8FD9\u4E48\u6E05\u9192\u3002",
-    where: ["realm", "trib"],
-    eff: { merit: 30, cost: { span: 3 } }
-  },
-  {
-    id: "p_xuming",
-    name: "\u7EED\u547D\u4E39",
-    kind: "pill",
-    tier: 3,
-    from: "\u5947\u9047",
-    desc: "\u767D\u5F97\u50CF\u9AA8\u5934\uFF0C\u6478\u4E45\u4E86\uFF0C\u6307\u5C16\u53D1\u9EBB\u3002",
-    text: "\u54BD\u4E0B\u53BB\uFF0C\u80FD\u542C\u89C1\u81EA\u5DF1\u5FC3\u8DF3\u6162\u4E0B\u6765\u3002\u591A\u51FA\u6765\u7684\u5E74\u5934\uFF0C\u662F\u501F\u7684\u3002",
-    where: ["any"],
-    eff: { span: 8 }
-  },
-  {
-    id: "p_pojing",
-    name: "\u7834\u5883\u4E39",
-    kind: "pill",
-    tier: 3,
-    from: "\u70BC\u4E39",
-    desc: "\u4E39\u8272\u53D1\u9752\uFF0C\u7089\u91CC\u51FA\u6765\u65F6\u54CD\u8FC7\u4E00\u58F0\u3002",
-    text: "\u542B\u5728\u820C\u4E0B\uFF0C\u5FC3\u8DF3\u5148\u6162\u4E00\u62CD\u3002\u7B49\u96F7\u4E0B\u6765\uFF0C\u90A3\u534A\u606F\u5C31\u591F\u3002",
-    where: ["trib"],
-    eff: { trib: 0.1 }
-  },
-  {
-    id: "p_yinlei",
-    name: "\u5F15\u96F7\u4E39",
-    kind: "pill",
-    tier: 3,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u4E39\u91CC\u6709\u7EC6\u5C0F\u7684\u5149\uFF0C\u4E00\u660E\u4E00\u706D\u3002",
-    text: "\u542B\u5728\u820C\u5E95\uFF0C\u6CA1\u541E\u3002\u96F7\u843D\u5F97\u6162\u4E86\u534A\u606F\uFF0C\u843D\u5B8C\u4F60\u8001\u4E86\u4E00\u622A\u3002",
-    where: ["trib"],
-    eff: { trib: 0.12, cost: { span: 5 } }
-  }
-];
-var TALISMANS = [
-  {
-    id: "t_pingan",
-    name: "\u5E73\u5B89\u7B26",
-    kind: "charm",
-    tier: 1,
-    from: "\u7B26",
-    desc: "\u9EC4\u7EB8\u4E00\u5F20\uFF0C\u6298\u8FC7\u51E0\u9053\uFF0C\u8FB9\u89D2\u8D77\u4E86\u6BDB\u3002",
-    text: "\u8D34\u4E0A\u53BB\u90A3\u51E0\u5929\uFF0C\u7076\u4E0A\u7684\u706B\u4E0D\u54CD\uFF0C\u591C\u91CC\u7761\u5F97\u6C89\u3002",
-    where: ["any"],
-    eff: { karma: -1 }
-  },
-  {
-    id: "t_quhan",
-    name: "\u9A71\u5BD2\u7B26",
-    kind: "charm",
-    tier: 1,
-    from: "\u7B26",
-    desc: "\u7EB8\u9762\u4E00\u5C42\u8584\u7EA2\uFF0C\u624B\u6307\u4E00\u78B0\u5C31\u5316\u3002",
-    text: "\u8D34\u5728\u884C\u674E\u91CC\uFF0C\u8DEF\u4E0A\u6CA1\u518D\u51BB\u9192\u8FC7\u3002\u811A\u662F\u6696\u7684\u3002",
-    where: ["travel"],
-    eff: { travel: 1 }
-  },
-  {
-    id: "t_zhenhun",
-    name: "\u9547\u9B42\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u58A8\u8272\u53D1\u9ED1\u7684\u4E00\u5F20\uFF0C\u770B\u4E45\u4E86\u773C\u775B\u75BC\u3002",
-    text: "\u8D34\u5728\u5FC3\u53E3\uFF0C\u542C\u89C1\u7684\u4E1C\u897F\u5C11\u4E86\u3002\u5FC3\u91CC\u90A3\u70B9\u52A8\u9759\uFF0C\u6309\u4E0B\u53BB\u4E86\u3002",
-    where: ["realm"],
-    eff: { guard: 1 }
-  },
-  {
-    id: "t_chiyan",
-    name: "\u8D64\u7130\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u7B26\u89D2\u81EA\u5DF1\u5377\u8D77\uFF0C\u88C5\u5728\u888B\u91CC\u70EB\u624B\u3002",
-    text: "\u6495\u5F00\u7684\u65F6\u5019\uFF0C\u706B\u4ECE\u7EB8\u91CC\u94BB\u51FA\u6765\uFF0C\u6CBF\u7740\u77F3\u58C1\u8DD1\u4E86\u4E00\u5708\u3002",
-    where: ["realm"],
-    eff: { merit: 18 }
-  },
-  {
-    id: "t_tishen",
-    name: "\u66FF\u8EAB\u7B26",
-    kind: "charm",
-    tier: 3,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u7B26\u4E0A\u591A\u4E86\u4E00\u4E2A\u4EBA\u7684\u5F71\u5B50\uFF0C\u770B\u4E0D\u6E05\u8138\u3002",
-    text: "\u8D34\u8EAB\u6536\u7740\uFF0C\u5B83\u66FF\u4F60\u6B7B\u4E00\u6B21\u3002\u53EA\u662F\u90A3\u4E00\u591C\uFF0C\u4F60\u4F1A\u68A6\u5230\u522B\u4EBA\u3002",
-    where: ["trib"],
-    eff: { guard: 1 }
-  },
-  {
-    id: "t_zhenshan",
-    name: "\u9547\u5C71\u7B26",
-    kind: "charm",
-    tier: 3,
-    from: "\u7B26",
-    desc: "\u7B26\u7EB8\u6BD4\u5BFB\u5E38\u7684\u539A\uFF0C\u538B\u624B\uFF0C\u50CF\u5757\u8584\u7816\u3002",
-    text: "\u8D34\u5728\u95ED\u5173\u7684\u6D1E\u53E3\uFF0C\u5916\u9762\u518D\u54CD\uFF0C\u4E5F\u4F20\u4E0D\u8FDB\u6765\u3002",
-    where: ["seclude"],
-    eff: { dao: 0.2 }
-  },
-  /* 阵法：地上摆的东西，摆好了，路就变短，门就关得上。 */
-  {
-    id: "a_dingjiao",
-    name: "\u5B9A\u89D2\u9635",
-    kind: "array",
-    tier: 1,
-    from: "\u7B26",
-    desc: "\u56DB\u5757\u9752\u77F3\u538B\u56DB\u89D2\uFF0C\u77F3\u4E0B\u57AB\u7740\u65E7\u7B26\u7EB8\u3002",
-    text: "\u8FC8\u8FDB\u53BB\uFF0C\u811A\u4E0B\u5FFD\u7136\u7A33\u4E86\u3002\u50CF\u6709\u4EBA\u6309\u4F4F\u4E86\u4F60\u7684\u80A9\u3002",
-    where: ["realm"],
-    eff: { guard: 1 }
-  },
-  {
-    id: "a_yinlu",
-    name: "\u5F15\u8DEF\u9635",
-    kind: "array",
-    tier: 1,
-    from: "\u7B26",
-    desc: "\u78C1\u77F3\u548C\u9752\u77F3\u6446\u6210\u4E00\u4E32\uFF0C\u6307\u7740\u4E00\u4E2A\u65B9\u5411\u3002",
-    text: "\u96FE\u91CC\u8D70\uFF0C\u811A\u4E0B\u7684\u8DEF\u76F4\u4E86\u4E00\u70B9\u3002\u5C11\u7ED5\u4E86\u534A\u5EA7\u5C71\u3002",
-    where: ["realm"],
-    eff: { merit: 10 }
-  },
-  {
-    id: "a_huanhuan",
-    name: "\u56DE\u73AF\u9635",
-    kind: "array",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u5730\u4E0A\u753B\u4E86\u4E09\u9053\u5708\uFF0C\u8D8A\u91CC\u8D8A\u6DE1\u3002",
-    text: "\u5FC3\u9B54\u8D70\u8FDB\u6765\uFF0C\u8D70\u4E09\u6B65\uFF0C\u56DE\u5230\u539F\u5904\u3002\u5B83\u4E0D\u8BA4\u5F97\u8DEF\u4E86\u3002",
-    where: ["realm"],
-    eff: { guard: 1, wu: 1 }
-  },
-  {
-    id: "a_zhenxin",
-    name: "\u9547\u5FC3\u9635",
-    kind: "array",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u4EE5\u9AA8\u4E3A\u67F1\uFF0C\u7891\u7070\u6492\u4E86\u4E00\u5708\uFF0C\u767D\u5F97\u523A\u773C\u3002",
-    text: "\u5750\u5728\u9635\u91CC\uFF0C\u5916\u9762\u7684\u58F0\u97F3\u8FDB\u4E0D\u6765\u3002\u5FC3\u91CC\u7684\u58F0\u97F3\u4E5F\u5C0F\u4E86\u3002",
-    where: ["realm"],
-    eff: { guard: 2 }
-  },
-  {
-    id: "a_yinlei",
-    name: "\u5F15\u96F7\u9635\u56FE",
-    kind: "array",
-    tier: 3,
-    from: "\u7B26",
-    desc: "\u7EB8\u4E0A\u6709\u7126\u75D5\uFF0C\u7EBF\u662F\u5012\u7740\u753B\u7684\u3002",
-    text: "\u96F7\u843D\u4E0B\u6765\uFF0C\u4F1A\u4EE5\u4E3A\u81EA\u5DF1\u5288\u9519\u4E86\u5730\u65B9\uFF0C\u6162\u4E00\u6162\u3002",
-    where: ["trib"],
-    eff: { trib: 0.08 }
-  },
-  {
-    id: "a_fengmen",
-    name: "\u5C01\u95E8\u9635",
-    kind: "array",
-    tier: 3,
-    from: "\u7B26",
-    desc: "\u9635\u6210\u4E4B\u540E\uFF0C\u77F3\u95E8\u5408\u4E0A\uFF0C\u8FDE\u7F1D\u90FD\u770B\u4E0D\u89C1\u3002",
-    text: "\u4F60\u9000\u51FA\u6765\uFF0C\u56DE\u5934\u627E\u4E86\u534A\u5929\uFF0C\u627E\u4E0D\u5230\u8FDB\u53BB\u7684\u90A3\u9053\u95E8\u3002",
-    where: ["realm"],
-    eff: { merit: 25 }
-  },
-  /* 邪门货：能用，但账记在别处。 */
-  {
-    id: "x_goufu",
-    name: "\u52FE\u9B42\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u6731\u7802\u91CC\u63BA\u4E86\u522B\u7684\u4E1C\u897F\uFF0C\u51D1\u8FD1\u6709\u80A1\u8165\u5473\u3002",
-    text: "\u8D34\u5728\u80CC\u540E\uFF0C\u4F60\u542C\u89C1\u6709\u4EBA\u5728\u5F88\u8FDC\u7684\u5730\u65B9\u53EB\u4F60\u7684\u540D\u5B57\u3002",
-    where: ["trib"],
-    eff: { trib: 0.06, cost: { karma: 1 } }
-  },
-  {
-    id: "x_xuezhen",
-    name: "\u8840\u9635",
-    kind: "array",
-    tier: 2,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u4EE5\u8840\u753B\u7684\u9635\uFF0C\u5E72\u6389\u4E4B\u540E\u662F\u9ED1\u7684\u3002",
-    text: "\u9635\u4E00\u5F00\uFF0C\u8EAB\u4E0A\u70ED\u8D77\u6765\uFF0C\u50CF\u6709\u4EBA\u5728\u66FF\u4F60\u70E7\u4E00\u7089\u706B\u3002",
-    where: ["realm"],
-    eff: { merit: 30, cost: { span: 3 } }
-  },
-  {
-    id: "x_suohun",
-    name: "\u9501\u9B42\u9635",
-    kind: "array",
-    tier: 3,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u9635\u773C\u6263\u7740\u4E00\u679A\u751F\u9508\u7684\u94C1\u9489\uFF0C\u62D4\u4E0D\u52A8\u3002",
-    text: "\u628A\u4E1C\u897F\u9501\u5728\u9635\u91CC\uFF0C\u4E5F\u628A\u81EA\u5DF1\u9501\u8FDB\u53BB\u4E00\u534A\u3002",
-    where: ["realm"],
-    eff: { guard: 2, cost: { karma: 1 } }
-  },
-  /* ---- 第二批：隐遁 / 引兽 / 破甲 / 金钟 ---- */
-  {
-    id: "t_yindun",
-    name: "\u9690\u9041\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u7B26\u9762\u51E0\u4E4E\u770B\u4E0D\u51FA\u7B14\u753B\uFF0C\u50CF\u88AB\u6C34\u6D07\u8FC7\u3002",
-    text: "\u8D34\u4E0A\u90A3\u4E00\u523B\uFF0C\u4F60\u7684\u811A\u6B65\u58F0\u5148\u6CA1\u4E86\uFF0C\u7136\u540E\u662F\u4F60\u7684\u4EBA\u3002",
-    where: ["travel", "realm"],
-    eff: { travel: 2 }
-  },
-  {
-    id: "t_yinshou",
-    name: "\u5F15\u517D\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u6731\u7802\u753B\u7684\u662F\u534A\u53EA\u517D\uFF0C\u53E6\u5916\u534A\u53EA\u5728\u80CC\u9762\u3002",
-    text: "\u7B26\u70E7\u8D77\u6765\u7684\u65F6\u5019\u6709\u80A1\u9A9A\u5473\u3002\u6797\u5B50\u91CC\u6709\u4EC0\u4E48\u5E94\u4E86\u4F60\u4E00\u58F0\u3002",
-    where: ["realm", "travel"],
-    eff: { risk: 1 }
-  },
-  {
-    id: "t_pojia",
-    name: "\u7834\u7532\u7B26",
-    kind: "charm",
-    tier: 2,
-    from: "\u7B26",
-    desc: "\u7B26\u89D2\u662F\u7126\u7684\uFF0C\u50CF\u88AB\u4EC0\u4E48\u54AC\u8FC7\u3002",
-    text: "\u7B26\u4E00\u8D34\u4E0A\u53BB\uFF0C\u5BF9\u65B9\u7684\u62A4\u7532\u81EA\u5DF1\u88C2\u5F00\u4E00\u9053\u7F1D\u3002",
-    where: ["any"],
-    eff: { merit: 12 }
-  },
-  {
-    id: "t_jinzhong",
-    name: "\u91D1\u949F\u7B26",
-    kind: "charm",
-    tier: 3,
-    from: "\u7B26",
-    desc: "\u539A\u5F97\u50CF\u4E24\u4E09\u5C42\u53E0\u7740\uFF0C\u6478\u4E0A\u53BB\u6709\u94DC\u97F3\u3002",
-    text: "\u949F\u58F0\u4E0D\u662F\u8033\u6735\u542C\u89C1\u7684\uFF0C\u662F\u9AA8\u5934\u542C\u89C1\u7684\u3002",
-    where: ["any"],
-    eff: { guard: 4 }
-  },
-  /* ---- 第二批阵图：聚灵 / 迷踪 / 封灵 / 护尘 ---- */
-  {
-    id: "a_juling",
-    name: "\u805A\u7075\u9635",
-    kind: "array",
-    tier: 1,
-    from: "\u9635",
-    desc: "\u56DB\u5757\u9752\u77F3\u538B\u89D2\uFF0C\u4E2D\u95F4\u7A7A\u7740\u4E00\u5C0F\u5757\u5730\u3002",
-    text: "\u7AD9\u8FDB\u53BB\uFF0C\u547C\u5438\u4F1A\u81EA\u5DF1\u6162\u4E0B\u6765\u3002",
-    where: ["any"],
-    eff: { wu: 1 }
-  },
-  {
-    id: "a_mizong",
-    name: "\u8FF7\u8E2A\u9635",
-    kind: "array",
-    tier: 2,
-    from: "\u9635",
-    desc: "\u7EBF\u753B\u5F97\u5F88\u4E71\uFF0C\u8D8A\u770B\u8D8A\u8BA4\u4E0D\u51FA\u4ECE\u54EA\u8FDB\u3002",
-    text: "\u8FFD\u4F60\u7684\u4E1C\u897F\u5728\u9635\u91CC\u8F6C\u4E86\u4E2A\u5708\uFF0C\u6700\u540E\u4ECE\u539F\u8DEF\u51FA\u53BB\u4E86\u3002",
-    where: ["travel", "realm"],
-    eff: { travel: 2, karma: 1 }
-  },
-  {
-    id: "a_fengling",
-    name: "\u5C01\u7075\u9635",
-    kind: "array",
-    tier: 2,
-    from: "\u9635",
-    desc: "\u9635\u773C\u662F\u4E00\u679A\u65E7\u94DC\u94B1\uFF0C\u65B9\u5B54\u671D\u4E0A\u3002",
-    text: "\u9635\u91CC\u7684\u4E1C\u897F\u4E00\u5F00\u53E3\uFF0C\u58F0\u97F3\u5C31\u6389\u5728\u5730\u4E0A\u3002",
-    where: ["any"],
-    eff: { trib: 3 }
-  },
-  {
-    id: "a_huchen",
-    name: "\u62A4\u5C18\u9635",
-    kind: "array",
-    tier: 3,
-    from: "\u9635",
-    desc: "\u753B\u5B8C\u6700\u540E\u4E00\u7B14\uFF0C\u5730\u4E0A\u7684\u571F\u4E0D\u52A8\u4E86\u3002",
-    text: "\u7070\u843D\u4E0B\u6765\uFF0C\u505C\u5728\u4F60\u5934\u9876\u4E00\u6307\u7684\u5730\u65B9\u3002",
-    where: ["any"],
-    eff: { guard: 5 }
-  }
-];
-var ITEM_BY_ID = Object.fromEntries([...PILLS, ...TALISMANS].map((it) => [it.id, it]));
-
-// src/items.js
-var GENERIC = [
-  {
-    id: "pill",
-    name: "\u65E0\u540D\u4E39",
-    kind: "pill",
-    tier: 1,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u4E00\u7C92\u4E0D\u6210\u5F62\u7684\u4E39\uFF0C\u770B\u4E0D\u51FA\u662F\u7167\u7740\u54EA\u5F20\u65B9\u5B50\u70BC\u7684\u3002",
-    text: "\u54BD\u4E0B\u53BB\u662F\u70ED\u7684\u3002\u8BF4\u4E0D\u4E0A\u8865\u5728\u54EA\u91CC\u3002",
-    where: ["any"],
-    eff: { span: 4 }
-  },
-  {
-    id: "charm",
-    name: "\u65E0\u540D\u7B26",
-    kind: "charm",
-    tier: 1,
-    from: "\u522B\u4EBA\u7ED9\u7684",
-    desc: "\u9EC4\u7EB8\u4E0A\u4E00\u7B14\u6731\u7802\uFF0C\u770B\u4E0D\u51FA\u753B\u7684\u662F\u4EC0\u4E48\u7B26\u3002",
-    text: "\u8D34\u5728\u8EAB\u4E0A\uFF0C\u50CF\u591A\u4E86\u4E00\u5C42\u8584\u8584\u7684\u58F3\u3002",
-    where: ["trib"],
-    eff: { trib: 0.04 }
-  }
-];
-var ALL_ITEMS = [...PILLS, ...TALISMANS, ...GENERIC];
-var BY_ID = {};
-for (const it of ALL_ITEMS) BY_ID[it.id] = it;
-var WHERE_NAME = {
-  any: "\u5E73\u65F6",
-  trib: "\u6E21\u52AB\u65F6",
-  seclude: "\u95ED\u5173\u524D",
-  travel: "\u51FA\u95E8\u524D",
-  realm: "\u79D8\u5883\u91CC"
-};
-function ensureItems(state2) {
-  const l = ensure(state2);
-  if (!l.items || typeof l.items !== "object") l.items = {};
-  for (const k of ["tribBoost", "guard", "secBonus", "secRisk", "expSave"]) {
-    if (l[k] === void 0) l[k] = 0;
-  }
-  return l;
-}
-var count = (state2, id) => {
-  const l = ensureItems(state2);
-  return (l.items[id] || 0) + (l.bag[id] || 0);
-};
-function add(state2, id, n2 = 1, quality) {
-  const l = ensureItems(state2);
-  if (BY_ID[id]) {
-    l.items[id] = (l.items[id] || 0) + n2;
-    if (l.items[id] <= 0) delete l.items[id];
-    if (quality) {
-      const ladder = ["\u4E0B\u54C1", "\u4E2D\u54C1", "\u4E0A\u54C1", "\u6781\u54C1"];
-      const curIdx = ladder.indexOf(l.itemQ && l.itemQ[id] || "");
-      const newIdx = ladder.indexOf(quality);
-      if (newIdx >= 0 && newIdx > curIdx) {
-        l.itemQ = l.itemQ || {};
-        l.itemQ[id] = quality;
-      }
-    }
-    return l.items[id] || 0;
-  }
-  return addItem2(state2, id, n2);
-}
-function take(state2, id, n2 = 1) {
-  const l = ensureItems(state2);
-  if (BY_ID[id]) {
-    const owned3 = l.items[id] || 0;
-    if (owned3 >= n2) {
-      l.items[id] -= n2;
-      if (l.items[id] <= 0) delete l.items[id];
-      return true;
-    }
-    const need = n2 - owned3;
-    if ((l.bag[id] || 0) < need) return false;
-    if (owned3) delete l.items[id];
-    l.bag[id] -= need;
-    return true;
-  }
-  return takeItem(state2, id, n2);
-}
-function canUse(state2, id, ctx2) {
-  const it = BY_ID[id];
-  if (!it) return { ok: false, why: "\u8FD9\u4E1C\u897F\u7528\u4E0D\u4E86\u3002" };
-  ensureItems(state2);
-  if (!count(state2, id)) return { ok: false, why: "\u8EAB\u4E0A\u6CA1\u6709\u3002" };
-  const where = it.where || ["any"];
-  if (where.includes("any") || where.includes(ctx2)) return { ok: true };
-  return { ok: false, why: `${it.name}\u4E0D\u662F\u8FD9\u65F6\u5019\u7528\u7684\uFF08${where.map((w) => WHERE_NAME[w] || w).join("/")}\uFF09\u3002` };
-}
-function qualityMul(quality, kind) {
-  if (!quality) return 1;
-  if (kind === "trib") {
-    const map2 = { \u4E0B\u54C1: 0.6, \u4E2D\u54C1: 1, \u4E0A\u54C1: 1.4, \u6781\u54C1: 1.7 };
-    return map2[quality] || 1;
-  }
-  if (kind === "cost") {
-    const map2 = { \u4E0B\u54C1: 1.3, \u4E2D\u54C1: 1, \u4E0A\u54C1: 0.8, \u6781\u54C1: 0.6 };
-    return map2[quality] || 1;
-  }
-  const map = { \u4E0B\u54C1: 0.7, \u4E2D\u54C1: 1, \u4E0A\u54C1: 1.3, \u6781\u54C1: 1.6 };
-  return map[quality] || 1;
-}
-function applyEff(state2, eff, ctx2, quality) {
-  const l = ensureItems(state2);
-  const notes = [];
-  const qSpan = qualityMul(quality, "span");
-  const qTrib = qualityMul(quality, "trib");
-  const qMerit = qualityMul(quality, "merit");
-  const qWu = qualityMul(quality, "wu");
-  if (eff.span) {
-    const v = Math.round(eff.span * qSpan);
-    l.span += v;
-    notes.push(v > 0 ? `\u5BFF\u5143 +${v} \u5E74` : `\u6298\u5BFF ${-v} \u5E74`);
-  }
-  if (eff.merit) {
-    const v = Math.round(eff.merit * qMerit);
-    state2.merit = (state2.merit || 0) + v;
-    notes.push(`\u9053\u884C ${v > 0 ? "+" : ""}${v}`);
-  }
-  if (eff.wu) {
-    const v = Math.round(eff.wu * qWu);
-    l.wu += v;
-    notes.push(`\u609F +${v}`);
-  }
-  if (eff.karma) {
-    l.karma = Math.max(0, (l.karma || 0) + eff.karma);
-    notes.push(`\u4E1A ${eff.karma > 0 ? "+" : ""}${eff.karma}`);
-  }
-  if (eff.trib) {
-    const v = Math.round(eff.trib * qTrib * 100) / 100;
-    l.tribBoost = (l.tribBoost || 0) + v;
-    notes.push("\u4ECA\u5929\u8FD9\u4E00\u5173\uFF0C\u538B\u5F97\u4F4F\u4E00\u4E9B");
-  }
-  if (eff.guard) {
-    l.guard = (l.guard || 0) + eff.guard;
-    notes.push("\u6709\u4E1C\u897F\u66FF\u4F60\u6321\u7740");
-  }
-  if (eff.dao && ctx2 === "seclude") {
-    l.secBonus = (l.secBonus || 0) + eff.dao;
-    notes.push("\u8FD9\u4E00\u95ED\uFF0C\u5165\u5F97\u6DF1\u4E9B");
-  }
-  if (eff.risk && ctx2 === "seclude") {
-    l.secRisk = (l.secRisk || 0) + eff.risk;
-    notes.push("\u5FC3\u91CC\u9759\u4E0B\u6765\u4E86");
-  }
-  if (eff.travel && ctx2 === "travel") {
-    l.expSave = (l.expSave || 0) + eff.travel;
-    notes.push("\u8DEF\u4E0A\u5C11\u8D70\u4E00\u5E74");
-  }
-  if (eff.cost) {
-    const c = eff.cost;
-    const costMul = qualityMul(quality, "cost");
-    if (c.span) {
-      const v = Math.max(1, Math.round(c.span * costMul));
-      l.span -= v;
-      notes.push(`\u6298\u5BFF ${v} \u5E74`);
-    }
-    if (c.karma) {
-      l.karma = Math.max(0, (l.karma || 0) + c.karma);
-      notes.push(`\u4E1A +${c.karma}`);
-    }
-    if (c.merit) {
-      state2.merit = Math.max(0, (state2.merit || 0) - c.merit);
-      notes.push(`\u9053\u884C -${c.merit}`);
-    }
-  }
-  return notes;
-}
-function use(state2, id, ctx2 = "any") {
-  const gate = canUse(state2, id, ctx2);
-  if (!gate.ok) return { ok: false, why: gate.why };
-  const it = BY_ID[id];
-  const l = ensureItems(state2);
-  take(state2, id, 1);
-  const q = l.itemQ && l.itemQ[id] || l.pillGrade || "\u4E2D\u54C1";
-  const notes = applyEff(state2, it.eff || {}, ctx2, q);
-  log6(state2, it.kind === "charm" ? "omen" : "deed", `\u4F60\u7528\u4E86${it.name}\u3002${q !== "\u4E2D\u54C1" ? `\uFF08${q}\uFF09` : ""}`);
-  return { ok: true, item: it, notes, text: it.text || "", quality: q };
-}
-function recipeItem(recipe) {
-  if (!recipe) return null;
-  const want = String(recipe.name || "").replace(/[（(].*$/, "");
-  const hit = ALL_ITEMS.find((it) => it.name === want);
-  if (hit) return hit.id;
-  if (recipe.out && recipe.out.id === "pill") return "pill";
-  if (recipe.out && recipe.out.id === "charm") return "charm";
-  return null;
-}
-function owned(state2) {
-  ensureItems(state2);
-  const l = ensure(state2);
-  const groups = { pill: [], charm: [], array: [], other: [] };
-  for (const it of ALL_ITEMS) {
-    const n2 = (l.items[it.id] || 0) + (l.bag[it.id] || 0);
-    if (n2 > 0) (groups[it.kind] = groups[it.kind] || []).push({ item: it, n: n2 });
-  }
-  groups.other = BAG_ORDER.filter((k) => !["pill", "charm"].includes(k)).map((k) => ({ key: k, n: l.bag[k] || 0, item: ITEMS[k] })).filter((x) => x.n > 0);
-  return groups;
-}
-
-// src/data_arts.js
-var ARTS = [
-  /* ---------------- 一阶 · 闭一年 ---------------- */
-  {
-    id: "shouyi",
-    name: "\u5B88\u4E00\u8BC0",
-    tier: 1,
-    kind: "\u4FEE\u884C",
-    from: "\u6B8B\u5377\u7B2C\u4E00\u9875\uFF0C\u53EA\u6709\u56DB\u4E2A\u5B57\uFF1A\u5B88\u4E00\uFF0C\u52FF\u6563\u3002",
-    text: "\u4F60\u628A\u8FD9\u56DB\u4E2A\u5B57\u56BC\u4E86\u5F88\u4E45\u3002\u540E\u6765\u5165\u5B9A\uFF0C\u5FF5\u5934\u4E00\u6563\u5C31\u60F3\u8D77\u5B83\u3002",
-    eff: { seclude: 0.08 },
-    effText: "\u95ED\u5173\u6BCF\u5E74\u9053\u884C +8%"
-  },
-  {
-    id: "tuna",
-    name: "\u5410\u7EB3\u6CD5",
-    tier: 1,
-    kind: "\u4F53\u9B44",
-    from: "\u6B8B\u5377\u4E0A\u662F\u51E0\u884C\u5410\u7EB3\u7684\u8282\u594F\uFF0C\u88AB\u866B\u86C0\u6389\u4E86\u5927\u534A\u3002",
-    text: "\u4F60\u7167\u7740\u5269\u4E0B\u7684\u51E0\u884C\u7EC3\u3002\u7EC3\u5230\u7B2C\u4E09\u591C\uFF0C\u53D1\u73B0\u81EA\u5DF1\u4E0D\u7528\u60F3\u7740\u547C\u5438\u4E86\u3002",
-    eff: { hp: 12, regen: 1.4 },
-    effText: "\u6C14\u8840\u4E0A\u9650 +12 \xB7 \u6BCF\u5E74\u56DE\u8840 +40%"
-  },
-  /* ---------------- 二阶 · 闭三年 ---------------- */
-  {
-    id: "jianyi",
-    name: "\u5251\u610F",
-    tier: 2,
-    kind: "\u6218\u529B",
-    from: "\u7EB8\u4E0A\u6CA1\u6709\u56FE\uFF0C\u53EA\u6709\u4E00\u9053\u659C\u7740\u5212\u8FC7\u53BB\u7684\u58A8\u75D5\u3002",
-    text: "\u4F60\u628A\u90A3\u9053\u58A8\u75D5\u8BB0\u5728\u773C\u775B\u91CC\u3002\u51FA\u624B\u7684\u65F6\u5019\uFF0C\u624B\u4F1A\u81EA\u5DF1\u627E\u90A3\u6761\u7EBF\u3002",
-    eff: { power: 0.18 },
-    effText: "\u6218\u529B +18%"
-  },
-  {
-    id: "guixi",
-    name: "\u9F9F\u606F",
-    tier: 2,
-    kind: "\u5BFF\u5143",
-    from: "\u6B8B\u5377\u6700\u540E\u4E00\u6BB5\u662F\u7A7A\u7684\uFF0C\u53EA\u5728\u8FB9\u4E0A\u5199\u4E86\u4E2A\u300C\u606F\u300D\u5B57\u3002",
-    text: "\u4F60\u5B66\u4F1A\u628A\u4E00\u53E3\u6C14\u62C9\u5F97\u5F88\u957F\u3002\u957F\u5230\u522B\u4EBA\u4EE5\u4E3A\u4F60\u5728\u6253\u5750\uFF0C\u5176\u5B9E\u4F60\u5728\u7701\u547D\u3002",
-    eff: { pillSpan: 2, pen: 0.7 },
-    effText: "\u6BCF\u9897\u4E39\u591A\u7EED 2 \u5E74 \xB7 \u6298\u5BFF\u7C7B\u60E9\u7F5A \u221230%"
-  },
-  {
-    id: "jingxin",
-    name: "\u9759\u5FC3\u5492",
-    tier: 2,
-    kind: "\u5FC3\u6027",
-    from: "\u4E00\u6BB5\u5492\u6587\uFF0C\u5FF5\u51FA\u6765\u542C\u4E0D\u6E05\uFF0C\u5199\u4E0B\u6765\u53EA\u6709\u4E09\u53E5\u3002",
-    text: "\u5FF5\u5230\u7B2C\u4E09\u53E5\uFF0C\u7ECF\u8109\u91CC\u90A3\u4E9B\u522B\u4EBA\u7684\u58F0\u97F3\u5C31\u9000\u8FDC\u4E86\u3002",
-    eff: { fire: 0.6, craft: 0.04 },
-    effText: "\u95ED\u5173\u8D70\u706B\u7387 \u221240% \xB7 \u70BC\u5668\u70BC\u7B26\u5931\u8D25\u7387 \u22124%"
-  },
-  /* ---------------- 三阶 · 闭五年 ---------------- */
-  {
-    id: "wuxing",
-    name: "\u4E94\u884C\u5F52\u4E00",
-    tier: 3,
-    kind: "\u4FEE\u884C",
-    from: "\u6B8B\u5377\u88AB\u70E7\u6389\u4E86\u4E09\u5206\u4E4B\u4E8C\uFF0C\u5269\u4E0B\u7684\u90E8\u5206\u5728\u8BB2\u4E00\u4EF6\u4E0D\u53EF\u80FD\u7684\u4E8B\u3002",
-    text: "\u4F60\u82B1\u4E86\u4E94\u5E74\u624D\u660E\u767D\uFF1A\u5B83\u4E0D\u662F\u6559\u4F60\u591A\u4F1A\u4E00\u6837\uFF0C\u662F\u6559\u4F60\u522B\u518D\u5206\u90A3\u4E48\u6E05\u3002",
-    eff: { seclude: 0.18, trib: 0.06 },
-    effText: "\u95ED\u5173\u6BCF\u5E74\u9053\u884C +18% \xB7 \u6E21\u52AB +6%"
-  },
-  {
-    id: "taixi",
-    name: "\u80CE\u606F",
-    tier: 3,
-    kind: "\u4F53\u9B44",
-    from: "\u8FD9\u4E00\u9875\u4E0A\u7684\u5B57\u662F\u53CD\u7684\uFF0C\u8981\u5BF9\u7740\u5149\u624D\u8BFB\u5F97\u51FA\u6765\u3002",
-    text: "\u4F60\u5B66\u4F1A\u4E86\u56DE\u5230\u8FD8\u6CA1\u51FA\u751F\u65F6\u7684\u90A3\u79CD\u547C\u5438\u3002\u547D\u77ED\u4E00\u70B9\uFF0C\u4E5F\u625B\u5F97\u4F4F\u3002",
-    eff: { hp: 35, regen: 2, pen: 0.6 },
-    effText: "\u6C14\u8840\u4E0A\u9650 +35 \xB7 \u6BCF\u5E74\u56DE\u8840 \xD72 \xB7 \u6298\u5BFF\u7C7B\u60E9\u7F5A \u221240%"
-  },
-  {
-    id: "jianzun",
-    name: "\u5251\u9053\u72EC\u5C0A",
-    tier: 3,
-    kind: "\u6218\u529B",
-    from: "\u6B8B\u5377\u4E0A\u6CA1\u6709\u5B57\uFF0C\u662F\u4E00\u67C4\u5251\u7684\u5F71\u5B50\uFF0C\u5370\u5728\u7EB8\u4E0A\u70E7\u7A7F\u4E86\u3002",
-    text: "\u4F60\u628A\u90A3\u67C4\u5F71\u5B50\u770B\u4E86\u4E94\u5E74\u3002\u4E94\u5E74\u540E\u4F60\u62D4\u5251\uFF0C\u5251\u6BD4\u4F60\u5148\u52A8\u3002",
-    eff: { power: 0.35, trib: 0.03 },
-    effText: "\u6218\u529B +35% \xB7 \u6E21\u52AB +3%"
-  }
-];
-var SECT_ARTS = [
-  {
-    id: "wenhuo",
-    name: "\u6587\u706B\u8BC0",
-    tier: 1,
-    kind: "\u624B\u827A",
-    sect: "dan",
-    from: "\u4E39\u971E\u957F\u8001\u6559\u4F60\u7684\u7B2C\u4E00\u4EF6\u4E8B\u4E0D\u662F\u914D\u836F\uFF0C\u662F\u770B\u706B\u3002",
-    text: "\u706B\u5927\u4E00\u5206\uFF0C\u4E39\u5C31\u82E6\u3002\u706B\u5C0F\u4E00\u5206\uFF0C\u4E39\u5C31\u751F\u3002\u4F60\u770B\u706B\u770B\u4E86\u5F88\u591A\u5E74\u3002",
-    eff: { craft: 0.06, pillSpan: 1 },
-    effText: "\u70BC\u4E39\u5931\u8D25\u7387 \u22126% \xB7 \u6BCF\u9897\u4E39\u591A\u7EED 1 \u5E74"
-  },
-  {
-    id: "yibi",
-    name: "\u4E00\u7B14\u6210\u7B26",
-    tier: 1,
-    kind: "\u624B\u827A",
-    sect: "fu",
-    from: "\u5356\u7B26\u7684\u4EBA\u8BF4\uFF1A\u7B26\u4E0D\u662F\u753B\u51FA\u6765\u7684\uFF0C\u662F\u4E00\u53E3\u6C14\u5199\u5230\u5E95\u3002",
-    text: "\u4F60\u5B66\u4F1A\u4E86\u4E0D\u505C\u7B14\u3002\u505C\u4E00\u6B21\uFF0C\u7B26\u5C31\u6B7B\u4E86\u3002",
-    eff: { craft: 0.06, trib: 0.02 },
-    effText: "\u5236\u7B26\u5931\u8D25\u7387 \u22126% \xB7 \u6E21\u52AB +2%"
-  },
-  {
-    id: "jiugong",
-    name: "\u4E5D\u5BAB\u6B65",
-    tier: 1,
-    kind: "\u624B\u827A",
-    sect: "zhen",
-    from: "\u8DDB\u5B50\u8BA9\u4F60\u5728\u4ED6\u5E03\u7684\u9635\u91CC\u8D70\u4E86\u4E00\u591C\uFF0C\u8D70\u9519\u4E00\u6B65\u5C31\u70B8\u3002",
-    text: "\u4F60\u540E\u6765\u4E0D\u7528\u770B\u4E5F\u77E5\u9053\uFF0C\u54EA\u4E00\u683C\u662F\u7A7A\u7684\u4E86\u3002",
-    eff: { craft: 0.06, fire: 0.85 },
-    effText: "\u5E03\u9635\u5931\u8D25\u7387 \u22126% \xB7 \u95ED\u5173\u8D70\u706B\u7387 \u221215%"
-  }
-];
-var PATH_ART = { dan: "wenhuo", fu: "yibi", zhen: "jiugong" };
-var ELDER_ART = { dan: "jingxin", jian: "jianyi", zhi: "guixi" };
-var ALL_ARTS = ARTS.concat(SECT_ARTS);
-
-// src/arts.js
-function ensureArts(state2) {
-  const l = ensure(state2);
-  if (!l.arts) l.arts = {};
-  if (l.artFrag === void 0 || l.artFrag === null) l.artFrag = 0;
-  if (!l.artBonus) recalc(state2);
-  return l;
-}
-function recalc(state2) {
-  const l = ensure(state2);
-  const b = { seclude: 0, trib: 0, power: 0, hp: 0, regen: 1, pillSpan: 0, pen: 1, fire: 1, craft: 0, n: 0 };
-  Object.keys(l.arts || {}).forEach((id) => {
-    const a = ALL_ARTS.find((x) => x.id === id);
-    if (!a) return;
-    b.n += 1;
-    const e = a.eff || {};
-    b.seclude += e.seclude || 0;
-    b.trib += e.trib || 0;
-    b.power += e.power || 0;
-    b.hp += e.hp || 0;
-    b.pillSpan += e.pillSpan || 0;
-    b.craft += e.craft || 0;
-    if (e.regen) b.regen *= e.regen;
-    if (e.pen) b.pen = Math.min(b.pen, e.pen);
-    if (e.fire) b.fire = Math.min(b.fire, e.fire);
-  });
-  b.seclude = Math.min(0.4, b.seclude);
-  b.trib = Math.min(0.15, b.trib);
-  b.power = Math.min(0.5, b.power);
-  b.hp = Math.min(60, b.hp);
-  b.regen = Math.min(3, b.regen);
-  b.craft = Math.min(0.12, b.craft);
-  l.artBonus = b;
-  return b;
-}
-function grant(state2, id, how) {
-  const l = ensureArts(state2);
-  if (!id || l.arts[id]) return null;
-  const a = ALL_ARTS.find((x) => x.id === id);
-  if (!a) return null;
-  l.arts[id] = { tier: a.tier, year: l.year, from: how || "" };
-  recalc(state2);
-  const line = how === "sect" ? `\u5E08\u7236\u628A\u300A${a.name}\u300B\u4F20\u7ED9\u4E86\u4F60\u3002\u4ED6\u8BF4\uFF1A\u8FD9\u4E00\u95E8\uFF0C\u522B\u62FF\u53BB\u6362\u94B1\u3002` : `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5F97\u4E86\u300A${a.name}\u300B\u3002`;
-  log6(state2, "deed", line);
-  return a;
-}
-function awardFromPath(state2, path) {
-  return grant(state2, PATH_ART[path], "sect");
-}
-function awardFromElder(state2, elderId) {
-  return grant(state2, ELDER_ART[elderId], "elder");
-}
-function owned2(state2) {
-  const l = ensureArts(state2);
-  return Object.keys(l.arts).map((id) => {
-    const a = ALL_ARTS.find((x) => x.id === id);
-    if (!a) return null;
-    return { ...a, year: l.arts[id].year, tier: l.arts[id].tier || a.tier };
-  }).filter(Boolean).sort((x, y2) => x.year - y2.year);
-}
-
-// src/craft.js
-TEACHERS.xie = DARK_TEACHER;
-for (const card of DARK_CARDS) PATH_CARDS.push(card);
-var MATERIALS = [...DAN_MATERIALS, ...CRAFT_MATERIALS, ...DARK_MATERIALS];
-var RECIPES2 = [...DAN_RECIPES, ...CRAFT_RECIPES, ...DARK_RECIPES];
-var MAT = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
-var REC = Object.fromEntries(RECIPES2.map((r) => [r.id, r]));
-var PATH_KEYS = ["dan", "fu", "zhen"];
-var ADV_KEY = "shu";
-var ADV_NAME = "\u8DEF\u4E0A\u9047\u89C1\u7684\u6B8B\u9875";
-var GRADE_ORDER = ["\u4E0B\u54C1", "\u4E2D\u54C1", "\u4E0A\u54C1", "\u6781\u54C1", "\u5929\u7075\u6839"];
-var clamp2 = (x, a, b) => Math.min(b, Math.max(a, x));
-var roll = (p) => Math.random() < p;
-function ensureCraft(state2) {
-  const l = ensure(state2);
-  if (!l.craft || typeof l.craft !== "object") l.craft = {};
-  const c = l.craft;
-  if (!c.paths) c.paths = {};
-  if (!c.mats) c.mats = {};
-  if (!c.known) c.known = {};
-  if (!c.made) c.made = {};
-  if (!c.saw) c.saw = {};
-  if (!c.failed) c.failed = {};
-  if (!c.tries) c.tries = {};
-  if (!c.adv) c.adv = {};
-  for (const p of Object.keys(c.made)) {
-    if (c.tries[p] == null) c.tries[p] = c.made[p];
-  }
-  return c;
-}
-function gradeAtLeast(state2, need) {
-  const s = state2.spirit || {};
-  const have = GRADE_ORDER.indexOf(s.gradeName);
-  const want = GRADE_ORDER.indexOf(need);
-  if (have < 0 || want < 0) return false;
-  return have >= want;
-}
-function reqOk(state2, req = {}) {
-  const l = ensure(state2);
-  const s = state2.spirit || {};
-  const c = ensureCraft(state2);
-  if (req.any && !req.any.some((r) => reqOk(state2, r))) return false;
-  if (req.yearMin && l.year < req.yearMin) return false;
-  if (req.yearMax && l.year > req.yearMax) return false;
-  if (req.roots && req.roots.length) {
-    const own = [s.element, s.subElement].filter(Boolean);
-    if (!req.roots.some((r) => own.includes(r))) return false;
-  }
-  if (req.gradeAtLeast && !gradeAtLeast(state2, req.gradeAtLeast)) return false;
-  if (req.bond) {
-    for (const [k, v] of Object.entries(req.bond)) if ((bondOf(state2, k) || 0) < v) return false;
-  }
-  if (req.flags) {
-    for (const f of req.flags) if (!flagOf(state2, f)) return false;
-  }
-  if (req.knows) {
-    for (const k of req.knows) if (!c.known[k]) return false;
-  }
-  if (req.touched && !req.touched.some((k) => touchedOf(state2, k) > 0)) return false;
-  if (req.wuMin && l.wu < req.wuMin) return false;
-  if (req.traits) {
-    const t = (s.traits || []).map((x) => x.id);
-    if (!req.traits.some((x) => t.includes(x))) return false;
-  }
-  if (req.leftMax != null && yearsLeft(state2) > req.leftMax) return false;
-  if (req.karmaMin != null && (l.karma || 0) < req.karmaMin) return false;
-  return true;
-}
-var hasPath2 = (state2, p) => !!ensureCraft(state2).paths[p];
-var teacherOf = (state2, p) => {
-  const rec = ensureCraft(state2).paths[p];
-  return rec ? TEACHERS[rec.teacher] || null : null;
-};
-function learnPath(state2, p, teacher) {
-  const c = ensureCraft(state2);
-  if (c.paths[p]) return false;
-  const l = ensure(state2);
-  const t = teacher || p;
-  const dark = !!(TEACHERS[t] && TEACHERS[t].dark);
-  c.paths[p] = { at: l.year, teacher: t, track: dark ? "dark" : "orth" };
-  c.made[p] = c.made[p] || 0;
-  c.tries[p] = c.tries[p] || 0;
-  record(state2, "paths", p);
-  if (!dark) {
-    const a = awardFromPath(state2, p);
-    if (a) c.gift = { id: a.id, name: a.name, year: l.year };
-  }
-  return true;
-}
-var trackOf = (state2, p) => (ensureCraft(state2).paths[p] || {}).track || null;
-function applyEff2(state2, eff = {}) {
-  if (eff.track && eff.learn) {
-    const c0 = ensureCraft(state2);
-    c0.paths[eff.learn] = c0.paths[eff.learn] || { at: ensure(state2).year, teacher: "xie" };
-    c0.paths[eff.learn].track = eff.track;
-    record(state2, "paths", eff.learn);
-  }
-  if (eff.learn) {
-    const p = eff.learn;
-    const ok = learnPath(state2, p, p);
-    if (ok) {
-      log6(state2, "deed", `\u7B2C ${ensure(state2).year} \u5E74\uFF0C\u4F60\u62DC\u5165${PATH_NAMES[p] ? PATH_NAMES[p].name : p}\u95E8\u4E0B\u3002`);
-    }
-  }
-  if (eff.bond) for (const [k, v] of Object.entries(eff.bond)) bond(state2, k, v);
-  if (eff.wu) ensure(state2).wu += eff.wu;
-  if (eff.karma) ensure(state2).karma += eff.karma;
-  if (eff.items) for (const it of eff.items) {
-    addItem2(state2, it.id, it.n || 1);
-    if (it.id === "charm") mindDo(state2, "craft_fu", 1);
-    if (it.id === "pill") mindDo(state2, "brew", 1);
-  }
-  if (eff.know) for (const k of [].concat(eff.know)) {
-    ensureCraft(state2).known[k] = ensure(state2).year;
-    const kn = KNOWLEDGE.find((x) => x.id === k);
-    if (kn) log6(state2, "omen", `\u4F60\u77E5\u9053\u4E86${kn.name}\u3002`);
-  }
-  if (eff.log) log6(state2, eff.log[0], eff.log[1]);
-}
-function asEventCard(card) {
-  return {
-    ...card,
-    act: null,
-    card: "path",
-    // 选项一旦选了，这条机缘才算用掉：没选（关掉面板/被别的事打断）下次还会遇见他
-    opts: card.opts.map((o) => ({
-      t: o.t,
-      res: o.res,
-      cond: (s) => reqOk(s, o.req || {}),
-      fx: (s) => {
-        const c = ensureCraft(s);
-        c.saw[card.id] = 1;
-        if (card.path === ADV_KEY) {
-          c.adv[card.id] = ensure(s).year;
-          record(s, "adv", card.id);
-        }
-        applyEff2(s, o.eff || {});
-      }
-    }))
-  };
-}
-function advOpen(state2, card) {
-  const know = card.opts.map((o) => o.eff && o.eff.know).find(Boolean);
-  if (know) {
-    const k = KNOWLEDGE.find((x) => x.id === know);
-    if (k && PATH_KEYS.includes(k.path)) return hasPath2(state2, k.path);
-  }
-  return PATH_KEYS.some((p) => hasPath2(state2, p));
-}
-function advOwned(state2) {
-  const c = ensureCraft(state2);
-  return Object.keys(c.adv).map((id) => {
-    const card = PATH_CARDS.find((x) => x.id === id);
-    return { id, year: c.adv[id], title: card ? card.title : id };
-  }).sort((a, b) => a.year - b.year);
-}
-function drawPathCard(state2, sceneId) {
-  const c = ensureCraft(state2);
-  if (ensure(state2).year < 20) return null;
-  for (const card of PATH_CARDS) {
-    if (card.path !== ADV_KEY && hasPath2(state2, card.path)) continue;
-    if (c.saw[card.id]) continue;
-    if (card.scenes && !card.scenes.includes(sceneId)) continue;
-    if (card.path === ADV_KEY && !advOpen(state2, card)) continue;
-    if (!card.dark && (ensure(state2).karma || 0) >= 3) continue;
-    if (!reqOk(state2, card.req || {})) continue;
-    return asEventCard(card);
-  }
-  return null;
-}
-var matCount = (state2, id) => ensureCraft(state2).mats[id] || 0;
-function addMat(state2, id, n2 = 1) {
-  ensureCraft(state2).mats[id] = matCount(state2, id) + n2;
-}
-function takeMat(state2, id, n2 = 1) {
-  const c = ensureCraft(state2);
-  if ((c.mats[id] || 0) < n2) return false;
-  c.mats[id] -= n2;
-  if (c.mats[id] <= 0) delete c.mats[id];
-  return true;
-}
-function matsOwned(state2) {
-  const c = ensureCraft(state2);
-  return Object.keys(c.mats).filter((id) => MAT[id]).map((id) => ({ ...MAT[id], n: c.mats[id] }));
-}
-var PLACE_ALIAS = {
-  gate: ["gate", "plaza"],
-  library: ["library", "map"],
-  sword: ["sword"],
-  alchemy: ["alchemy"],
-  forest: ["forest"],
-  realm: ["realm"],
-  fu: ["fu"],
-  zhen: ["zhen"],
-  tribulation: ["tribulation"]
-};
-var placeMats = (sceneId) => {
-  const ids = PLACE_ALIAS[sceneId] || [sceneId];
-  return MATERIALS.filter((m) => ids.some((x) => m.from.includes(x)));
-};
-function matSources(id) {
-  const m = MAT[id];
-  if (!m) return [];
-  const out2 = [];
-  for (const pid of Object.keys(PLACE_ALIAS)) {
-    if (placeMats(pid).some((x) => x.id === id)) {
-      const nm = PLACE_NAME[pid];
-      if (nm && !out2.includes(nm)) out2.push(nm);
-    }
-  }
-  return out2;
-}
-function gatherSpots() {
-  return Object.keys(PLACE_ALIAS).filter((pid) => placeMats(pid).length).map((pid) => ({ id: pid, name: PLACE_NAME[pid], mats: placeMats(pid) }));
-}
-function neededMats(state2) {
-  const need = {};
-  for (const r of recipesFor(state2, null)) {
-    for (const [id, n2] of Object.entries(r.need || {})) need[id] = (need[id] || 0) + n2 - matCount(state2, id);
-  }
-  return Object.keys(need).filter((id) => need[id] > 0 && MAT[id]);
-}
-function gather(state2, sceneId) {
-  const l = ensure(state2);
-  const pool = placeMats(sceneId);
-  if (!pool.length) return { ok: false, why: "\u8FD9\u91CC\u6CA1\u6709\u80FD\u5E26\u8D70\u7684\u4E1C\u897F\u3002" };
-  spend(state2, 1);
-  const got = [];
-  const want = neededMats(state2).filter((id) => pool.some((m) => m.id === id));
-  let extra;
-  if (want.length) {
-    const id = want[Math.floor(Math.random() * want.length)];
-    addMat(state2, id, 1);
-    got.push(id);
-    extra = roll(0.35) ? 1 : 0;
-  } else {
-    extra = roll(0.35) ? 2 : 1;
-  }
-  for (let i = 0; i < extra; i++) {
-    const bag2 = pool.filter((m) => !got.includes(m.id));
-    if (!bag2.length) break;
-    const total = bag2.reduce((a, m) => a + (m.w || 1), 0);
-    let r = Math.random() * total;
-    let pickM = bag2[0];
-    for (const m of bag2) {
-      r -= m.w || 1;
-      if (r <= 0) {
-        pickM = m;
-        break;
-      }
-    }
-    addMat(state2, pickM.id, 1);
-    got.push(pickM.id);
-  }
-  const kn = tryFindKnowledge(state2, sceneId);
-  const names = got.map((id) => MAT[id].name).join("\u3001");
-  log6(state2, "deed", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5728${PLACE_NAME[sceneId] || "\u5C71\u4E0A"}\u53D6\u4E86${names}\u3002`);
-  return { ok: true, got, names, years: 1, know: kn };
-}
-var PLACE_NAME = {
-  gate: "\u5C71\u95E8\u524D",
-  map: "\u5C71\u9053",
-  plaza: "\u5E7F\u573A",
-  library: "\u85CF\u7ECF\u9601",
-  forest: "\u8FF7\u96FE\u68EE\u6797",
-  alchemy: "\u4E39\u623F\u540E\u5C71",
-  sword: "\u5251\u51A2\u77F3\u7F1D",
-  realm: "\u79D8\u5883\u95E8\u8FB9",
-  tribulation: "\u6E21\u52AB\u53F0\u8FB9",
-  fu: "\u7B26\u5C71",
-  zhen: "\u9635\u7A9F"
-};
-function tryFindKnowledge(state2, place, force = 0) {
-  const c = ensureCraft(state2);
-  const list = KNOWLEDGE.filter((k2) => !c.known[k2.id] && (k2.from || []).includes(place));
-  if (!list.length) return null;
-  if (!force && !roll(0.16)) return null;
-  const k = list[Math.floor(Math.random() * list.length)];
-  c.known[k.id] = ensure(state2).year;
-  log6(state2, "omen", `\u4F60\u77E5\u9053\u4E86${k.name}\uFF1A${k.text}`);
-  return k;
-}
-function recipeKnown(state2, r) {
-  const c = ensureCraft(state2);
-  if (!hasPath2(state2, r.path)) return false;
-  const gift = c.gift && c.gift.recipes;
-  if (Array.isArray(gift) && gift.includes(r.id)) return true;
-  if (c.known[r.id]) return true;
-  if (!r.known) return false;
-  if (r.known.via === "dark") return trackOf(state2, r.path) === "dark";
-  if (r.known.via === "teacher") return hasPath2(state2, r.path) && trackOf(state2, r.path) !== "dark";
-  return !!c.known[r.known.key];
-}
-var RECIPE_YEARS = { 1: 1, 2: 2, 3: 4 };
-function canLearnRecipe(state2, r) {
-  const c = ensureCraft(state2);
-  if (!hasPath2(state2, r.path)) return { ok: false, why: "\u4F60\u8FD8\u6CA1\u5165\u8FD9\u4E00\u95E8\u3002" };
-  if (c.known[r.id]) return { ok: false, why: "\u8FD9\u5F20\u4F60\u5DF2\u7ECF\u4F1A\u4E86\u3002" };
-  const tier = pathTier(state2, r.path);
-  if ((r.tier || 1) > tier) return { ok: false, why: `\u5148\u628A\u8FD9\u4E00\u95E8\u505A\u5230\u300C${TIER_NAME2[tier] || ""}\u300D\uFF0C\u624D\u770B\u5F97\u61C2\u8FD9\u4E00\u5F20\u3002` };
-  if ((ensure(state2).wu || 0) < 1) return { ok: false, why: "\u609F\u6027\u4E0D\u591F\uFF08\u8981 1 \u70B9\uFF09\u3002" };
-  return { ok: true, years: RECIPE_YEARS[r.tier || 1] || 1 };
-}
-function learnRecipe(state2, r) {
-  const chk = canLearnRecipe(state2, r);
-  if (!chk.ok) return chk;
-  const c = ensureCraft(state2);
-  const l = ensure(state2);
-  spend(state2, chk.years);
-  l.wu = Math.max(0, (l.wu || 0) - 1);
-  c.known[r.id] = l.year;
-  log6(state2, "deed", `\u4F60\u82B1\u4E86 ${chk.years} \u5E74\uFF0C\u628A\u300A${r.name}\u300B\u6284\u8FDB\u5FC3\u91CC\u3002`);
-  return { ok: true, years: chk.years };
-}
-function allRecipesFor(state2, path) {
-  return RECIPES2.filter((r) => !path || r.path === path);
-}
-function recipesFor(state2, path) {
-  return RECIPES2.filter((r) => (!path || r.path === path) && recipeKnown(state2, r));
-}
-function pathTier(state2, p) {
-  const c = ensureCraft(state2);
-  const n2 = c.tries[p] || 0;
-  if (!c.paths[p]) return 0;
-  if (n2 >= 9) return 3;
-  if (n2 >= 4) return 2;
-  return 1;
-}
-var TIER_NAME2 = { 0: "\u672A\u5165\u95E8", 1: "\u5165\u95E8", 2: "\u719F\u624B", 3: "\u7CBE\u901A" };
-function pathProgress(state2, p) {
-  const c = ensureCraft(state2);
-  const n2 = c.tries[p] || 0;
-  const tier = pathTier(state2, p);
-  const next2 = tier >= 3 ? null : tier === 1 ? 4 - n2 : 9 - n2;
-  return { tier, made: c.made[p] || 0, failed: c.failed[p] || 0, tries: n2, next: next2 };
-}
-function needDetail(state2, r) {
-  return Object.entries(r.need || {}).map(([id, n2]) => ({
-    id,
-    name: (MAT[id] || {}).name || id,
-    need: n2,
-    have: matCount(state2, id),
-    ok: matCount(state2, id) >= n2
-  }));
-}
-function failRate(state2, r) {
-  const l = ensure(state2);
-  const s = state2.spirit || {};
-  const tier = pathTier(state2, r.path);
-  let f = r.fail || 0.2;
-  f -= (tier - 1) * 0.05;
-  if (r.path === "dan") {
-    if (s.element === "fire") f -= 0.04;
-    if ((s.traits || []).some((t) => t.id === "danxin")) f -= 0.04;
-  }
-  if (r.path === "fu") {
-    if (s.element === "metal" || s.element === "water") f -= 0.03;
-  }
-  if (r.path === "zhen") {
-    if ((s.traits || []).some((t) => t.id === "shenshi")) f -= 0.04;
-    if (s.element === "earth") f -= 0.03;
-  }
-  f -= Math.min(0.12, l.artBonus && l.artBonus.craft || 0);
-  f += Math.min(0.08, (l.karma || 0) * 0.02);
-  if (yearsLeft(state2) <= 15) f += 0.03;
-  return clamp2(f, 0.03, 0.6);
-}
-function canCraft(state2, rid) {
-  const r = REC[rid];
-  if (!r) return { ok: false, why: "\u6CA1\u6709\u8FD9\u4E2A\u914D\u65B9\u3002" };
-  if (!hasPath2(state2, r.path)) return { ok: false, why: "\u4F60\u8FD8\u6CA1\u5165\u8FD9\u4E00\u95E8\u3002" };
-  if (!recipeKnown(state2, r)) return { ok: false, why: "\u4F60\u4E0D\u77E5\u9053\u600E\u4E48\u8D77\u624B\u3002" };
-  const need = needDetail(state2, r);
-  const lack = need.filter((x) => !x.ok);
-  if (lack.length) {
-    const list = lack.map((x) => {
-      const src = matSources(x.id).join("/");
-      return `${x.name}\xD7${x.need - x.have}${src ? `\uFF08${src}\uFF09` : ""}`;
-    });
-    return { ok: false, why: `\u8FD8\u5DEE\uFF1A${list.join("\u3001")}` };
-  }
-  return { ok: true };
-}
-function masteryGift(state2, p) {
-  const c = ensureCraft(state2);
-  const g = c.giftMastery || (c.giftMastery = {});
-  if (g[p]) return null;
-  if (pathTier(state2, p) < 3) return null;
-  const top = RECIPES2.filter((r) => r.path === p && (r.tier || 1) >= 3).sort((a, b) => (b.tier || 1) - (a.tier || 1))[0];
-  if (!top) return null;
-  g[p] = 1;
-  c.known[top.id] = ensure(state2).year;
-  record(state2, "recipes", top.id);
-  return top;
-}
-function craft(state2, rid) {
-  const r = REC[rid];
-  const ok = canCraft(state2, rid);
-  if (!ok.ok) return { ok: false, why: ok.why };
-  const l = ensure(state2);
-  const c = ensureCraft(state2);
-  const fail2 = failRate(state2, r);
-  for (const [id, n2] of Object.entries(r.need || {})) takeMat(state2, id, n2);
-  spend(state2, r.years || 1);
-  c.tries[r.path] = (c.tries[r.path] || 0) + 1;
-  const bad = roll(fail2);
-  if (bad) {
-    c.failed[r.path] = (c.failed[r.path] || 0) + 1;
-    log6(state2, "omen", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60${PATH_NAMES[r.path].name}\u574F\u4E86\u4E00\u7089\uFF1A${r.name}\u3002`);
-    return { ok: true, bad: true, msg: r.failText || "\u574F\u4E86\u3002", rid, fail: fail2 };
-  }
-  c.made[r.path] = (c.made[r.path] || 0) + 1;
-  record(state2, "recipes", r.id);
-  const bump = { \u4E0B\u54C1: "\u4E2D\u54C1", \u4E2D\u54C1: "\u4E0A\u54C1", \u4E0A\u54C1: "\u6781\u54C1", \u6781\u54C1: "\u6781\u54C1" };
-  const baseQ = r.out.quality || "\u4E2D\u54C1";
-  const fine = roll(0.18 + (pathTier(state2, r.path) - 1) * 0.06) ? bump[baseQ] || baseQ : baseQ;
-  const outId = recipeItem(r) || r.out.id;
-  add(state2, outId, r.out.n || 1, fine);
-  if (r.out.id === "pill") notePill2(state2, fine);
-  if (r.cost) applyCost(state2, r.cost);
-  const dark = trackOf(state2, r.path) === "dark";
-  log6(
-    state2,
-    dark ? "omen" : "deed",
-    `\u7B2C ${l.year} \u5E74\uFF0C\u4F60${PATH_NAMES[r.path].name}\u6210\u4E86${r.name}\uFF08${fine}\uFF09\u3002`
-  );
-  const gift = masteryGift(state2, r.path);
-  if (gift) {
-    log6(state2, "omen", `\u4F60${PATH_NAMES[r.path].name}\u5230\u5934\u4E86\u3002\u6709\u4EBA\u628A\u300A${gift.name}\u300B\u6309\u5728\u4F60\u624B\u8FB9\uFF1A\u300C\u8FD9\u5F20\uFF0C\u6211\u5F53\u5E74\u662F\u6284\u4E86\u5341\u5E74\u3002\u300D`);
-  }
-  return {
-    ok: true,
-    bad: false,
-    msg: r.okText || "\u6210\u4E86\u3002",
-    rid,
-    item: outId,
-    n: r.out.n || 1,
-    quality: fine,
-    fail: fail2,
-    cost: r.cost || null,
-    gift: gift ? { id: gift.id, name: gift.name, tier: gift.tier || 1 } : null
-  };
-}
-function harvest(state2, sceneId) {
-  const l = ensure(state2);
-  const pool = MATERIALS.filter((m) => m.id.startsWith("m_d_") && m.from.includes(sceneId));
-  if (!pool.length) return { ok: false, why: "\u8FD9\u91CC\u6CA1\u6709\u53EF\u4EE5\u53D6\u7684\u4E1C\u897F\u3002" };
-  spend(state2, 1);
-  const got = [];
-  const n2 = roll(0.4) ? 2 : 1;
-  for (let i = 0; i < n2; i++) {
-    const bag2 = pool.filter((m) => !got.includes(m.id));
-    if (!bag2.length) break;
-    const total = bag2.reduce((a, m) => a + (m.w || 1), 0);
-    let r = Math.random() * total;
-    let pickM = bag2[0];
-    for (const m of bag2) {
-      r -= m.w || 1;
-      if (r <= 0) {
-        pickM = m;
-        break;
-      }
-    }
-    addMat(state2, pickM.id, 1);
-    got.push(pickM.id);
-  }
-  const names = got.map((id) => MAT[id].name).join("\u3001");
-  log6(state2, "evil", `\u7B2C ${l.year} \u5E74\uFF0C\u4F60\u5728${PLACE_NAME[sceneId] || "\u5C71\u4E0A"}\u53D6\u4E86${names}\u3002`);
-  return { ok: true, got, names, years: 1 };
-}
-function applyCost(state2, cost = {}) {
-  const l = ensure(state2);
-  if (cost.karma) l.karma += cost.karma;
-  if (cost.span) l.span -= cost.span;
-  if (cost.bondAll) {
-    for (const id of Object.keys(l.npc || {})) {
-      if ((l.npc[id] || 0) > 0) bond(state2, id, cost.bondAll);
-    }
-  }
-}
-function tribBonus(state2) {
-  const c = ensureCraft(state2);
-  let add2 = 0;
-  if (c.paths.dan) add2 += 0.02 + Math.min(0.02, (c.made.dan || 0) * 4e-3);
-  if (c.paths.fu) add2 += 0.015;
-  if (c.paths.zhen) add2 += 0.015;
-  return Math.min(0.07, add2);
-}
-
 // src/observe.js
 function hash2(s) {
   let h = 2166136261;
@@ -28082,9 +29054,9 @@ function drawDiscipleCard(state2) {
   const gap = l.year - (l.disciple.lastEv || l.disciple.at) || 0;
   const chance3 = gap >= 8 ? 0.75 : gap >= 5 ? 0.45 : 0.15;
   if (Math.random() > chance3) return null;
-  const seen = l.disciple.lseen || (l.disciple.lseen = {});
+  const seen2 = l.disciple.lseen || (l.disciple.lseen = {});
   const cands = DISCIPLE_EVENTS.filter((e2) => {
-    if (seen[e2.id]) return false;
+    if (seen2[e2.id]) return false;
     return (e2.stage || [0]).includes(l.disciple.stage || 0);
   });
   const e = pick3(cands);
@@ -28375,6 +29347,9 @@ ${travelForecast(state2)}`;
 var DIR = "./assets/voice/bgm/";
 var TRACKS = ["bgm-1", "bgm-2", "bgm-3", "bgm-4", "bgm-5", "bgm-6"];
 var ENDING = "ending";
+function musicLevel() {
+  return audioLevels().music * 0.85;
+}
 var running = false;
 var pick4 = "random";
 var track = null;
@@ -28539,6 +29514,9 @@ function schedule() {
   }
   timer = setTimeout(schedule, 260);
 }
+function synthGain() {
+  return level <= 0 ? 0 : 0.55 * Math.max(0.4, level / 0.42);
+}
 function startSynth() {
   if (running) return true;
   const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
@@ -28561,7 +29539,7 @@ function startSynth() {
   wet.gain.value = 0.42;
   convolver.connect(wet);
   wet.connect(master2);
-  master2.gain.setTargetAtTime(0.55 * Math.max(0.4, level / 0.42), ac.currentTime, 2);
+  master2.gain.setTargetAtTime(synthGain(), ac.currentTime, 2);
   running = true;
   pos = 0;
   nextBeatTime = ac.currentTime + 0.35;
@@ -28718,8 +29696,11 @@ setInterval(() => {
 }, 4e3);
 function start(opts = {}) {
   if (opts.pick !== void 0) pick4 = opts.pick;
-  if (opts.level !== void 0) level = opts.level;
-  if (running) return true;
+  level = musicLevel();
+  if (running) {
+    setLevel(level);
+    return true;
+  }
   ending = false;
   try {
     const name = pickTrack();
@@ -28780,6 +29761,17 @@ function setPick(p) {
   } catch {
   }
 }
+function setLevel(l = musicLevel()) {
+  const n2 = Number(l);
+  level = Math.max(0, Math.min(1, Number.isFinite(n2) ? n2 : musicLevel()));
+  if (ac && master2) master2.gain.setTargetAtTime(synthGain(), ac.currentTime, 0.4);
+  if (!running) return;
+  try {
+    if (mode === "battle") fadeTo(battleA, Math.min(1, level * 1.1), 400);
+    else fadeTo(peaceA, level, 400);
+  } catch {
+  }
+}
 function stop() {
   running = false;
   mode = "peace";
@@ -28795,6 +29787,9 @@ function playing() {
 }
 function trackCount() {
   return TRACKS.length;
+}
+if (typeof window !== "undefined") {
+  subscribeAudioSettings(() => setLevel(musicLevel()));
 }
 
 // src/data_shop.js
@@ -28911,219 +29906,6 @@ function buyJuan(state2) {
   return { ok: true, price, n: l.juan };
 }
 
-// src/battle.js
-function newBattle(opts) {
-  const { name, hp, atk, portrait = "", plate = false, danger = 0, depth = 0 } = opts;
-  const foe = Number.isFinite(danger) ? foePower({ danger }, depth) : Math.max(6, Math.round((atk || 8) * 1.6));
-  const foeHp = Number.isFinite(danger) ? foeHpOf(foe) : Math.max(12, Math.round(hp || 30));
-  return {
-    name,
-    portrait,
-    plate,
-    seed: Math.floor(Math.random() * 7),
-    // 一场之内定下来的口味：同一头兽每次撞你的说法不重样，也不会在同一场里翻来覆去
-    enemyHp: foeHp,
-    enemyMax: foeHp,
-    foe,
-    // 它的战力：算伤害用，踏阵削的也是这个
-    enemyAtk: foe,
-    danger,
-    turn: 0,
-    log: [],
-    over: null
-    // 'win' | 'lose' | 'flee'
-  };
-}
-var SWORD_STANCE = [
-  (n2) => `\u4F60\u6A2A\u5251\u626B\u8FC7\u53BB\uFF0C\u5212\u5F00\u5B83\u808B\u4FA7\u4E00\u9053\u53E3\u5B50\u3002\uFF08${n2}\uFF09`,
-  (n2) => `\u659C\u5288\u7684\u4E00\u5251\u780D\u5728\u5B83\u80A9\u80CC\u4E4B\u95F4\uFF0C\u9707\u5F97\u4F60\u864E\u53E3\u53D1\u9EBB\u3002\uFF08${n2}\uFF09`,
-  (n2) => `\u62A2\u534A\u6B65\u7A81\u523A\uFF0C\u5251\u5C16\u8FDB\u53BB\u534A\u5C3A\uFF0C\u62BD\u51FA\u65F6\u5E26\u51FA\u4E00\u7EBF\u8840\u3002\uFF08${n2}\uFF09`
-];
-function act(state2, b, kind) {
-  const out2 = { text: "", dmg: 0, heal: 0 };
-  if (b.over) return out2;
-  const my2 = powerOf(state2);
-  const sw = swing(my2);
-  if (kind === "sword") {
-    const crit = Math.random() < 0.18;
-    const swB = sw + (b.atkBonus || 0);
-    const dmg = Math.max(1, Math.round(swB * (0.85 + Math.random() * 0.35) * (crit ? 1.8 : 1)));
-    b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
-    out2.dmg = dmg;
-    out2.crit = crit;
-    out2.text = crit ? `\u4E00\u5251\u65A9\u5728\u5B83\u9888\u4FA7\uFF0C\u8840\u6E85\u4E86\u4F60\u534A\u8EAB\u3002\uFF08\u66B4\u51FB ${dmg}\uFF09` : SWORD_STANCE[b.turn % 3](dmg);
-  } else if (kind === "fu") {
-    if (!count(state2, "charm")) {
-      out2.text = "\u888B\u91CC\u7684\u7B26\u7528\u5B8C\u4E86\u3002";
-      return out2;
-    }
-    take(state2, "charm", 1);
-    const dmg = Math.round((sw + (b.atkBonus || 0)) * 1.5 + 10 + Math.random() * 8);
-    b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
-    out2.dmg = dmg;
-    out2.text = `\u4F60\u6296\u5F00\u4E00\u5F20\u7B26\uFF0C\u8D34\u5728\u5B83\u8EAB\u4E0A\u3002\u7B26\u7EB8\u70E7\u5C3D\uFF0C\u5B83\u9000\u4E86\u534A\u6B65\u3002\uFF08${dmg}\uFF09`;
-  } else if (kind === "herb") {
-    if (!count(state2, "herb")) {
-      out2.text = "\u6CA1\u6709\u836F\u4E86\u3002";
-      return out2;
-    }
-    if (hpOf(state2) >= hpMax(state2)) {
-      out2.text = "\u6C14\u8840\u6CA1\u7F3A\uFF0C\u751F\u836F\u5148\u7559\u7740\u3002";
-      return out2;
-    }
-    take(state2, "herb", 1);
-    const healed = heal(state2, 8);
-    out2.heal = healed;
-    out2.text = healed ? `\u4F60\u54AC\u4E86\u4E24\u53E3\u751F\u836F\uFF0C\u82E6\u5F97\u820C\u6839\u53D1\u9EBB\u3002\uFF08\u6C14\u8840 +${healed}\uFF09` : "\u836F\u56BC\u788E\u4E86\uFF0C\u53EF\u4F60\u5DF2\u7ECF\u4E0D\u9700\u8981\u5B83\u3002";
-  } else if (kind === "dan") {
-    if (!count(state2, "pill")) {
-      out2.text = "\u6CA1\u6709\u4E39\u4E86\u3002";
-      return out2;
-    }
-    if (hpOf(state2) >= hpMax(state2)) {
-      out2.text = "\u6C14\u8840\u6CA1\u7F3A\uFF0C\u8FD9\u9897\u4E39\u5148\u7559\u7740\u3002";
-      return out2;
-    }
-    take(state2, "pill", 1);
-    const healed = heal(state2, Math.max(18, Math.round(hpMax(state2) * 0.2)));
-    out2.heal = healed;
-    out2.text = healed ? `\u4F60\u54AC\u788E\u4E00\u9897\u4E39\uFF0C\u8840\u6C14\u7FFB\u4E0A\u6765\u3002\uFF08\u6C14\u8840 +${healed}\uFF09` : "\u4E39\u541E\u4E0B\u53BB\u4E86\uFF0C\u53EF\u4F60\u5DF2\u7ECF\u4E0D\u9700\u8981\u5B83\u3002";
-  } else if (kind === "art") {
-    const arts = [];
-    if (hasPath2(state2, "fu")) arts.push("fu");
-    if (hasPath2(state2, "zhen")) arts.push("zhen");
-    if (hasPath2(state2, "dan")) arts.push("dan");
-    if (!arts.length) {
-      out2.text = "\u4F60\u8FD8\u6CA1\u6709\u5B66\u8FC7\u4EFB\u4F55\u4E00\u95E8\u624B\u6BB5\u3002";
-      return out2;
-    }
-    const pick6 = arts[b.turn % arts.length];
-    if (pick6 === "fu") {
-      const dmg = Math.round((sw + (b.atkBonus || 0)) * 1.25 + my2 * 0.1);
-      b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
-      out2.dmg = dmg;
-      out2.text = `\u4F60\u4EE5\u6307\u70B9\u7A7A\uFF0C\u753B\u4E86\u4E00\u9053\u865A\u7B26\u3002\u7B26\u6210\u5373\u71C3\uFF0C\u706B\u820C\u5377\u8FC7\u53BB\u3002\uFF08${dmg}\uFF09`;
-    } else if (pick6 === "zhen") {
-      b.foe = Math.max(6, b.foe - 5);
-      b.enemyAtk = b.foe;
-      out2.text = "\u4F60\u9000\u534A\u6B65\uFF0C\u811A\u4E0B\u4E00\u8E0F\uFF0C\u9635\u7EB9\u4ECE\u978B\u5E95\u94FA\u5F00\u3002\u5B83\u7684\u52A8\u4F5C\u6162\u4E86\u4E0B\u6765\u3002\uFF08\u5B83\u6218\u529B \u22125\uFF09";
-    } else {
-      const healed = heal(state2, Math.max(10, Math.round(hpMax(state2) * 0.1)));
-      const dmg = Math.max(2, Math.round(sw * 0.45 + (b.atkBonus || 0)));
-      b.enemyHp = Math.max(b.noEdge ? 1 : 0, b.enemyHp - dmg);
-      out2.heal = healed;
-      out2.dmg = dmg;
-      out2.text = `\u4E39\u6C14\u4ECE\u638C\u5FC3\u6563\u51FA\u53BB\uFF0C\u542B\u7740\u4E00\u70B9\u836F\u529B\u3002\uFF08\u6C14\u8840 +${healed}\uFF0C\u654C ${dmg}\uFF09`;
-    }
-  } else if (kind === "flee") {
-    const p = Math.max(0.15, 0.55 - b.danger * 0.5);
-    if (Math.random() < p) {
-      b.over = "flee";
-      out2.text = "\u4F60\u9000\u8FDB\u96FE\u91CC\u3002\u5B83\u6CA1\u6709\u8FFD\u3002";
-      return out2;
-    }
-    out2.text = "\u4F60\u8F6C\u8EAB\u60F3\u8D70\uFF0C\u5B83\u6BD4\u4F60\u5FEB\u3002";
-  }
-  if (b.enemyHp <= 0) {
-    b.over = "win";
-    out2.text += "\u3000\u5B83\u5012\u4E86\u3002";
-    return out2;
-  }
-  if (b.noEdge && b.enemyHp <= 1) {
-    b.over = "win";
-    out2.text += "\u3000\u5B83\u722C\u8D77\u6765\uFF0C\u8DD1\u4E86\u3002";
-    return out2;
-  }
-  return out2;
-}
-var FOE_HIT = {
-  water: [
-    "\u5B83\u4ECE\u6C34\u91CC\u7FFB\u8EAB\u649E\u4E0A\u6765\uFF0C\u6E7F\u51B7\u987A\u7740\u9AA8\u5934\u5F80\u91CC\u94BB",
-    "\u5B83\u4E00\u5C3E\u626B\u5728\u4F60\u5C0F\u817F\u4E0A\uFF0C\u4F60\u534A\u4E2A\u8EAB\u5B50\u8DCC\u8FDB\u6F6D\u6C34",
-    "\u5B83\u5F20\u53E3\u54AC\u4F4F\u4F60\u7684\u5251\uFF0C\u6C34\u82B1\u6E85\u4E86\u6EE1\u8138"
-  ],
-  poison: [
-    "\u5B83\u80CC\u4E0A\u8113\u5305\u4E00\u9F13\uFF0C\u4E00\u56E2\u7D2B\u96FE\u55B7\u5230\u4F60\u8138\u4E0A",
-    "\u5B83\u820C\u5934\u4E00\u5F39\uFF0C\u7C98\u7269\u64E6\u8FC7\u4F60\u624B\u81C2\uFF0C\u76AE\u8089\u5F53\u573A\u5C31\u6728\u4E86",
-    "\u5B83\u903C\u5F97\u4F60\u540E\u9000\uFF0C\u8165\u751C\u7684\u6C14\u5473\u7CCA\u4F4F\u6EE1\u53E3"
-  ],
-  heavy: [
-    "\u5B83\u538B\u8FC7\u6765\uFF0C\u50CF\u4E00\u5835\u4F1A\u52A8\u7684\u5899",
-    "\u5B83\u4E00\u811A\u8E0F\u4E0B\uFF0C\u77F3\u9636\u88C2\u4E86\uFF0C\u4F60\u88AB\u9707\u5F97\u8033\u4E2D\u53D1\u9E23",
-    "\u5B83\u62FF\u80A9\u649E\u4F60\uFF0C\u4F60\u628A\u5251\u6A2A\u5728\u5C0F\u81C2\u4E0A\u624D\u6CA1\u98DE\u51FA\u53BB"
-  ],
-  bone: [
-    "\u5B83\u4F4E\u5934\u7528\u89D2\u6311\u4F60\uFF0C\u94C3\u94DB\u8FD8\u662F\u4E0D\u54CD",
-    "\u5B83\u56DB\u8E44\u4E00\u9519\uFF0C\u89D2\u4ECE\u4F60\u808B\u4E0B\u64E6\u8FC7\u53BB",
-    "\u5B83\u8F6C\u8EAB\u518D\u649E\uFF0C\u9AA8\u5934\u78B0\u7740\u9AA8\u5934\uFF0C\u54CD\u5F97\u5F88"
-  ],
-  mist: [
-    "\u96FE\u5148\u52A8\u4E86\uFF0C\u7136\u540E\u624D\u662F\u5B83",
-    "\u5B83\u4ECE\u4F60\u80CC\u540E\u7684\u96FE\u91CC\u4F38\u51FA\u6765\uFF0C\u5148\u51C9\u7684\u662F\u540E\u9888",
-    "\u5F71\u5B50\u957F\u4E86\u4E00\u5BF8\uFF0C\u90A3\u4E00\u5BF8\u6B63\u597D\u843D\u5728\u4F60\u8EAB\u4E0A"
-  ],
-  beast: [
-    "\u5B83\u6251\u4E0A\u6765\uFF0C\u4F60\u4E3E\u5251\u53BB\u6321",
-    "\u5B83\u7ED5\u534A\u6B65\u518D\u649E\uFF0C\u649E\u5728\u4F60\u5C0F\u81C2\u4E0A",
-    "\u5B83\u76F4\u633A\u633A\u538B\u8FC7\u6765\uFF0C\u4F60\u9000\u4E86\u4E24\u5927\u6B65",
-    "\u5B83\u722A\u5B50\u64E6\u8FC7\u8170\u4FA7\uFF0C\u8863\u89D2\u7559\u5728\u4E86\u5B83\u624B\u91CC"
-  ],
-  human: [
-    "\u4ED6\u5251\u8D70\u5F97\u5FEB\uFF0C\u4F60\u53EA\u770B\u89C1\u8896\u53E3\u4E00\u52A8",
-    "\u4ED6\u4E00\u638C\u62CD\u5728\u4F60\u62A4\u8155\u4E0A\uFF0C\u864E\u53E3\u4E00\u70ED",
-    "\u4ED6\u62A2\u4E86\u534A\u6B65\uFF0C\u8098\u5C16\u649E\u8FDB\u4F60\u808B\u4E0B",
-    "\u4ED6\u6307\u5C16\u5728\u4F60\u80A9\u4E0A\u4E00\u642D\uFF0C\u534A\u8FB9\u8EAB\u5B50\u8DDF\u7740\u53D1\u9EBB"
-  ]
-};
-function foeHitLine(b) {
-  const kind = b.kind || b.beast && b.beast.kind;
-  const pool = FOE_HIT[kind] || (b.beast ? FOE_HIT.beast : FOE_HIT.human);
-  const i = ((b.seed || 0) + (b.hitN || 0)) % pool.length;
-  b.hitN = (b.hitN || 0) + 1;
-  return pool[i];
-}
-function enemyTurn(state2, b) {
-  const out2 = { text: "", dmg: 0, dead: false };
-  if (b.over) return out2;
-  b.turn += 1;
-  const my2 = powerOf(state2);
-  const hpm = hpMax(state2);
-  if (b.enemyMiss) {
-    b.enemyMiss = false;
-    out2.text = "\u5B83\u5728\u9635\u91CC\u7ED5\u4E86\u4E00\u5708\uFF0C\u6251\u4E86\u4E2A\u7A7A\u3002";
-    return out2;
-  }
-  const hits = b.turn % 3 === 0 ? 2 : 1;
-  const foeDown = Math.max(1, b.foe - (b.enemyAtkDown || 0));
-  let total = 0;
-  for (let i = 0; i < hits; i += 1) {
-    total += boutHurt(my2, foeDown, hpm) * (0.8 + Math.random() * 0.4);
-  }
-  let reduced = Math.max(1, Math.round(total));
-  let absorbed = 0;
-  if (b.guard > 0) {
-    absorbed = Math.min(b.guard, reduced);
-    b.guard -= absorbed;
-    reduced -= absorbed;
-  }
-  if (reduced <= 0) {
-    out2.text = `\u62A4\u4F53\u66FF\u4F60\u6321\u4F4F\u4E86\u8FD9\u4E00\u4E0B\u3002\uFF08\u62A4\u4F53 \u2212${absorbed}\uFF0C\u5269 ${b.guard}\uFF09`;
-    if (b.guard <= 0) out2.text += "\u3000\u62A4\u4F53\u6563\u4E86\u3002";
-    return out2;
-  }
-  const res = hurt(state2, reduced, `\u6597${b.name}`);
-  out2.dmg = res.dmg;
-  out2.dead = res.dead;
-  const shield = absorbed ? `\u62A4\u4F53\u6321\u4F4F ${absorbed}\uFF0C` : "";
-  const hit = foeHitLine(b);
-  out2.text = hits > 1 ? `${shield}${hit}\uFF0C\u7B2C\u4E8C\u4E0B\u7D27\u8DDF\u7740\u5230\u3002\uFF08\u6C14\u8840 \u2212${res.dmg}\uFF09` : `${shield}${hit}\u3002\uFF08\u6C14\u8840 \u2212${res.dmg}\uFF09`;
-  if (res.dead) {
-    b.over = "lose";
-    out2.text += "\u3000\u89C6\u7EBF\u9ED1\u4E86\u4E0B\u53BB\u3002";
-  }
-  return out2;
-}
-
 // src/data_dsl.js
 var DSL_POOL = [
   { id: "d_litie", name: "\u674E\u94C1", cult: "\u7EC3\u6C14\u4E94\u5C42", root: "\u91D1\u7075\u6839", weapon: "\u7F3A\u53E3\u9614\u5251", relic: "\u94C1\u58F3\u7B26", relicKind: "guard", pill: "\u56DE\u6C14\u4E39", tier: 0, bias: 0.02 },
@@ -29222,7 +30004,7 @@ function healPhase() {
   if (D.b.over) D.phase = D.round + 1 >= D.list.length ? "done" : "rest";
 }
 function foeName2(p) {
-  return p.shadow ? `\u9ED1\u5F71 \xB7 ${p.name}` : `\u9ED1\u5F71 \xB7 ${p.name}`;
+  return p.shadow === false ? p.name : `\u9ED1\u5F71 \xB7 ${p.name}`;
 }
 function beginRound(state2) {
   if (!D || D.round + 1 >= D.list.length) {
@@ -29326,6 +30108,12 @@ async function fight(state2) {
       sub: `${p.cult} \xB7 ${p.root} \xB7 ${p.weapon}`,
       hp: Math.max(1, Math.round(b.enemyHp)),
       atk: Math.max(1, Math.round(b.enemyAtk || b.foe || 6)),
+      // 文字回合里法宝给的护体 / 必闪 / 削攻，浮层里也得跟着走，
+      // 否则同一件法宝点「出手」和点「上台·拔剑」是两种效果。
+      guard: Math.max(0, Math.round(b.guard || 0)),
+      relicMiss: !!b.relicMiss,
+      atkDown: Math.max(0, Math.round(b.enemyAtkDown || 0)),
+      myAtkBonus: Math.max(0, Math.round(b.atkBonus || 0)),
       kind: "peer"
     }
   });
@@ -29817,7 +30605,7 @@ function randomBeast(rng = Math.random, opts = {}) {
 var ELEMENT_SKILLS = {
   metal: [
     { id: "m1", name: "\u5E9A\u91D1\u5251\u6C14", icon: "\u91D1", dmg: 1.7, cd: 2, desc: "\u4E00\u5251\u8D2F\u51FA\uFF0C\u91D1\u6C14\u88C2\u77F3\u3002", line: "\u5251\u6C14\u4E00\u7EBF\uFF0C\u77F3\u58C1\u5148\u54CD\u3002" },
-    { id: "m2", name: "\u91D1\u8EAB", icon: "\u5B88", heal: 0.12, guard: 2, cd: 4, desc: "\u56DE\u4E00\u53E3\u6C14\uFF0C\u6321\u4E0B\u4E24\u51FB\u3002", line: "\u91D1\u6C14\u9644\u9AA8\uFF0C\u6574\u4E2A\u4EBA\u6C89\u4E86\u4E00\u5BF8\u3002" }
+    { id: "m2", name: "\u91D1\u8EAB", icon: "\u5B88", heal: 0.12, guard: 2, cd: 4, desc: "\u56DE\u4E00\u53E3\u6C14\uFF0C\u62A4\u4F53 20\u3002", line: "\u91D1\u6C14\u9644\u9AA8\uFF0C\u6574\u4E2A\u4EBA\u6C89\u4E86\u4E00\u5BF8\u3002" }
   ],
   wood: [
     { id: "w1", name: "\u7F20\u85E4\u5492", icon: "\u6728", dmg: 1.25, poison: 3, cd: 2, desc: "\u85E4\u8513\u7F20\u4F4F\u5B83\uFF0C\u6BD2\u5F80\u91CC\u8D70\u3002", line: "\u77F3\u7F1D\u91CC\u957F\u51FA\u85E4\uFF0C\u5148\u7F20\u4F4F\u7684\u662F\u5B83\u7684\u817F\u3002" },
@@ -29833,7 +30621,7 @@ var ELEMENT_SKILLS = {
   ],
   earth: [
     { id: "e1", name: "\u843D\u77F3", icon: "\u571F", dmg: 1.5, stun: 1, cd: 3, desc: "\u77F3\u9876\u584C\u4E00\u5757\uFF0C\u628A\u5B83\u7838\u61F5\u3002", line: "\u5934\u9876\u7684\u77F3\u5C51\u5148\u843D\uFF0C\u7136\u540E\u624D\u662F\u77F3\u5934\u3002" },
-    { id: "e2", name: "\u539A\u571F", icon: "\u539A", heal: 0.18, guard: 2, cd: 4, desc: "\u56DE\u6C14\uFF0C\u6321\u4E0B\u4E24\u51FB\u3002", line: "\u811A\u4E0B\u7684\u571F\u5F80\u4E0A\u6258\u4E86\u4E00\u5BF8\u3002" }
+    { id: "e2", name: "\u539A\u571F", icon: "\u539A", heal: 0.18, guard: 2, cd: 4, desc: "\u56DE\u6C14\uFF0C\u62A4\u4F53 20\u3002", line: "\u811A\u4E0B\u7684\u571F\u5F80\u4E0A\u6258\u4E86\u4E00\u5BF8\u3002" }
   ]
 };
 var SWORD_SKILLS = {
@@ -29870,21 +30658,21 @@ function skillsFor2(state2) {
 }
 var BATTLE_ITEMS = {
   pill: { name: "\u65E0\u540D\u4E39", desc: "\u56DE\u4E00\u53E3\u6C14\u8840\u3002", heal: 0.25, line: "\u4E39\u4E38\u54BD\u4E0B\u53BB\uFF0C\u5589\u5499\u91CC\u5148\u70ED\u4E86\u4E00\u4E0B\u3002" },
-  charm: { name: "\u65E0\u540D\u7B26", desc: "\u6321\u4E0B\u4E24\u51FB\u3002", guard: 2, line: "\u7B26\u7EB8\u8D34\u5728\u80F8\u53E3\uFF0C\u7EB8\u8FB9\u81EA\u5DF1\u5377\u8D77\u6765\u3002" },
+  charm: { name: "\u65E0\u540D\u7B26", desc: "\u62A4\u4F53 20\u3002", guard: 2, line: "\u7B26\u7EB8\u8D34\u5728\u80F8\u53E3\uFF0C\u7EB8\u8FB9\u81EA\u5DF1\u5377\u8D77\u6765\u3002" },
   p_huiqi: { name: "\u56DE\u6C14\u4E39", desc: "\u56DE\u4E09\u6210\u6C14\u8840\u3002", heal: 0.3, line: "\u80F8\u53E3\u90A3\u53E3\u6C14\u56DE\u6765\u4E86\u3002" },
   p_xuming: { name: "\u7EED\u547D\u4E39", desc: "\u56DE\u5927\u534A\u6761\u547D\u3002", heal: 0.58, line: "\u5FC3\u8DF3\u6162\u4E0B\u6765\uFF0C\u4F24\u4E5F\u8DDF\u7740\u6162\u4E0B\u6765\u3002" },
-  p_guyuan: { name: "\u56FA\u5143\u4E39", desc: "\u56DE\u6C14\u5E76\u6321\u4E24\u51FB\u3002", heal: 0.1, guard: 2, line: "\u4E39\u7530\u91CC\u50CF\u538B\u4E86\u4E00\u5757\u77F3\u5934\u3002" },
+  p_guyuan: { name: "\u56FA\u5143\u4E39", desc: "\u56DE\u6C14\uFF0C\u62A4\u4F53 20\u3002", heal: 0.1, guard: 2, line: "\u4E39\u7530\u91CC\u50CF\u538B\u4E86\u4E00\u5757\u77F3\u5934\u3002" },
   p_ranxue: { name: "\u71C3\u8840\u4E39", desc: "\u4E0B\u4E00\u51FB\u66F4\u91CD\uFF0C\u81EA\u5DF1\u6389\u4E00\u70B9\u8840\u3002", power: 3, heal: 0.12, selfHurt: 0.08, line: "\u8840\u70E7\u8D77\u6765\uFF0C\u773C\u524D\u7684\u4E1C\u897F\u90FD\u6E05\u695A\u4E86\u4E00\u622A\u3002" },
-  t_zhenhun: { name: "\u9547\u9B42\u7B26", desc: "\u6321\u4E0B\u4E24\u51FB\u3002", guard: 2, line: "\u5FC3\u53E3\u90A3\u70B9\u52A8\u9759\uFF0C\u6309\u4E0B\u53BB\u4E86\u3002" },
+  t_zhenhun: { name: "\u9547\u9B42\u7B26", desc: "\u62A4\u4F53 20\u3002", guard: 2, line: "\u5FC3\u53E3\u90A3\u70B9\u52A8\u9759\uFF0C\u6309\u4E0B\u53BB\u4E86\u3002" },
   t_tishen: { name: "\u66FF\u8EAB\u7B26", desc: "\u95EA\u5F00\u4E0B\u4E00\u51FB\uFF0C\u56DE\u4E00\u70B9\u8840\u3002", dodge: 2, heal: 0.12, line: "\u7B26\u4E0A\u90A3\u4E2A\u5F71\u5B50\u66FF\u4F60\u7AD9\u4E86\u4E00\u4F1A\u513F\u3002" },
   t_chiyan: { name: "\u8D64\u7130\u7B26", desc: "\u70E7\u5B83\u4E00\u4E0B\uFF0C\u706B\u4F1A\u7559\u5728\u4F24\u53E3\u4E0A\u3002", dmg: 0.9, burn: 3, line: "\u706B\u4ECE\u7EB8\u91CC\u94BB\u51FA\u6765\uFF0C\u6CBF\u7740\u5B83\u7684\u6BDB\u70E7\u3002" },
-  t_jinzhong: { name: "\u91D1\u949F\u7B26", desc: "\u6321\u4E0B\u4E09\u51FB\u3002", guard: 3, line: "\u4E00\u5C42\u770B\u4E0D\u89C1\u7684\u949F\u7F69\u4F4F\u4E86\u4F60\u3002" },
+  t_jinzhong: { name: "\u91D1\u949F\u7B26", desc: "\u62A4\u4F53 30\u3002", guard: 3, line: "\u4E00\u5C42\u770B\u4E0D\u89C1\u7684\u949F\u7F69\u4F4F\u4E86\u4F60\u3002" },
   t_pojia: { name: "\u7834\u7532\u7B26", desc: "\u8BA9\u5B83\u865A\u4E09\u56DE\u5408\u3002", weak: 3, line: "\u5B83\u8EAB\u4E0A\u7684\u786C\u58F3\u88C2\u4E86\u4E00\u9053\u3002" },
   x_goufu: { name: "\u52FE\u9B42\u7B26", desc: "\u4F24\u5B83\uFF0C\u4E5F\u6CBE\u4E00\u70B9\u4E1A\u3002", dmg: 1.1, heal: 0.08, karma: 1, line: "\u7B26\u70E7\u5B8C\uFF0C\u4F60\u7684\u624B\u4E5F\u9ED1\u4E86\u4E00\u5757\u3002" },
   a_juling: { name: "\u805A\u7075\u9635", desc: "\u56DE\u6C14\uFF0C\u4E0B\u4E00\u51FB\u66F4\u91CD\u3002", heal: 0.15, power: 2, line: "\u9635\u4E00\u843D\uFF0C\u56DB\u5468\u7684\u7075\u6C14\u5F80\u4F60\u8EAB\u4E0A\u6324\u3002" },
   a_fengling: { name: "\u5C01\u7075\u9635", desc: "\u9547\u4F4F\u5B83\u4E24\u56DE\u5408\u3002", stun: 2, line: "\u9635\u7EBF\u6536\u62E2\uFF0C\u5B83\u7AD9\u5728\u539F\u5730\u52A8\u4E0D\u4E86\u3002" },
   a_mizong: { name: "\u8FF7\u8E2A\u9635", desc: "\u95EA\u5F00\u4E24\u51FB\u3002", dodge: 2, line: "\u9635\u91CC\u7684\u8DEF\u5F00\u59CB\u7ED5\uFF0C\u5B83\u627E\u4E0D\u7740\u4F60\u3002" },
-  a_huchen: { name: "\u62A4\u5C18\u9635", desc: "\u6321\u4E0B\u4E24\u51FB\u3002", guard: 2, line: "\u4E00\u5C42\u8584\u8584\u7684\u5C18\u7F69\u4F4F\u4E86\u4F60\u3002" }
+  a_huchen: { name: "\u62A4\u5C18\u9635", desc: "\u62A4\u4F53 20\u3002", guard: 2, line: "\u4E00\u5C42\u8584\u8584\u7684\u5C18\u7F69\u4F4F\u4E86\u4F60\u3002" }
 };
 function battleItemsFor(state2) {
   const l = ensure(state2);
@@ -30264,7 +31052,7 @@ function processImage(img, src) {
     return src;
   }
   const px2 = data.data;
-  const seen = new Uint8Array(w * h);
+  const seen2 = new Uint8Array(w * h);
   const stack = [];
   const light = (i) => {
     const p = i * 4;
@@ -30279,8 +31067,8 @@ function processImage(img, src) {
   const push2 = (x, y2) => {
     if (x < 0 || y2 < 0 || x >= w || y2 >= h) return;
     const i = y2 * w + x;
-    if (!seen[i]) {
-      seen[i] = 1;
+    if (!seen2[i]) {
+      seen2[i] = 1;
       stack.push(i);
     }
   };
@@ -31096,7 +31884,7 @@ function gridHTML(state2, run) {
     const x = i % W;
     const y2 = Math.floor(i / W);
     const t = run.tiles[i];
-    const seen = run.seen[i];
+    const seen2 = run.seen[i];
     const lit = vis.has(i);
     const isMe = x === run.x && y2 === run.y;
     const sx = Math.floor(x / 2);
@@ -31110,7 +31898,7 @@ function gridHTML(state2, run) {
     });
     let cls = "rm-cell";
     let text = "";
-    if (!seen) cls += " unknown";
+    if (!seen2) cls += " unknown";
     else {
       cls += " seen";
       if (lit) cls += ` lit d${Math.min(4, dd)}`;
@@ -31174,7 +31962,7 @@ function hudHTML(state2, run) {
   const l = ensure(state2);
   const hp = Math.round(hpOf(state2));
   const max = hpMax(state2);
-  const pct = Math.max(0, Math.min(100, hp / Math.max(1, max) * 100));
+  const pct2 = Math.max(0, Math.min(100, hp / Math.max(1, max) * 100));
   const q = questOf(run);
   return `<div class="rm-top">
     <div class="rm-who">
@@ -31182,7 +31970,7 @@ function hudHTML(state2, run) {
       <div><b>${l.name || "\u65E0\u540D"}</b><span>${rankOf(state2).name} \xB7 \u6218\u529B ${powerOf(state2)}</span></div>
     </div>
     <div class="rm-hpbox">
-      <div class="rm-hp"><i data-rm-hp style="width:${pct}%"></i><span data-rm-hp-text>\u6C14\u8840 ${hp}/${max}</span></div>
+      <div class="rm-hp"><i data-rm-hp style="width:${pct2}%"></i><span data-rm-hp-text>\u6C14\u8840 ${hp}/${max}</span></div>
       <div class="rm-meta">\u4FE1\u7269 <b>${run.found}/${run.need}</b> \xB7 \u5947\u9047 ${run.encounters || 0}/${run.encounterTotal || 0} \xB7 \u65A9\u5996 ${run.kills} \xB7 \u6B65 ${run.steps} \xB7 \u7075\u77F3 ${l.lingshi || 0}</div>
     </div>
     <button class="rm-x" data-rm-leave aria-label="\u79BB\u5F00\u79D8\u5883">\xD7</button>
@@ -31529,9 +32317,9 @@ function refresh(wrap, state2) {
   }
   const hp = Math.round(hpOf(state2));
   const max = hpMax(state2);
-  const pct = Math.max(0, Math.min(100, hp / Math.max(1, max) * 100));
+  const pct2 = Math.max(0, Math.min(100, hp / Math.max(1, max) * 100));
   const fill = wrap.querySelector("[data-rm-hp]");
-  if (fill) fill.style.width = `${pct}%`;
+  if (fill) fill.style.width = `${pct2}%`;
   const hpText = wrap.querySelector("[data-rm-hp-text]");
   if (hpText) hpText.textContent = `\u6C14\u8840 ${hp}/${max}`;
   const meta = wrap.querySelector(".rm-meta");
@@ -31926,7 +32714,6 @@ function bind(root, state2, ctx2 = {}) {
 }
 
 // src/trial_marks.js
-var MARK_KEY = "lingxu.trial.marks.v1";
 var MARK_KINDS = ["sword", "abyss", "trial"];
 var MARK_CAP = { sword: 6, abyss: 6, trial: 3 };
 var GRANT_TIERS = {
@@ -31959,7 +32746,7 @@ function grantsOf(marks) {
 var clampMark = (kind, v) => Math.max(0, Math.min(MARK_CAP[kind] || 6, Math.round(Number(v) || 0)));
 function readStore() {
   try {
-    const raw = JSON.parse(localStorage.getItem(MARK_KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(TRAIL_MARKS_KEY) || "null");
     if (!raw || typeof raw !== "object") return { at: 0, marks: zeroMarks() };
     const marks = zeroMarks();
     for (const k of MARK_KINDS) marks[k] = clampMark(k, raw.marks && raw.marks[k]);
@@ -31970,7 +32757,7 @@ function readStore() {
 }
 function writeStore(at2, marks) {
   try {
-    localStorage.setItem(MARK_KEY, JSON.stringify({ at: at2, marks }));
+    localStorage.setItem(TRAIL_MARKS_KEY, JSON.stringify({ at: at2, marks }));
   } catch {
   }
 }
@@ -32080,7 +32867,7 @@ function createFight(state2, foe, opts = {}) {
     statusMul: hasPath2(state2, "fu") ? 1.2 : 1
   };
   fight2.foePower = Math.round(24 + (scaled.danger || 0) * 60 + (scaled.elite ? 6 : 0) + (scaled.boss ? 14 : 0));
-  if (hasPath2(state2, "zhen")) fight2.guard = 1;
+  if (hasPath2(state2, "zhen")) fight2.guard = guardPoints(1);
   return fight2;
 }
 function fleeChance(fight2) {
@@ -32112,9 +32899,12 @@ function damageFoe(fight2, events, n2, opts = {}) {
   if (fight2.foe.hp <= 0) return 0;
   let dmg = Math.max(1, Math.round(n2));
   if (fight2.foe.status.guard > 0 && !opts.ignoreGuard) {
-    dmg = Math.max(1, Math.round(dmg * 0.55));
-    say(events, "\u5B83\u8EAB\u4E0A\u7684\u62A4\u4F53\u6321\u4E86\u4E00\u4E0B\u3002", "dim");
+    const grd = absorbGuard(fight2.foe.status.guard, dmg);
+    fight2.foe.status.guard = grd.guard;
+    if (grd.absorb > 0) say(events, `\u5B83\u8EAB\u4E0A\u7684\u62A4\u4F53\u6321\u4E86 ${grd.absorb}\u3002`, "dim");
+    dmg = grd.left;
   }
+  if (dmg <= 0) return 0;
   fight2.foe.hp = Math.max(0, fight2.foe.hp - dmg);
   push(events, {
     t: "dmg",
@@ -32139,23 +32929,27 @@ function damageMe(fight2, state2, events, n2, opts = {}) {
     return 0;
   }
   let dmg = Math.max(1, Math.round(n2));
-  if (fight2.guard > 0) {
-    dmg = Math.max(1, Math.round(dmg * 0.45));
-    fight2.guard -= 1;
-    say(events, "\u62A4\u4F53\u66FF\u4F60\u6321\u4E0B\u4E86\u5927\u534A\u3002", "dim");
+  const grd = absorbGuard(fight2.guard, dmg);
+  fight2.guard = grd.guard;
+  if (grd.absorb > 0) say(events, `\u62A4\u4F53\u66FF\u4F60\u6321\u4E86 ${grd.absorb}\u3002`, "dim");
+  dmg = grd.left;
+  if (dmg <= 0) {
+    push(events, { t: "guard", who: "me", n: grd.absorb, text: "\u62A4\u4F53\u628A\u8FD9\u4E00\u4E0B\u5168\u63A5\u4F4F\u4E86\u3002" });
+    return 0;
   }
-  const out2 = hurt(state2, dmg);
+  const out2 = hurt(state2, dmg, opts.reason || "\u79D8\u5883\u6597\u6CD5");
   syncMe(fight2, state2);
   push(events, {
     t: "dmg",
     who: "me",
     n: out2.dmg,
+    crit: !!opts.crit,
     text: opts.text || `\u4F60\u6328\u4E86\u4E00\u4E0B\uFF0C\u6C14\u8840 \u2212${out2.dmg}\u3002`
   });
   if (fight2.my.hp <= 0) loseFight2(fight2);
   return out2.dmg;
 }
-function healMe(fight2, state2, events, n2, text) {
+function healMe2(fight2, state2, events, n2, text) {
   const real = heal(state2, Math.max(0, Math.round(n2 * fight2.healMul)));
   syncMe(fight2, state2);
   if (real > 0) push(events, { t: "heal", who: "me", n: real, text: text || `\u6C14\u8840 +${real}\u3002` });
@@ -32191,18 +32985,16 @@ function playerDamage(fight2, state2, mul, opts = {}) {
   const el = state2.spirit && state2.spirit.element || "earth";
   if (el === "fire") dmg *= 1.08;
   if (el === "metal") dmg *= 1.04;
-  const critChance = 0.05 + (state2.spirit && state2.spirit.purity || 0) * 12e-4 + (el === "metal" ? 0.05 : 0);
-  const crit = chance2(fight2.rng, critChance);
-  if (crit) dmg *= el === "metal" ? 1.85 : 1.65;
-  return { dmg: Math.max(1, Math.round(dmg)), crit };
+  const critChance = CRIT_RATE + (state2.spirit && state2.spirit.purity || 0) * 12e-4 + (el === "metal" ? 0.05 : 0);
+  const crit = rollCritWith(fight2.rng, critChance);
+  return { dmg: applyCrit(Math.max(1, Math.round(dmg)), crit), crit };
 }
 function foeDamage(fight2, state2, skill) {
   let dmg = fight2.foe.atk * (skill.dmg || 1) * rnd2(fight2.rng, 0.9, 1.1);
   if (fight2.foe.status.weak > 0) dmg *= 0.72;
-  const critChance = 0.05 + (fight2.elite ? 0.04 : 0) + (fight2.boss ? 0.04 : 0);
-  const crit = chance2(fight2.rng, critChance);
-  if (crit) dmg *= 1.5;
-  return { dmg: Math.max(1, Math.round(dmg)), crit };
+  const critChance = CRIT_RATE + (fight2.elite ? 0.04 : 0) + (fight2.boss ? 0.04 : 0);
+  const crit = rollCritWith(fight2.rng, critChance);
+  return { dmg: applyCrit(Math.max(1, Math.round(dmg)), crit), crit };
 }
 function tickFoe(fight2, state2, events) {
   const st = fight2.foe.status;
@@ -32221,7 +33013,6 @@ function tickFoe(fight2, state2, events) {
   if (st.poison > 0) st.poison -= 1;
   if (st.burn > 0) st.burn -= 1;
   if (st.bleed > 0) st.bleed -= 1;
-  if (st.guard > 0) st.guard -= 1;
   if (fight2.foe.hp <= 0) winFight(fight2, state2);
 }
 function tickMe(fight2, state2, events) {
@@ -32232,7 +33023,7 @@ function tickMe(fight2, state2, events) {
   if (st.bleed > 0) dmg += Math.max(2, Math.round(fight2.my.maxHp * 0.025)) * st.bleed;
   if (dmg > 0) {
     dmg = Math.round(dmg * 0.9);
-    const out2 = hurt(state2, dmg);
+    const out2 = hurt(state2, dmg, "\u79D8\u5883\u6BD2\u706B");
     syncMe(fight2, state2);
     push(events, { t: "dmg", who: "me", n: out2.dmg, kind: "status", text: `\u6BD2\u706B\u5728\u4F60\u8EAB\u4E0A\u8D70\uFF0C\u6C14\u8840 \u2212${out2.dmg}\u3002` });
     if (fight2.my.hp <= 0) loseFight2(fight2);
@@ -32250,7 +33041,7 @@ function useSkill(fight2, state2, events, index) {
   say(events, skill.line || `\u4F60\u4F7F\u51FA\u4E86${skill.name}\u3002`, "skill");
   if (skill.selfHpCost) {
     const n2 = Math.max(1, Math.round(fight2.my.maxHp * skill.selfHpCost));
-    const out2 = hurt(state2, n2);
+    const out2 = hurt(state2, n2, "\u79D8\u5883\u711A\u8840");
     syncMe(fight2, state2);
     push(events, { t: "dmg", who: "me", n: out2.dmg, text: `\u70E7\u7684\u662F\u81EA\u5DF1\u7684\u8840\uFF0C\u6C14\u8840 \u2212${out2.dmg}\u3002` });
     if (fight2.my.hp <= 0) {
@@ -32258,7 +33049,7 @@ function useSkill(fight2, state2, events, index) {
       return { ok: true };
     }
   }
-  if (skill.heal) healMe(fight2, state2, events, fight2.my.maxHp * skill.heal, `\u6C14\u8840 +${Math.round(fight2.my.maxHp * skill.heal)}\u3002`);
+  if (skill.heal) healMe2(fight2, state2, events, fight2.my.maxHp * skill.heal, `\u6C14\u8840 +${Math.round(fight2.my.maxHp * skill.heal)}\u3002`);
   if (skill.cleanse) {
     fight2.my.status.poison = 0;
     fight2.my.status.burn = 0;
@@ -32266,8 +33057,9 @@ function useSkill(fight2, state2, events, index) {
     say(events, "\u6BD2\u706B\u4ECE\u4F24\u53E3\u91CC\u9000\u4E86\u51FA\u53BB\u3002", "good");
   }
   if (skill.guard) {
-    fight2.guard = Math.max(fight2.guard, skill.guard);
-    push(events, { t: "guard", who: "me", n: skill.guard, text: `\u62A4\u4F53 ${skill.guard} \u5C42\u3002` });
+    const n2 = guardPoints(skill.guard);
+    fight2.guard += n2;
+    push(events, { t: "guard", who: "me", n: n2, text: `\u62A4\u4F53 +${n2}\u3002` });
   }
   if (skill.dodge) {
     fight2.dodge = Math.max(fight2.dodge, skill.dodge);
@@ -32309,10 +33101,11 @@ function useBattleItem(fight2, state2, events, id) {
   if (BY_ID[id]) take(state2, id, 1);
   else takeItem(state2, id, 1);
   say(events, fx.line || `\u4F60\u7528\u6389\u4E86${fx.name}\u3002`, "item");
-  if (fx.heal) healMe(fight2, state2, events, fight2.my.maxHp * fx.heal);
+  if (fx.heal) healMe2(fight2, state2, events, fight2.my.maxHp * fx.heal);
   if (fx.guard) {
-    fight2.guard = Math.max(fight2.guard, fx.guard);
-    push(events, { t: "guard", who: "me", n: fx.guard, text: `\u62A4\u4F53 ${fx.guard} \u5C42\u3002` });
+    const n2 = guardPoints(fx.guard);
+    fight2.guard += n2;
+    push(events, { t: "guard", who: "me", n: n2, text: `\u62A4\u4F53 +${n2}\u3002` });
   }
   if (fx.dodge) {
     fight2.dodge = Math.max(fight2.dodge, fx.dodge);
@@ -32332,7 +33125,7 @@ function useBattleItem(fight2, state2, events, id) {
   if (fx.stun) statusFoe(fight2, events, "stun", fx.stun);
   if (fx.selfHurt) {
     const n2 = Math.max(1, Math.round(fight2.my.maxHp * fx.selfHurt));
-    const out2 = hurt(state2, n2);
+    const out2 = hurt(state2, n2, "\u79D8\u5883\u4E39\u529B\u53CD\u566C");
     syncMe(fight2, state2);
     push(events, { t: "dmg", who: "me", n: out2.dmg, text: `\u4E39\u529B\u53CD\u566C\uFF0C\u6C14\u8840 \u2212${out2.dmg}\u3002` });
     if (fight2.my.hp <= 0) loseFight2(fight2);
@@ -32378,9 +33171,10 @@ function playerAct(fight2, state2, action, rng) {
     accepted = !!r.ok;
     if (!r.ok) return { ok: false, events, over: fight2.over, result: fight2.result, why: r.why };
   } else if (action.kind === "guard") {
-    fight2.guard = Math.max(fight2.guard, 1);
-    const healed = healMe(fight2, state2, events, fight2.my.maxHp * 0.04);
-    push(events, { t: "guard", who: "me", n: 1, text: "\u4F60\u6536\u5251\u62A4\u4F4F\u5FC3\u53E3\u3002" });
+    const n2 = guardPoints(1);
+    fight2.guard += n2;
+    const healed = healMe2(fight2, state2, events, fight2.my.maxHp * 0.04);
+    push(events, { t: "guard", who: "me", n: n2, text: `\u4F60\u6536\u5251\u62A4\u4F4F\u5FC3\u53E3\uFF0C\u62A4\u4F53 +${n2}\u3002` });
     say(events, healed > 0 ? "\u4F60\u7A33\u4F4F\u547C\u5438\uFF0C\u7B49\u5B83\u5148\u52A8\u3002" : "\u4F60\u7A33\u4F4F\u547C\u5438\u3002", "dim");
     accepted = true;
   } else if (action.kind === "flee") {
@@ -32438,13 +33232,15 @@ function enemyAct(fight2, state2, rng) {
       if (skill.line) say(events, skill.line, "bad");
       if (skill.heal) healFoe(fight2, events, fight2.foe.maxHp * skill.heal);
       if (skill.guard) {
-        fight2.foe.status.guard = Math.max(fight2.foe.status.guard, skill.guard);
-        push(events, { t: "guard", who: "foe", n: skill.guard, text: "\u5B83\u6536\u4F4F\u4E86\u67B6\u52BF\u3002" });
+        const n2 = guardPoints(skill.guard);
+        fight2.foe.status.guard += n2;
+        push(events, { t: "guard", who: "foe", n: n2, text: `\u5B83\u6536\u4F4F\u4E86\u67B6\u52BF\uFF0C\u62A4\u4F53 +${n2}\u3002` });
       }
       if (skill.dmg) {
         const hit = foeDamage(fight2, state2, skill);
         damageMe(fight2, state2, events, hit.dmg, {
           crit: hit.crit,
+          reason: `\u79D8\u5883\xB7${skill.name}`,
           passiveDodge: myDodge(state2),
           text: hit.crit ? `${skill.name}\u6B63\u4E2D\uFF0C\u4F60\u6C14\u8840 \u2212${hit.dmg}\u3002` : `${skill.name}\u6253\u5728\u4F60\u8EAB\u4E0A\uFF0C\u6C14\u8840 \u2212${hit.dmg}\u3002`
         });
@@ -32458,6 +33254,7 @@ function enemyAct(fight2, state2, rng) {
       const hit = foeDamage(fight2, state2, { dmg: 1 });
       damageMe(fight2, state2, events, hit.dmg, {
         crit: hit.crit,
+        reason: "\u79D8\u5883\xB7\u6251\u51FB",
         passiveDodge: myDodge(state2),
         text: hit.crit ? `\u5B83\u6251\u4E0A\u6765\uFF0C\u6B63\u649E\u5728\u4F60\u80F8\u53E3\uFF0C\u6C14\u8840 \u2212${hit.dmg}\u3002` : `\u5B83\u6251\u4E0A\u6765\uFF0C\u4F60\u6C14\u8840 \u2212${hit.dmg}\u3002`
       });
@@ -33004,8 +33801,8 @@ var GALLERY = [
   "realm8"
 ];
 
-// src/abyss/outerReward.js
-var REWARD_KEY = "lingxu.abyss.reward.v1";
+// src/reward/index.js
+var REWARD_KEY = ABYSS_REWARD_KEY;
 var WEEK_MS = 7 * 24 * 60 * 60 * 1e3;
 var WEEKLY_CAP = { lingshi: 30, wu: 6 };
 function weekIndex(now = Date.now()) {
@@ -33016,6 +33813,7 @@ function zeroItems() {
 }
 function blank(week = weekIndex()) {
   return {
+    schemaVersion: ABYSS_REWARD_VERSION,
     week,
     earnedLingshi: 0,
     earnedWu: 0,
@@ -33037,6 +33835,7 @@ function normalize(raw) {
     return out2;
   };
   const s = {
+    schemaVersion: ABYSS_REWARD_VERSION,
     week: Number(raw.week) || nowWeek,
     earnedLingshi: Math.max(0, Number(raw.earnedLingshi) || 0),
     earnedWu: Math.max(0, Number(raw.earnedWu) || 0),
@@ -33063,7 +33862,7 @@ function readOuterReward() {
 }
 function write2(s) {
   try {
-    localStorage.setItem(REWARD_KEY, JSON.stringify(s));
+    localStorage.setItem(REWARD_KEY, JSON.stringify({ ...s, schemaVersion: ABYSS_REWARD_VERSION }));
   } catch {
   }
 }
@@ -33164,7 +33963,7 @@ var REALM_IDS = REALMS2.map((r) => r.id);
 var REALM_TITLES = Object.fromEntries(REALMS2.map((r) => [r.id, r.title]));
 
 // src/petal/schema.js
-var SAVE_KEY = "lingxu.petal.save.v1";
+var SAVE_KEY2 = "lingxu.petal.save.v1";
 var REWARD_KEY2 = "lingxu.petal.reward.v1";
 var WEEK_MS2 = 7 * 24 * 60 * 60 * 1e3;
 var WEEKLY_CAP2 = { lingshi: 24, wu: 4, herb: 6, charm: 2 };
@@ -33189,14 +33988,27 @@ function writeJson(key, v) {
   }
 }
 function blankSave() {
-  return { best: 0, bestPetals: 0, totalPetals: 0, eggs: [], news: [], realms: [], runs: 0, lastAt: 0 };
+  return {
+    best: 0,
+    bestPetals: 0,
+    totalPetals: 0,
+    eggs: [],
+    news: [],
+    realms: [],
+    runs: 0,
+    lastAt: 0,
+    /* 问山一趟：只留最好的一笔和累计，给下一局一个追的对象 */
+    trial: { bestTime: 0, bestRank: "", bestSeals: 0, clears: 0, runs: 0 }
+  };
 }
 function readSave() {
-  const raw = readJson(SAVE_KEY);
+  const raw = readJson(SAVE_KEY2);
   if (!raw || typeof raw !== "object") return blankSave();
   const eggs = Array.isArray(raw.eggs) ? raw.eggs.filter((id) => EGG_IDS.includes(id)) : [];
   const news = Array.isArray(raw.news) ? raw.news.filter((id) => EGG_IDS.includes(id)) : [];
   const realms = Array.isArray(raw.realms) ? raw.realms.filter((id) => REALM_IDS.includes(id)) : [];
+  const tr = raw.trial && typeof raw.trial === "object" ? raw.trial : {};
+  const num2 = (v) => Math.max(0, Number(v) || 0);
   return {
     best: Math.max(0, Math.floor(Number(raw.best) || 0)),
     bestPetals: Math.max(0, Math.floor(Number(raw.bestPetals) || 0)),
@@ -33205,7 +34017,14 @@ function readSave() {
     news: [...new Set(news)],
     realms: [...new Set(realms)],
     runs: Math.max(0, Math.floor(Number(raw.runs) || 0)),
-    lastAt: Number(raw.lastAt) || 0
+    lastAt: Number(raw.lastAt) || 0,
+    trial: {
+      bestTime: num2(tr.bestTime),
+      bestRank: typeof tr.bestRank === "string" ? tr.bestRank : "",
+      bestSeals: Math.min(9, Math.floor(num2(tr.bestSeals))),
+      clears: Math.floor(num2(tr.clears)),
+      runs: Math.floor(num2(tr.runs))
+    }
   };
 }
 function takeEggNews() {
@@ -33221,7 +34040,7 @@ function eggProgress() {
   return { found: s.eggs.length, total: EGG_IDS.length, ids: [...s.eggs] };
 }
 function writeSave(s) {
-  writeJson(SAVE_KEY, s);
+  writeJson(SAVE_KEY2, s);
 }
 function blankReward(week = weekIndex2()) {
   return { week, earned: zeroRes(), pending: zeroRes(), lastRunAt: 0 };
@@ -33292,6 +34111,7 @@ function claimPetalReward(state2) {
 }
 
 // src/scenes.js
+ensureSerifFont();
 var PORTAL_2D = typeof window !== "undefined" && !!window.__LINGXU_2D_ONLY;
 var SCENES = {
   gate: {
@@ -33445,38 +34265,40 @@ var SCENES = {
   }
 };
 var NAV = ["gate", "map", "plaza", "alchemy", "sword", "realm", "tribulation", "library", "forest", "shop", "fu", "zhen"];
-var SAVE_KEY2 = "lingxu.save.v1";
-var SETTINGS_KEY2 = "lingxu.settings.v1";
-var SLOTS_KEY = "lingxu.slots.v1";
 var SLOT_COUNT = 9;
 var DEFAULT_SETTINGS = {
   skipIntro: false,
   noNarration: false,
   voiceNarration: true,
-  bgm: true,
   bgmPick: "random",
-  sound: true,
-  volume: 50,
-  difficulty: "normal"
+  difficulty: "normal",
+  quality: "auto",
+  ...AUDIO_DEFAULTS
 };
+var QUALITY_NAMES = { auto: "\u81EA\u52A8", high: "\u9AD8", medium: "\u4E2D", low: "\u4F4E" };
 function readSettings() {
   try {
-    const o = JSON.parse(localStorage.getItem(SETTINGS_KEY2) || "{}");
+    const o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
     return Object.assign({}, DEFAULT_SETTINGS, o && typeof o === "object" ? o : {});
   } catch {
     return Object.assign({}, DEFAULT_SETTINGS);
   }
 }
 function writeSettings(o) {
-  try {
-    localStorage.setItem(SETTINGS_KEY2, JSON.stringify(o));
-  } catch {
-  }
+  saveAudioSettings(o);
 }
 function applyTextScale(v) {
   const root = document.documentElement;
   if (v === "small" || v === "large") root.dataset.fs = v;
   else delete root.dataset.fs;
+}
+function applyQuality(v) {
+  const root = document.documentElement;
+  const body = document.body;
+  if (QUALITY_NAMES[v]) root.dataset.quality = v;
+  else delete root.dataset.quality;
+  body.classList.toggle("q-low", v === "low");
+  body.classList.toggle("q-mid", v === "medium");
 }
 function readSlots() {
   try {
@@ -33515,7 +34337,7 @@ function restoreFromLink() {
     const data = JSON.parse(fromB64(raw));
     if (data && data.life && typeof data.life === "object") {
       ensure(data);
-      localStorage.setItem(SAVE_KEY2, JSON.stringify(data));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(migrateSave(data) || data));
     }
   } catch (err) {
     console.warn("\u5B58\u6863\u94FE\u63A5\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8FD9\u4E00\u4E16\u7167\u65E7\u3002", err);
@@ -33528,21 +34350,22 @@ function restoreFromLink() {
 }
 function loadSave() {
   try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY2) || "{}");
-    return raw && typeof raw === "object" ? raw : {};
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+    return migrateSave(raw) || {};
   } catch (err) {
     console.warn("\u5B58\u6863\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8FD9\u4E00\u4E16\u4ECE\u5934\u5F00\u59CB\u3002", err);
     return {};
   }
 }
 restoreFromLink();
-var NEW_LIFE = !localStorage.getItem(SAVE_KEY2);
+var NEW_LIFE = !localStorage.getItem(SAVE_KEY);
 var state = Object.assign(
   { merit: 0, done: {}, spirit: null, sword: null, tribulation: null, life: newLife() },
   loadSave()
 );
 ensure(state);
 applyTextScale(readSettings().textScale);
+applyQuality(readSettings().quality);
 if (NEW_LIFE) {
   state.life.difficulty = readSettings().difficulty;
   try {
@@ -33554,13 +34377,14 @@ if (NEW_LIFE) {
 if (state.sword && !state.life.bag.sword) state.life.bag.sword = state.sword;
 var save = () => {
   try {
-    localStorage.setItem(SAVE_KEY2, JSON.stringify(state));
+    state.saveVersion = SAVE_VERSION;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch (err) {
     const c = state.life && state.life.chronicle;
     if (Array.isArray(c) && c.length > 60) {
       state.life.chronicle = c.slice(-60);
       try {
-        localStorage.setItem(SAVE_KEY2, JSON.stringify(state));
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
         return;
       } catch (err2) {
       }
@@ -33568,7 +34392,6 @@ var save = () => {
     console.warn("\u5B58\u6863\u5199\u4E0D\u8FDB\u53BB\u3002", err);
   }
 };
-var SESSION_KEY = "lingxu.session.v1";
 function readSession() {
   try {
     const o = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -33611,6 +34434,11 @@ document.getElementById("btn-bio")?.addEventListener("click", () => openPanel("b
 document.getElementById("btn-bag")?.addEventListener("click", () => openPanel("bio", "bag"));
 document.getElementById("btn-seclude")?.addEventListener("click", () => openPanel("seclude"));
 document.getElementById("btn-sect")?.addEventListener("click", () => openPanel("sect"));
+document.getElementById("btn-shijing")?.addEventListener("click", () => {
+  sfx2("click");
+  save();
+  location.href = "./shijing.html?from=scenes";
+});
 document.getElementById("btn-codex")?.addEventListener("click", () => openPanel("codex"));
 document.getElementById("btn-travel")?.addEventListener("click", doTravel);
 var hudMoreBtn = document.getElementById("btn-more");
@@ -33717,6 +34545,21 @@ function renderVitals() {
     face.alt = "";
     slot.appendChild(face);
     vcAvatarDrawn = sig;
+  }
+  const resEl = document.getElementById("vc-res");
+  if (resEl) {
+    const pills = (l.bag.pill || 0) + Object.keys(l.items || {}).reduce((n2, id) => n2 + (id.startsWith("p_") ? l.items[id] || 0 : 0), 0);
+    const charms = (l.bag.charm || 0) + Object.keys(l.items || {}).reduce((n2, id) => n2 + (id.startsWith("c_") ? l.items[id] || 0 : 0), 0);
+    const mats = matsOwned(state).reduce((n2, m) => n2 + (m.n || 0), 0);
+    const chips = [
+      ["\u7075\u77F3", l.lingshi || 0],
+      ["\u4E39\u836F", pills],
+      ["\u62A4\u8EAB\u7B26", charms],
+      ["\u8349\u836F", l.bag.herb || 0],
+      ["\u4FE1\u7269", l.bag.tally || 0],
+      ["\u6750\u6599", mats]
+    ];
+    resEl.innerHTML = chips.map(([k, v]) => `<span class="vcr${v ? "" : " zero"}"><em>${k}</em><b>${v}</b></span>`).join("");
   }
 }
 var lifeFxTimer = 0;
@@ -34170,16 +35013,16 @@ var CG_LIST = [
   { name: "end_thunder", title: "\u7ED3\u5C40 \xB7 \u96F7\u52AB", group: "\u7ED3\u5C40" }
 ];
 function openCodex() {
-  const seen = ensure(state).cgSeen || {};
+  const seen2 = ensure(state).cgSeen || {};
   const groups = {};
   for (const c of CG_LIST) (groups[c.group] || (groups[c.group] = [])).push(c);
   const cgSections = Object.keys(groups).map((g) => {
     const items = groups[g];
     const cells = items.map(
-      (c) => seen[c.name] ? `<button class="gal-cell cg-cell" data-cg="${c.name}" title="${c.title}"><img loading="lazy" src="./assets/cg/${c.name}.jpg?v=${ASSET_VER}" alt=""></button>` : `<div class="gal-cell" style="display:flex;align-items:center;justify-content:center;background:rgba(20,24,32,.6);color:rgba(217,211,198,.35);font-size:26px;border:1px solid rgba(201,168,106,.18)" title="\u5C1A\u672A\u7ECF\u5386\uFF1A${c.title}">\uFF1F</div>`
+      (c) => seen2[c.name] ? `<button class="gal-cell cg-cell" data-cg="${c.name}" title="${c.title}"><img loading="lazy" src="./assets/cg/${c.name}.jpg?v=${ASSET_VER}" alt=""></button>` : `<div class="gal-cell" style="display:flex;align-items:center;justify-content:center;background:rgba(20,24,32,.6);color:rgba(217,211,198,.35);font-size:26px;border:1px solid rgba(201,168,106,.18)" title="\u5C1A\u672A\u7ECF\u5386\uFF1A${c.title}">\uFF1F</div>`
     ).join("");
     return `<div style="margin:6px 0 4px">
-      <div style="font-family:var(--serif);color:var(--gold-hi);font-size:13px;letter-spacing:.12em;margin:14px 0 8px;opacity:.85">CG \xB7 ${g}\uFF08${items.filter((c) => seen[c.name]).length}/${items.length}\uFF09</div>
+      <div style="font-family:var(--serif);color:var(--gold-hi);font-size:13px;letter-spacing:.12em;margin:14px 0 8px;opacity:.85">CG \xB7 ${g}\uFF08${items.filter((c) => seen2[c.name]).length}/${items.length}\uFF09</div>
       <div class="gal-grid">${cells}</div>
     </div>`;
   }).join("");
@@ -34387,8 +35230,7 @@ function showPlaceholder(id) {
     <div class="ph-text" style="position:relative;max-width:26em;line-height:2.2;letter-spacing:.1em;opacity:.82">
       ${SCENE_INTRO[id] || "\u8FD9\u4E00\u5904\u8FD8\u6CA1\u753B\u3002"}
     </div>
-    <div class="ph-sub" style="position:relative;margin-top:6px">\u6A2A\u56FE\u653E\u8FDB
-      <code>public/assets/pano/${id}.jpg</code><br>\u6216 <code>scenes/${id}.jpg</code>\uFF0C\u8FD9\u4E00\u5E55\u5C31\u81EA\u5DF1\u6709\u4E86</div>`;
+    <div class="ph-sub" style="position:relative;margin-top:6px">\u8FD9\u4E00\u5904\u7684\u666F\u81F4\u8FD8\u5728\u8DEF\u4E0A\uFF0C\u5148\u770B\u770B\u8206\u56FE\u4E0A\u7684\u522B\u5904\u3002</div>`;
   spotsLayer.appendChild(t);
 }
 var ASSET_VER = 14;
@@ -34407,6 +35249,7 @@ function tryPano(id, fallback) {
   probeImage(
     `./assets/pano/${id}.jpg?v=${ASSET_VER}`,
     () => {
+      save();
       location.href = `./panorama.html?pano=${encodeURIComponent(id)}`;
     },
     fallback
@@ -34454,10 +35297,6 @@ function onSpot(s, noFate) {
       toast(`${s.text || "\u4F60\u591A\u770B\u4E86\u4E24\u773C\u3002"}${egg}
 \uFF08${r.notes.join(" \xB7 ")}\uFF09`);
     } else toast(s.text || "\u4F60\u591A\u770B\u4E86\u4E24\u773C\u3002");
-    return;
-  }
-  if (s.act === "soon") {
-    toast("\u6B64\u5904\u5C1A\u672A\u5F00\u653E\u3002");
     return;
   }
   if (s.act === "lookAround") {
@@ -34759,7 +35598,7 @@ function openPanel(id, arg) {
     renderVitals();
     return;
   }
-  sfx2("open");
+  sfx2(id === "archive" ? "archive" : "open");
   if (isDead(state) && id !== "archive" && id !== "codex") return showDeath();
   if (id === "realm") claimAbyssReward();
   const prevPid = panelRoot.dataset.pid;
@@ -34844,8 +35683,8 @@ function spiritCard(s) {
   const e = effects(s);
   const rootOf = rootBars(s);
   const bars = ELEMENTS.map((el2) => {
-    const pct = rootOf[el2.key];
-    return `<div class="bar"><span>${el2.name}</span><i><b style="width:${pct}%;background:linear-gradient(90deg,${el2.color}55,${el2.color})"></b></i><em>${pct}</em></div>`;
+    const pct2 = rootOf[el2.key];
+    return `<div class="bar"><span>${el2.name}</span><i><b style="width:${pct2}%;background:linear-gradient(90deg,${el2.color}55,${el2.color})"></b></i><em>${pct2}</em></div>`;
   }).join("");
   const traits = (s.traits || []).map((t) => typeof t === "string" ? TRAITS.find((x) => x.key === t) || { name: t, desc: "" } : t).map((t) => `<div class="trait"><b>${t.name}</b><span>${t.desc}</span></div>`).join("");
   const el = ELEMENTS.find((x) => x.key === s.element) || ELEMENTS[0];
@@ -34857,6 +35696,20 @@ function spiritCard(s) {
     const d = (dur + i % 4 * 0.6).toFixed(2);
     return `<i style="left:${left}%;animation-delay:${delay}s;animation-duration:${d}s"></i>`;
   }).join("");
+  const rareReveal = gk === "peak" || gk === "heaven" ? `<div class="sp-gold-cg" aria-hidden="true">
+        <span class="gold-rays"></span>
+        <span class="gold-ring"></span>
+        <span class="gold-sparks">${Array.from({ length: 12 }, (_, i) => {
+    const a = i / 12 * Math.PI * 2;
+    const r = 80 + i * 29 % 90;
+    return `<i style="--sx:${(Math.cos(a) * r).toFixed(0)}px;--sy:${(Math.sin(a) * r).toFixed(0)}px;animation-delay:${(i * 0.025).toFixed(2)}s"></i>`;
+  }).join("")}</span>
+        <div class="gold-copy">
+          <em>\u7075\u6839\u663E\u5F71</em>
+          <b>${s.rootName || "\u4E0A\u4E0A\u4E4B\u6839"}</b>
+          <i>${gk === "heaven" ? "\u4E07\u6CD5\u7686\u5F00 \xB7 \u5929\u547D\u5728\u8EAB" : "\u91D1\u5149\u5165\u547D \xB7 \u4E00\u7EBF\u767B\u5929"}</i>
+        </div>
+      </div>` : "";
   return `<div class="spirit-card el-${el.key} g-${gk}">
     <div class="sp-fx" aria-hidden="true">
       <span class="sp-aura"></span>
@@ -34864,10 +35717,11 @@ function spiritCard(s) {
       <span class="sp-motes">${motes}</span>
       <span class="sp-flash"></span>
     </div>
+    ${rareReveal}
     <div class="sp-body">
       <div class="root" style="color:${s.gradeTone || "#f0e2b4"}">${s.rootName || "\u2014"}</div>
       <div class="meta">${s.gradeName || "\u2014"} \xB7 \u4E3B ${s.elementName || "\u2014"} \xB7 \u526F ${s.subElementName || "\u2014"} \xB7 \u672C\u547D\u6CD5\u5668 ${s.artifact || "\u672A\u5B9A"}</div>
-      <div class="sp-nature">${el.desc}</div>
+      <div class="sp-nature">${el.desc}${gk === "mixed" ? ` \xB7 \u6742\u800C\u4E0D\u5E9F\uFF1A\u706B\u5019\u533A\u95F4 +${MIXED.brew}%\uFF0C\u4E0A\u624B\u66F4\u5BBD` : ""}</div>
       <div class="bars">${bars}
         <div class="bar"><span>\u7EAF\u5EA6</span><i><b style="width:${s.purity}%"></b></i><em>${s.purity}</em></div>
       </div>
@@ -34926,7 +35780,8 @@ function bindPanel(id, arg) {
       const card = panelRoot.querySelector(".spirit-card");
       if (card) {
         card.classList.add("is-reveal");
-        setTimeout(() => card.classList.remove("is-reveal"), 1200);
+        const rare = s.gradeKey === "peak" || s.gradeKey === "heaven";
+        setTimeout(() => card.classList.remove("is-reveal"), rare ? 2400 : 1200);
       }
     });
   }
@@ -35244,14 +36099,14 @@ function timingPanel(G, opts) {
   }
   if (G.phase === "go") {
     if (opts.mode === "ink") {
-      const pct = Math.min(100, Math.round(G.ink / (G.need || 40) * 100));
+      const pct2 = Math.min(100, Math.round(G.ink / (G.need || 40) * 100));
       return `<div class="panel-title">${opts.title}</div>
         <div class="panel-text">${opts.goTxt}</div>
         <div class="brew-bar ink-bar" id="fu-ink">
           <div class="brew-zone" style="left:${G.left}%;width:${G.width}%"></div>
           <div class="brew-marker" style="left:${G.pos}%"></div>
         </div>
-        <div class="panel-text" id="${opts.tipId}">\u7B2C ${G.strokes + 1} \u7B14 \xB7 \u6309\u4F4F\u77F3\u6848\u8FD0\u7B14 \xB7 \u58A8 ${pct}%</div>
+        <div class="panel-text" id="${opts.tipId}">\u7B2C ${G.strokes + 1} \u7B14 \xB7 \u6309\u4F4F\u77F3\u6848\u8FD0\u7B14 \xB7 \u58A8 ${pct2}%</div>
         <div class="panel-text" style="opacity:.45">\u6309\u4F4F\u4E0D\u653E\uFF0C\u8BA9\u7B14\u950B\u5728\u6731\u7802\u6BB5\u91CC\u628A\u58A8\u5403\u6EE1\uFF1B\u624B\u4E00\u677E\uFF0C\u8FD9\u4E00\u7B14\u5C31\u65AD\u3002</div>
         <button class="btn ghost" data-close>\u6536\u8D77\uFF08Esc\uFF09</button>`;
     }
@@ -35868,7 +36723,8 @@ function bindAlchemy() {
       toast(first ? `\u4E39\u6210 \xB7 \u5F97\u4E39 \xD7${n2} \xB7 \u529F\u5FB7 +22` : `\u4E39\u6210 \xB7 \u5F97\u4E39 \xD7${n2}${perfect ? "\uFF08\u706B\u5019\u5168\u4E2D\uFF09" : ""}`);
       save();
       syncHud();
-      openPanel("alchemy");
+      if (perfect) playPillReveal(n2, () => openPanel("alchemy"));
+      else openPanel("alchemy");
     } else {
       if (tip) tip.textContent = `\u4E39\u6210 ${BREW.hits}/3`;
     }
@@ -35939,7 +36795,7 @@ function bindSword() {
       save();
       syncHud();
       toast(`\u5F97\u300C${s.name}\u300D \xB7 \u529F\u5FB7 +20`);
-      openPanel("sword");
+      playSwordReveal(s, () => openPanel("sword"));
     });
   });
   const duelBtn = document.getElementById("sword-duel");
@@ -36220,6 +37076,7 @@ function openBackhill(fromScene = false) {
     if (fromScene) openPanel("realm");
     return;
   }
+  save();
   window.open("./backhill.html?from=lingxu2d", "lingxu-backhill");
 }
 var dungeonFrame = null;
@@ -36255,7 +37112,8 @@ function closeDungeonFrame() {
       if (got.sec > 0) loot.push(`\u4E0B\u4E00\u5173\u95ED\u5173 +${Math.round(got.sec * 100)}%`);
       if (got.echoNames && got.echoNames.length) loot.push(...got.echoNames);
       toast(`\u56DE\u5C71 \xB7 \u5E74\u4EFD \u2212${got.cost}${hurt2}${loot.length ? ` \xB7 \u5E26\u56DE ${loot.join("\u3001")}` : ""}`);
-      openPanel("archive");
+      if (loot.length) playDungeonReturn(got, loot, () => openPanel("archive"));
+      else openPanel("archive");
     } else if (panelRoot.dataset.pid === "realm") {
       openPanel("realm", { _raw: 1 });
     }
@@ -36278,6 +37136,7 @@ function openDungeon() {
     return;
   }
   if (dungeonFrame) return;
+  save();
   const wrap = document.createElement("div");
   wrap.id = "dungeon-embed";
   wrap.innerHTML = `
@@ -36328,6 +37187,7 @@ function openPetal() {
     return;
   }
   if (petalFrame) return;
+  save();
   const wrap = document.createElement("div");
   wrap.id = "petal-embed";
   wrap.innerHTML = `
@@ -36382,6 +37242,7 @@ function bindRealm() {
         toast("\u5FC3\u6E0A\u5728\u5B8C\u6574\u7248\u91CC\uFF1B\u8FD9\u4E00\u7248\u53EA\u5E26\u4E86\u8F7B\u91CF\u4ED9\u9014\u3002");
         return;
       }
+      save();
       window.open("./abyss.html?from=lingxu2d", "lingxu-abyss");
     });
   }
@@ -36431,6 +37292,10 @@ function bindRealm() {
 }
 var PLACES2 = ["gate", "alchemy", "sword", "realm", "library", "forest"];
 var TRIB = { step: 0, bonus: 0, answers: [] };
+function tribulationChance() {
+  const base = tribulationRate(state.spirit, state.merit);
+  return tribChance(state, base, TRIB.bonus + tribBonus(state));
+}
 function panelTribulation() {
   const l = ensure(state);
   const doneCount = PLACES2.filter((k) => state.done[k]).length;
@@ -36527,9 +37392,7 @@ function panelTribulation() {
       <div class="ask-opts">${q.opts.map((o, i) => `<button class="btn ${i === 0 ? "gold" : "ghost"}" data-ans="${i}">${o.t}${o.cost ? `<span style="opacity:.5;font-size:11px;margin-left:10px">${o.cost}</span>` : ""}</button>`).join("")}</div>
       <div class="panel-text" style="opacity:.42;margin-top:16px">\u4F60\u4ECA\u5E74 ${l.year} \u5C81\uFF0C\u4F59\u5BFF ${yearsLeft(state)} \u5E74\u3002</div>`;
   }
-  const base = tribulationRate(state.spirit, state.merit);
-  const craftAdd = tribBonus(state);
-  const rate = Math.max(0.05, Math.min(0.75, tribScore(state, base) + TRIB.bonus + craftAdd));
+  const rate = tribulationChance();
   const rank = rankOf(state);
   return `${cgBanner("trib_stage", 200)}
     <div class="panel-title">\u6E21\u52AB\u53F0 \xB7 \u767B\u53F0</div>
@@ -36579,7 +37442,7 @@ function bindTrib() {
   if (again) {
     again.addEventListener("click", () => {
       writeRelic(state);
-      localStorage.removeItem(SAVE_KEY2);
+      localStorage.removeItem(SAVE_KEY);
       location.href = "./index.html?intro=1";
     });
   }
@@ -36650,8 +37513,7 @@ function bindTrib() {
   const btn = document.getElementById("dujie");
   if (!btn) return;
   btn.addEventListener("click", () => {
-    const base = tribulationRate(state.spirit, state.merit);
-    const rate = Math.max(0.05, Math.min(0.75, tribScore(state, base) + TRIB.bonus + tribBonus(state)));
+    const rate = tribulationChance();
     const qiyun = (state.spirit?.traits || []).some((t) => t.id === "qiyun");
     if (Math.random() < rate) {
       state.tribulation = { ok: true, rate, retried: !!l.flags.tribRetryUsed };
@@ -37010,21 +37872,21 @@ function bindItemUse(panelId) {
 }
 function looseEnds() {
   const l = ensure(state);
-  const seen = l.seen || {};
+  const seen2 = l.seen || {};
   const f = l.story && l.story.flags || {};
   const out2 = [];
-  if (seen.e_hc3) out2.push(["\u65E0\u540D\u7ECF", "\u77F3\u5BA4\u7684\u95E8\u5DF2\u7ECF\u5173\u4E0A\u4E86\u3002\u8BE5\u5B66\u7684\u90FD\u5B66\u4E86\u3002"]);
+  if (seen2.e_hc3) out2.push(["\u65E0\u540D\u7ECF", "\u77F3\u5BA4\u7684\u95E8\u5DF2\u7ECF\u5173\u4E0A\u4E86\u3002\u8BE5\u5B66\u7684\u90FD\u5B66\u4E86\u3002"]);
   else if (f.hc_end) out2.push(["\u65E0\u540D\u7ECF", "\u90A3\u4E2A\u68A6\u4F60\u653E\u4E0B\u4E86\uFF0C\u5B83\u4E5F\u518D\u6CA1\u6765\u8FC7\u3002"]);
   else if (f.hc_seek) out2.push(["\u65E0\u540D\u7ECF", "\u68A6\u91CC\u90A3\u9053\u95E8\u6709\u4E86\u4F4D\u7F6E\uFF1A\u540E\u5C71\uFF0C\u96FE\u6700\u6DF1\u7684\u4E00\u5904\u3002"]);
   else if (f.hc_keep || f.hc_given) out2.push(["\u65E0\u540D\u7ECF", "\u90A3\u9875\u65E7\u7EB8\u4E0A\u7684\u5B57\u8FD8\u6CA1\u6210\u53E5\u3002\u591A\u8D70\u8D70\uFF0C\u5B83\u4F1A\u81EA\u5DF1\u6765\u627E\u4F60\u3002"]);
   if (l.daoLv) {
     const p = (l.folk || []).find((x) => x.id === l.daoLv);
     const n2 = p ? p.name : "\u90A3\u4E2A\u4EBA";
-    out2.push(seen.e_dao2 ? ["\u9053\u4FA3", `${n2}\u7684\u5927\u9650\uFF0C\u4F60\u4EEC\u5DF2\u7ECF\u8BF4\u5F00\u4E86\u3002`] : ["\u9053\u4FA3", `\u4E0E${n2}\u7ED3\u4E86\u5951\u3002\u5F80\u540E\u7684\u5E74\u5C81\uFF0C\u4E0D\u662F\u4E00\u4E2A\u4EBA\u7684\u6570\u6CD5\u3002`]);
+    out2.push(seen2.e_dao2 ? ["\u9053\u4FA3", `${n2}\u7684\u5927\u9650\uFF0C\u4F60\u4EEC\u5DF2\u7ECF\u8BF4\u5F00\u4E86\u3002`] : ["\u9053\u4FA3", `\u4E0E${n2}\u7ED3\u4E86\u5951\u3002\u5F80\u540E\u7684\u5E74\u5C81\uFF0C\u4E0D\u662F\u4E00\u4E2A\u4EBA\u7684\u6570\u6CD5\u3002`]);
   }
   if (l.disciple) {
     const d = l.disciple;
-    out2.push(seen.e_disc2 ? ["\u5F92\u5F1F", `${d.name}\u5DF2\u7ECF\u51FA\u5E08\u3002`] : ["\u5F92\u5F1F", `${d.name}\u8FD8\u5728\u9662\u91CC\u3002\u5DEE\u4E8B\u4EA4\u5F97\u51FA\u53BB\uFF0C\u4EBA\u624D\u957F\u5F97\u51FA\u6765\u3002`]);
+    out2.push(seen2.e_disc2 ? ["\u5F92\u5F1F", `${d.name}\u5DF2\u7ECF\u51FA\u5E08\u3002`] : ["\u5F92\u5F1F", `${d.name}\u8FD8\u5728\u9662\u91CC\u3002\u5DEE\u4E8B\u4EA4\u5F97\u51FA\u53BB\uFF0C\u4EBA\u624D\u957F\u5F97\u51FA\u6765\u3002`]);
   }
   const j = jiaziInfo(state);
   const been = Object.keys(l.jiaziLog || {}).some((k) => k.endsWith("_taken"));
@@ -37153,8 +38015,8 @@ function panelBio(tab) {
       </div>` : `<div class="lx-sheet lx-ledger"><div class="lx-wait">\u8D26\u672C\u8FD8\u662F\u7A7A\u7684\u3002\u5F80\u540E\u7684\u4E8B\uFF0C\u8FD8\u6CA1\u5199\u3002</div></div>`;
   const bioRoots = state.spirit ? rootBars(state.spirit) : null;
   const bars = bioRoots ? ELEMENTS.map((el) => {
-    const pct = bioRoots[el.key];
-    return `<div class="bar"><span>${el.name}</span><i><b style="width:${pct}%;background:linear-gradient(90deg,${el.color}55,${el.color})"></b></i><em>${pct}</em></div>`;
+    const pct2 = bioRoots[el.key];
+    return `<div class="bar"><span>${el.name}</span><i><b style="width:${pct2}%;background:linear-gradient(90deg,${el.color}55,${el.color})"></b></i><em>${pct2}</em></div>`;
   }).join("") : '<div class="panel-text" style="opacity:.4">\u8FD8\u6CA1\u6D4B\u7075\u6839\u3002</div>';
   const metIds = Object.keys(NPCS).filter((id) => l.met[id]);
   const people = metIds.length ? metIds.map((id) => {
@@ -37174,86 +38036,151 @@ function panelBio(tab) {
     return `<div class="chron-row"><span class="cy">${n2.name}</span><span class="ct"${gone ? ' style="opacity:.45"' : ""}>${tierName} \xB7 ${st}${when}</span></div>`;
   }).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u4F60\u8FD8\u6CA1\u8BA4\u8BC6\u8C01\u3002</span></div>';
   const ends = looseEnds();
-  return `<div class="panel-title">\u4EBA\u7269</div>${tabs}
-    <div class="panel-text" style="opacity:.5">\u6700\u4E0A\u9762\u90A3\u53E5\uFF0C\u662F\u4F60\u8FD9\u4E00\u4E16\u73B0\u5728\u7684\u6837\u5B50\u3002\u6570\u5B57\u90FD\u5728\u4E0B\u9762\u3002</div>
-    <div class="act-line">\u7B2C${"\u4E00\u4E8C\u4E09\u56DB"[actOf(state).n - 1]}\u5E55 \xB7 ${actOf(state).name}\u3000<span>${actOf(state).note}</span> \xB7 ${Object.keys(l.story.seen).length}/${STORY.length}</div>
-    <div class="bio-line">${bioLine(state)}</div>
-    ${huntOf(state) ? `<div class="relic-line" style="color:#c98b6a">\u540D\u5355\uFF1A${huntOf(state).who} \xB7 \u91D1\u4E39 \xB7 ${huntOf(state).arrived ? "\u5DF2\u7ECF\u5230\u4E86\uFF0C\u7AD9\u5728\u5C71\u95E8\u5916" : `\u8FD8\u6709 ${Math.max(0, huntOf(state).at - l.year)} \u5E74`}</div>` : ""}
-    <div class="four">
-      <div class="f4"><b>\u5E74\u5C81</b><em>${l.year} \u5C81</em><span>\u53EA\u5269 ${yearsLeft(state)} \u5E74</span></div>
-      <div class="f4"><b>\u5883\u754C</b><em>${r.name}</em><span>\u9053\u884C ${daoOf(state)} \xB7 \u6218\u529B ${powerOf(state)}${l.trial ? `\uFF08\u8BD5\u70BC +${l.trial}\uFF09` : ""}</span></div>
-      <div class="f4"><b>\u9053\u5FC3</b><em>\u609F ${l.wu}</em><span>\u4E1A\u529B ${l.karma}</span></div>
-      <div class="f4"><b>\u8D26</b><em>${l.chronicle.length} \u884C</em><span>\u888B\u5B50 ${bagCount(state)} \u4EF6</span></div>
+  const bioPeople = personList(state).filter((pp) => pp.seen).sort((a, b) => Number(!!b.ready) - Number(!!a.ready) || (b.active || []).length - (a.active || []).length || b.favor - a.favor);
+  const bioPeopleCards = bioPeople.length ? bioPeople.map((pp) => {
+    const badges = [];
+    if (pp.fate) badges.push('<i class="pb-badge fate">\u547D</i>');
+    if (pp.ready) badges.push('<i class="pb-badge ready">\u4EA4\u5DEE</i>');
+    else if ((pp.active || []).length) badges.push(`<i class="pb-badge task">\u4E8B${pp.active.length}</i>`);
+    if (pp.inParty) badges.push('<i class="pb-badge party">\u540C\u884C</i>');
+    if (pp.gone) badges.push('<i class="pb-badge gray">\u8D70</i>');
+    const face = pp.art ? `<img src="./assets/npc/${pp.art}" alt="" onerror="this.onerror=null;this.parentNode.textContent='${pp.name.slice(0, 1)}'">` : pp.name.slice(0, 1);
+    const titleNow = pp.gone ? "\u5DF2\u4E0D\u5728\u5C71\u4E0A" : pp.title || pp.role || "";
+    return `<button class="bio-person${pp.gone ? " gone" : ""}" type="button" data-bio-person="${pp.id}">
+          <span class="bp-face">${face}</span>
+          <span class="bp-txt"><b>${pp.name}</b><em>${pp.tier.name}${titleNow ? ` \xB7 ${titleNow}` : ""}</em></span>
+          <span class="bp-tags">${badges.join("")}</span>
+        </button>`;
+  }).join("") : '<div class="bio-empty">\u8FD8\u6CA1\u9047\u4E0A\u8C01\u3002\u9047\u89C1\u7684\u4EBA\uFF0C\u4F1A\u8BB0\u5728\u8FD9\u91CC\u3002</div>';
+  const hpNow = hpOf(state);
+  const hpMaxNow = hpMax(state);
+  const hpPct = Math.round(hpRatio(state) * 100);
+  const pillsAll = Object.keys(l.items || {}).reduce((n2, id) => n2 + (id.startsWith("p_") ? l.items[id] || 0 : 0), 0) + (l.bag.pill || 0);
+  const charmsAll = Object.keys(l.items || {}).reduce((n2, id) => n2 + (id.startsWith("c_") ? l.items[id] || 0 : 0), 0) + (l.bag.charm || 0);
+  const matsAll = matsOwned(state).reduce((n2, m) => n2 + (m.n || 0), 0);
+  const artsAll = owned2(state);
+  const resChips = [
+    ["\u7075\u77F3", l.lingshi || 0, "\u5B97\u95E8\u91CC\u4F7F\u7684\u94B1\u3002\u4E70\u5356\u3001\u7F5A\u3001\u8D4F\u90FD\u8D70\u8FD9\u91CC"],
+    ["\u4E39\u836F", pillsAll, "\u7EED\u547D\u3001\u56DE\u6C14\u3001\u6E21\u52AB\u65F6\u7528"],
+    ["\u62A4\u8EAB\u7B26", charmsAll, "\u66FF\u4EBA\u6321\u4E00\u6B21\u707E"],
+    ["\u8349\u836F", l.bag.herb || 0, "\u70BC\u4E39\u7684\u4E3B\u6599"],
+    ["\u4FE1\u7269", l.bag.tally || 0, "\u79D8\u5883\u4E0E\u6E21\u52AB\u8981\u7528\u7684\u51ED\u8BC1"],
+    ["\u6750\u6599", matsAll, "\u517D\u8840\u3001\u517D\u76AE\u3001\u517D\u9AA8\u3001\u7B26\u7EB8\u2026\u2026"],
+    ["\u795E\u529F", artsAll.length, "\u6B8B\u7834\u5377\u8F74\u4E0E\u5E08\u95E8\u4F20\u529F\u6240\u5F97"]
+  ];
+  const spNow = state.spirit;
+  const rootTag = spNow ? `${spNow.rootName || `${spNow.elementName || ""}\u7075\u6839`}${spNow.gradeName ? ` \xB7 ${spNow.gradeName}` : ""}` : "\u5C1A\u672A\u6D4B\u7075\u6839";
+  const actNow = actOf(state);
+  const originNow = originInfo(state);
+  const runNow = runInfo(state);
+  const fateNow = fateInfo(state);
+  const huntNow = huntOf(state);
+  const pathRows = [];
+  pathRows.push([
+    "\u8DEF\u7EBF",
+    wp.opened ? `${wp.name} \xB7 \u5DF2\u5F00 ${wp.tier}/${wp.total} \u7BC7${wp.next ? ` \xB7 \u4E0B\u4E00\u7BC7\u300A${wp.next}\u300B` : " \xB7 \u8FD9\u4E00\u8DEF\u8D70\u5230\u4E86\u5934"}` : "\u8FD8\u6CA1\u62E9\u8DEF\u3002\u5341\u516B\u5C81\u4EE5\u540E\uFF0C\u8DEF\u4E0A\u4F1A\u6709\u4EBA\u95EE\u4F60\u5F80\u54EA\u8FB9\u7528\u529B\u3002"
+  ]);
+  if (originNow) pathRows.push(["\u51FA\u8EAB", `${originNow.name}\u3000<span style="opacity:.66">${originNow.line || ""}</span>`]);
+  if (runNow) {
+    const tone2 = runNow.status === "active" ? "#e8c98a" : runNow.status === "done" ? "#9fc9a0" : "#c98b6a";
+    const tail = runNow.status === "active" ? `\u8FD8\u6709 ${runNow.left} \u5E74 \xB7 ${runNow.label}${runNow.target && runNow.target !== "\u5C71\u95E8" ? ` \xB7 ${runNow.target}` : ""}` : runVerdict(state);
+    pathRows.push([
+      "\u6B64\u751F\u6240\u6C42",
+      `<span style="color:${tone2}">${runNow.name}\uFF08${runNow.motto}\uFF09</span>\u3000${tail}${runNow.status === "active" ? ` <span class="bp-mini"><i style="width:${(runNow.pct * 100).toFixed(1)}%"></i></span>` : ""}`
+    ]);
+  }
+  if (fateNow) {
+    const tone2 = fateNow.status === "active" ? "#e8c98a" : fateNow.status === "done" ? "#9fc9a0" : "#c98b6a";
+    const tail = fateNow.status === "active" ? `\u7B2C${fateNow.act + 1}\u5E55 \xB7 ${fateNow.actName} \xB7 \u8FD8\u6709 ${fateNow.left} \u5E74` : fateNow.verdict || fateNow.line;
+    pathRows.push([
+      "\u547D\u91CC\u4EBA",
+      `<span style="color:${tone2}">${fateNow.name}\uFF08${fateNow.archName}\uFF09</span>\u3000${tail}${fateNow.status === "active" ? ` <span class="bp-mini"><i style="width:${(fateNow.pct * 100).toFixed(1)}%"></i></span>` : ""}`
+    ]);
+  }
+  pathRows.push([
+    "\u7AE0\u8282",
+    `\u7B2C${"\u4E00\u4E8C\u4E09\u56DB"[ch.n] || ch.n + 1}\u7AE0\u300C${ch.name}\u300D \xB7 ${ch.done ? '<span style="color:#9fc9a0">\u8FD9\u4E00\u7AE0\u505A\u6210\u4E86</span>' : ch.missed ? '<span style="color:#c98b6a">\u8FD9\u4E00\u7AE0\u9519\u8FC7\u4E86</span>' : `<span style="color:#e8c98a">\u8BE5\u505A\uFF1A${ch.goalShort || ch.goal}</span>`}${ch.reached ? ` \xB7 \u5DF2\u505A\u6210 ${ch.reached}/4` : ""}${ch.lost ? ` \xB7 \u9519\u8FC7 ${ch.lost}` : ""}`
+  ]);
+  if (l.rival && l.rival.met) {
+    pathRows.push([
+      "\u5468\u781A",
+      l.rival.dead ? "\u5DF2\u7ECF\u4E0D\u5728\u4E86\u3002\u5251\u8FD8\u63D2\u5728\u5251\u51A2\u3002" : `${l.rival.last || "\u8FD8\u5728\u5C71\u4E0A\u7EC3\u5251\u3002"}\u3000<span style="opacity:.55">\u540C\u671F \xB7 \u6218\u529B ${l.rival.power}${l.rival.power > daoNow ? ` \xB7 \u6BD4\u4F60\u9AD8 ${l.rival.power - daoNow}` : l.rival.power < daoNow ? ` \xB7 \u4F60\u6BD4\u4ED6\u9AD8 ${daoNow - l.rival.power}` : " \xB7 \u52BF\u5747\u529B\u654C"}</span>`
+    ]);
+  }
+  if (huntNow) {
+    pathRows.push([
+      "\u540D\u5355",
+      `<span style="color:#c98b6a">${huntNow.who} \xB7 \u91D1\u4E39 \xB7 ${huntNow.arrived ? "\u5DF2\u7ECF\u5230\u4E86\uFF0C\u7AD9\u5728\u5C71\u95E8\u5916" : `\u8FD8\u6709 ${Math.max(0, huntNow.at - l.year)} \u5E74`}</span>`
+    ]);
+  }
+  const pathHtml = pathRows.map(([k, v]) => `<div class="bpath-row"><span class="bp-k">${k}</span><span class="bp-v">${v}</span></div>`).join("");
+  return `<div class="panel-title">\u4EBA\u7269<span>\u8FD9\u4E00\u4E16\u73B0\u5728\u7684\u6837\u5B50\uFF0C\u548C\u8EAB\u4E0A\u5E26\u7740\u7684\u4E1C\u897F</span></div>${tabs}
+    <div class="bio-hero">
+      <div class="bh-avatar"><img src="./assets/hero/hero_face.png" alt=""></div>
+      <div class="bh-main">
+        <div class="bh-top">
+          <div class="bh-id">
+            <div class="bh-name">${l.name || "\u65E0\u540D"}</div>
+            <div class="bh-sub">${r.name} \xB7 \u9053\u884C ${daoNow}${nxtRank ? ` / ${nxtRank.at}` : ""} \xB7 \u6218\u529B ${powerOf(state)}${l.trial ? `\uFF08\u8BD5\u70BC +${l.trial}\uFF09` : ""}</div>
+          </div>
+          <button class="bh-bag" type="button" data-tab="bag">\u50A8\u7269\u888B \u2192</button>
+        </div>
+        <div class="bh-bars">
+          <div class="bh-bar"><span>\u6C14\u8840</span><i><b style="width:${Math.max(0, Math.min(100, hpPct))}%;background:linear-gradient(90deg,#8f2f28,#d24a3a 70%,#e8705c)"></b></i><em>${hpNow}/${hpMaxNow}</em></div>
+          <div class="bh-bar"><span>\u5BFF\u5143</span><i><b style="width:${Math.min(100, yearsLeft(state) / l.span * 100).toFixed(1)}%;background:linear-gradient(90deg,#c9a86a55,#c9a86a)"></b></i><em>${yearsLeft(state)}/${l.span}</em></div>
+        </div>
+        <div class="bh-line">${bioLine(state)}</div>
+        <div class="bh-tags">
+          <span>${l.gender === "f" ? "\u5973" : l.gender === "m" ? "\u7537" : "\u672A\u5B9A"} \xB7 ${l.year} \u5C81</span>
+          <span>${rootTag}</span>
+          <span>${wp.opened ? `\u8DEF\u7EBF \xB7 ${wp.name}` : "\u672A\u62E9\u8DEF"}</span>
+          <span>\u7B2C${"\u4E00\u4E8C\u4E09\u56DB"[actNow.n - 1]}\u5E55 \xB7 ${actNow.name}</span>
+          ${originNow ? `<span>\u51FA\u8EAB \xB7 ${originNow.name}</span>` : ""}
+          <span>\u6545\u4E8B ${Object.keys(l.story.seen).length}/${STORY.length}</span>
+        </div>
+      </div>
     </div>
-    <div class="panel-text" style="opacity:.56;font-size:12px;margin-top:2px">${wayLine}</div>
-    ${originInfo(state) ? `<div class="panel-text" style="opacity:.5;font-size:12px;margin-top:4px">\u51FA\u8EAB \xB7 ${originInfo(state).name}\u3000<span style="opacity:.8">${originInfo(state).line}</span></div>` : ""}
-    ${(() => {
-    const ri3 = runInfo(state);
-    if (!ri3) return "";
-    const tone2 = ri3.status === "done" ? "#9fc9a0" : ri3.status === "failed" ? "#c98b6a" : "#e8c98a";
-    const tail = ri3.status === "active" ? `\u8FD8\u6709 ${ri3.left} \u5E74 \xB7 ${ri3.label}${ri3.target && ri3.target !== "\u5C71\u95E8" ? ` \xB7 ${ri3.target}` : ""}` : runVerdict(state);
-    return `<div class="panel-text" style="font-size:12px;margin-top:6px;color:${tone2}">\u6B64\u751F\u6240\u6C42 \xB7 ${ri3.name}\uFF08${ri3.motto}\uFF09\u3000${tail}</div>
-        <div class="bar"><span>\u6240\u6C42</span><i><b style="width:${(ri3.pct * 100).toFixed(1)}%;background:linear-gradient(90deg,#c9a86a55,#c9a86a)"></b></i><em>${Math.round(ri3.pct * 100)}%</em></div>`;
-  })()}
-    ${(() => {
-    const fi = fateInfo(state);
-    if (!fi) return "";
-    const tone2 = fi.status === "done" ? "#9fc9a0" : fi.status === "gone" ? "#c98b6a" : "#e8c98a";
-    const tail = fi.status === "active" ? `\u7B2C${fi.act + 1}\u5E55 \xB7 ${fi.actName} \xB7 \u8FD8\u6709 ${fi.left} \u5E74` : fi.verdict || fi.line;
-    return `<div class="panel-text" style="font-size:12px;margin-top:6px;color:${tone2}">\u547D\u91CC\u4EBA \xB7 ${fi.name}\uFF08${fi.archName}\uFF09\u3000${tail}</div>
-        <div class="bar"><span>\u547D\u91CC\u4EBA</span><i><b style="width:${(fi.pct * 100).toFixed(1)}%;background:linear-gradient(90deg,#8f7bd655,#c9a86a)"></b></i><em>${Math.round(fi.pct * 100)}%</em></div>`;
-  })()}
-    <div class="bio-sec">\u6C99\u6F0F \xB7 \u73B0\u5B9E\u4E00\u5206\u949F\uFF0C\u8FD9\u4E00\u4E16\u4E00\u5E74</div>
-    <div class="bar"><span>\u8BA1\u65F6</span><i><b style="width:${Math.min(100, realAcc / MS_PER_YEAR * 100).toFixed(
-    1
-  )}%;background:linear-gradient(90deg,#8f7bd655,#b9a2ff)"></b></i><em>${Math.max(
-    0,
-    Math.ceil((MS_PER_YEAR - realAcc) / 1e3)
-  )} \u79D2</em></div>
-    <div class="panel-text" style="opacity:.42;font-size:11px;line-height:1.8;margin:-2px 0 6px">
-      \u505C\u5728\u8206\u56FE\u4E0A\u624D\u4F1A\u8D70\u3002\u6253\u5F00\u4EFB\u4F55\u9762\u677F\u3001\u5207\u5230\u540E\u53F0\uFF0C\u90FD\u4F1A\u6682\u505C\u2014\u2014\u4F46\u6512\u4E86\u4E00\u534A\u7684\u65F6\u95F4\u4E0D\u4F1A\u6E05\u96F6\u3002
+    <div class="bio-stats">
+      <div class="bs"><b>\u5E74\u5C81</b><em>${l.year}</em><span>\u53EA\u5269 ${yearsLeft(state)} \u5E74</span></div>
+      <div class="bs"><b>\u9053\u884C</b><em>${daoNow}</em><span>${nxtRank ? `\u8DDD\u300C${nxtRank.name}\u300D\u8FD8\u5DEE ${Math.max(0, nxtRank.at - daoNow)}` : "\u8FD9\u4E00\u5883\u5DF2\u5230\u5C3D\u5934"}</span></div>
+      <div class="bs"><b>\u9053\u5FC3</b><em>\u609F ${l.wu}</em><span>\u4E1A\u529B ${l.karma} \xB7 \u529F\u5FB7 ${state.merit || 0}</span></div>
+      <div class="bs"><b>\u5251</b><em>${sr.name}</em><span>\u5251\u610F ${l.swordIntent || 0} \xB7 ${btl.wins || 0} \u80DC ${btl.losses || 0} \u8D1F</span></div>
+      <div class="bs"><b>\u8D26</b><em>${l.chronicle.length} \u884C</em><span>\u505A\u8FC7 ${l.choices.length} \u6B21\u9009\u62E9</span></div>
+      <div class="bs"><b>\u4F24</b><em>${wounds.length + (dungeonInjury ? 1 : 0)} \u5904</em><span>\u5251\u72F1 ${l.dungeon.runs || 0} \u8D9F \xB7 \u6700\u6DF1 ${l.dungeon.deepest || 0} \u5C42</span></div>
     </div>
-    <div class="bio-sec">\u8FD9\u4E00\u4E16</div>
-    <div class="bar"><span>\u5BFF\u5143</span><i><b style="width:${Math.min(100, yearsLeft(state) / l.span * 100).toFixed(
-    1
-  )}%;background:linear-gradient(90deg,#c9a86a55,#c9a86a)"></b></i><em>${yearsLeft(state)}/${l.span}</em></div>
-    <div class="bar"><span>\u5883\u754C</span><i><b style="width:${daoPct.toFixed(
-    1
-  )}%;background:linear-gradient(90deg,#7fa8c955,#7fa8c9)"></b></i><em>${daoOf(state)}${nxtRank ? `/${nxtRank.at}` : ""}</em></div>
-    <div class="bar"><span>\u4E1A\u529B</span><i><b style="width:${Math.min(100, l.karma / 6 * 100).toFixed(
-    1
-  )}%;background:linear-gradient(90deg,#c96a5a55,#c96a5a)"></b></i><em>${l.karma}</em></div>
-    ${nxtRank ? `<div class="panel-text" style="opacity:.5;font-size:12px;margin-top:2px">\u79BB\u300C${nxtRank.name}\u300D\u8FD8\u5DEE <b style="color:#e8c98a">${Math.max(0, nxtRank.at - daoNow)}</b> \u9053\u884C\u3002</div>` : '<div class="panel-text" style="opacity:.5;font-size:12px;margin-top:2px">\u5DF2\u7ECF\u8D70\u5230\u5C3D\u5934\u4E86\u3002</div>'}
-    <div class="bio-sec">\u8FD9\u4E00\u7AE0 \xB7 \u7B2C${"\u4E00\u4E8C\u4E09\u56DB"[ch.n]}\u7AE0\u300C${ch.name}\u300D</div>
-    <div class="panel-text" style="opacity:.62;font-size:12px">${ch.span} \xB7 \u8BE5\u505A\uFF1A${ch.goal}</div>
-    <div class="panel-text" style="font-size:12px;color:${ch.done ? "#9fc9a0" : ch.missed ? "#c98b6a" : "#e8c98a"}">${ch.done ? "\u8FD9\u4E00\u7AE0\u505A\u6210\u4E86\u3002" : ch.missed ? "\u8FD9\u4E00\u7AE0\u9519\u8FC7\u4E86\uFF0C\u8D26\u4E0A\u8BB0\u4E86\u4E00\u7B14\u3002" : `\u8FD8\u6CA1\u505A\uFF1A${ch.goalShort}`}${ch.reached ? ` \xB7 \u5DF2\u505A\u6210 ${ch.reached}/4` : ""}${ch.lost ? ` \xB7 \u9519\u8FC7 ${ch.lost}` : ""}</div>
-    <div class="panel-text" style="opacity:.5;font-size:12px">\u505A\u6210\uFF1A${ch.reward || "\u2014"}\u3000\xB7\u3000\u9519\u8FC7\uFF1A${ch.cost || "\u2014"}</div>
-    ${l.rival && l.rival.met ? `<div class="panel-text" style="opacity:.55;font-size:12px">\u5468\u781A\uFF1A${l.rival.dead ? "\u5DF2\u7ECF\u4E0D\u5728\u4E86\u3002\u5251\u8FD8\u63D2\u5728\u5251\u51A2\u3002" : l.rival.last || "\u8FD8\u5728\u5C71\u4E0A\u7EC3\u5251\u3002"}</div>` : ""}
-    <div class="bio-sec">\u5251\u4E0E\u4F24</div>
-    <div class="chron">
-      <div class="chron-row"><span class="cy">\u5251\u9636</span><span class="ct">${sr.name} \xB7 \u5251\u610F ${l.swordIntent || 0} \xB7 \u540E\u5C71 ${btl.wins || 0} \u80DC ${btl.losses || 0} \u8D1F</span></div>
-      ${wounds.length ? wounds.map((w) => `<div class="chron-row"><span class="cy">\u65E7\u4F24</span><span class="ct">${w.name} \xB7 \u95ED\u5173 \u2212${Math.round((w.pen || 0) * 100)}% \xB7 \u5230\u7B2C ${w.until} \u5E74\u597D</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8EAB\u4E0A\u6CA1\u6709\u65E7\u4F24\u3002\u5251\u8FD8\u6CA1\u771F\u6B63\u89C1\u8FC7\u8840\u3002</span></div>'}
-      ${dungeonInjury ? `<div class="chron-row"><span class="cy">\u5251\u72F1</span><span class="ct">\u5251\u4F24 \xB7 \u8FD8\u8981\u62D6 ${injuryDrag} \u5E74\uFF08\u7B2C ${dungeonInjury.at} \u5E74\u5E26\u56DE\u6765\u7684\uFF09</span></div>` : ""}
-      <div class="chron-row"><span class="cy">\u5251\u72F1</span><span class="ct">${l.dungeon.runs || 0} \u8D9F \xB7 \u6700\u6DF1 ${l.dungeon.deepest || 0} \u5C42 \xB7 ${(l.dungeon.echoes || []).length ? `\u56DE\u58F0 ${l.dungeon.echoes.map((id) => dungeonEchoName(id)).join("\u3001")}` : "\u8FD8\u6CA1\u5E26\u56DE\u6B8B\u5F0F"}</span></div>
+    <div class="bio-res">
+      ${resChips.map(([k, v, tip]) => `<span class="br-chip${v ? "" : " zero"}" title="${tip}"><em>${k}</em><b>${v}</b></span>`).join("")}
     </div>
-    ${wounds.length ? '<button class="btn ghost" id="heal-wound" style="margin:6px 0 2px">\u9759\u517B\u4E00\u5E74\uFF0C\u517B\u597D\u4E00\u5904\u65E7\u4F24\uFF08\u22121 \u5E74\uFF09</button>' : ""}
-    <div class="bio-sec">\u7075\u6839</div>
-    ${state.spirit ? `${spiritCardMini()}${bars}` : '<div class="panel-text" style="opacity:.4">\u8FD8\u6CA1\u6D4B\u7075\u6839\u3002\u53BB\u5B97\u95E8\u5E7F\u573A\u7684\u6D4B\u7075\u77F3\u524D\u6309\u4E00\u6B21\u624B\u3002</div>'}
-    <div class="bio-sec">\u4EBA</div>
-    <div class="chron">${people}${l.rival && l.rival.met ? `<div class="chron-row"><span class="cy">\u5468\u781A</span><span class="ct">${l.rival.dead ? "\u5DF2\u4E0D\u5728\u5C71\u4E0A" : `\u540C\u671F \xB7 \u5251\u51A2 \xB7 \u6218\u529B ${l.rival.power} \xB7 ${l.rival.power > daoNow ? `\u6BD4\u4F60\u9AD8 ${l.rival.power - daoNow}` : l.rival.power < daoNow ? `\u4F60\u6BD4\u4ED6\u9AD8 ${daoNow - l.rival.power}` : "\u52BF\u5747\u529B\u654C"}`}</span></div>` : ""}</div>
-    <div class="bio-sec">\u672A\u4E86\u7684\u4E8B</div>
-    <div class="chron">${ends.length ? ends.map(([k, v]) => `<div class="chron-row"><span class="cy">${k}</span><span class="ct">${v}</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8FD9\u4E00\u4E16\u624D\u8D77\u5934\u3002\u6709\u4E9B\u4E8B\u5F97\u5148\u649E\u4E0A\uFF0C\u624D\u6302\u5F97\u4F4F\u3002</span></div>'}</div>
-    <div class="bio-sec">\u8FD9\u4E00\u5E74 \xB7 \u7B2C${l.year}\u5E74</div>
-    ${yearDigest(state).length ? `<div class="chron">${yearDigest(state).map((t2) => `<div class="chron-row"><span class="ct">${t2}</span></div>`).join("")}</div>` : '<div class="chron"><div class="chron-row" style="opacity:.4"><span class="ct">\u8FD9\u4E00\u5E74\u8FD8\u6CA1\u7559\u4E0B\u4EC0\u4E48\u3002\u4E00\u5E74\u4E00\u56DE\u5408\uFF0C\u505A\u4E00\u4EF6\u5C31\u662F\u4E00\u4EF6\u3002</span></div></div>'}
-    <div class="bio-sec">\u505A\u8FC7\u7684\u9009\u62E9 \xB7 \u6700\u8FD1\u56DB\u4EF6</div>
-    <div class="chron">${recentChoices.length ? recentChoices.slice().reverse().map((x) => `<div class="chron-row"><span class="cy">\u7B2C${x.y}\u5E74</span><span class="ct">${x.title ? `\u300A${x.title}\u300B` : ""}\u4F60\u9009\u4E86\u300C${x.t}\u300D</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8FD8\u6CA1\u505A\u8FC7\u8981\u9009\u7684\u4E8B\u3002</span></div>'}</div>
+    <div class="bio-sec">\u547D\u9014</div>
+    <div class="bio-path">${pathHtml}</div>
+    <div class="bio-sec">\u8EAB\u8FB9\u4EBA \xB7 ${bioPeople.length}<span class="bio-sec-note">\u70B9\u4E00\u4E2A\u4EBA\uFF0C\u770B\u4ED6\u8FD9\u4E00\u4E16\u4E0E\u4F60\u7684\u4E8B</span></div>
+    <div class="bio-people">${bioPeopleCards}</div>
+    <details class="bio-fold"><summary><b>\u8FD9\u4E00\u7AE0</b><span>\u7B2C${"\u4E00\u4E8C\u4E09\u56DB"[ch.n] || ch.n + 1}\u7AE0\u300C${ch.name}\u300D \xB7 ${ch.span}</span><i>\u5C55\u5F00</i></summary><div class="bf-body">
+      <div class="panel-text" style="opacity:.68;font-size:12px;margin:0 0 5px">\u8BE5\u505A\uFF1A${ch.goal}</div>
+      <div class="panel-text" style="font-size:12px;color:${ch.done ? "#9fc9a0" : ch.missed ? "#c98b6a" : "#e8c98a"};margin:0 0 5px">${ch.done ? "\u8FD9\u4E00\u7AE0\u505A\u6210\u4E86\u3002" : ch.missed ? "\u8FD9\u4E00\u7AE0\u9519\u8FC7\u4E86\uFF0C\u8D26\u4E0A\u8BB0\u4E86\u4E00\u7B14\u3002" : `\u8FD8\u6CA1\u505A\uFF1A${ch.goalShort}`}${ch.reached ? ` \xB7 \u5DF2\u505A\u6210 ${ch.reached}/4` : ""}${ch.lost ? ` \xB7 \u9519\u8FC7 ${ch.lost}` : ""}</div>
+      <div class="panel-text" style="opacity:.5;font-size:12px;margin:0">\u505A\u6210\uFF1A${ch.reward || "\u2014"}\u3000\xB7\u3000\u9519\u8FC7\uFF1A${ch.cost || "\u2014"}</div>
+    </div></details>
+    <details class="bio-fold"><summary><b>\u7075\u6839</b><span>${rootTag}</span><i>\u5C55\u5F00</i></summary><div class="bf-body">${state.spirit ? `${spiritCardMini()}${bars}` : '<div class="panel-text" style="opacity:.4">\u8FD8\u6CA1\u6D4B\u7075\u6839\u3002\u53BB\u5B97\u95E8\u5E7F\u573A\u7684\u6D4B\u7075\u77F3\u524D\u6309\u4E00\u6B21\u624B\u3002</div>'}</div></details>
+    <details class="bio-fold"><summary><b>\u5251\u4E0E\u4F24</b><span>${sr.name} \xB7 \u5251\u610F ${l.swordIntent || 0} \xB7 \u65E7\u4F24 ${wounds.length + (dungeonInjury ? 1 : 0)} \u5904</span><i>\u5C55\u5F00</i></summary><div class="bf-body">
+      <div class="chron">
+        <div class="chron-row"><span class="cy">\u5251\u9636</span><span class="ct">${sr.name} \xB7 \u5251\u610F ${l.swordIntent || 0} \xB7 \u540E\u5C71 ${btl.wins || 0} \u80DC ${btl.losses || 0} \u8D1F</span></div>
+        ${wounds.length ? wounds.map((w) => `<div class="chron-row"><span class="cy">\u65E7\u4F24</span><span class="ct">${w.name} \xB7 \u95ED\u5173 \u2212${Math.round((w.pen || 0) * 100)}% \xB7 \u5230\u7B2C ${w.until} \u5E74\u597D</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8EAB\u4E0A\u6CA1\u6709\u65E7\u4F24\u3002\u5251\u8FD8\u6CA1\u771F\u6B63\u89C1\u8FC7\u8840\u3002</span></div>'}
+        ${dungeonInjury ? `<div class="chron-row"><span class="cy">\u5251\u72F1</span><span class="ct">\u5251\u4F24 \xB7 \u8FD8\u8981\u62D6 ${injuryDrag} \u5E74\uFF08\u7B2C ${dungeonInjury.at} \u5E74\u5E26\u56DE\u6765\u7684\uFF09</span></div>` : ""}
+        <div class="chron-row"><span class="cy">\u5251\u72F1</span><span class="ct">${l.dungeon.runs || 0} \u8D9F \xB7 \u6700\u6DF1 ${l.dungeon.deepest || 0} \u5C42 \xB7 ${(l.dungeon.echoes || []).length ? `\u56DE\u58F0 ${l.dungeon.echoes.map((id) => dungeonEchoName(id)).join("\u3001")}` : "\u8FD8\u6CA1\u5E26\u56DE\u6B8B\u5F0F"}</span></div>
+      </div>
+      ${wounds.length ? '<button class="btn ghost" id="heal-wound" style="margin:8px 0 2px">\u9759\u517B\u4E00\u5E74\uFF0C\u517B\u597D\u4E00\u5904\u65E7\u4F24\uFF08\u22121 \u5E74\uFF09</button>' : ""}
+    </div></details>
+    <details class="bio-fold" ${ends.length ? "open" : ""}><summary><b>\u672A\u4E86\u7684\u4E8B</b><span>${ends.length ? `\u8FD8\u6302\u7740 ${ends.length} \u4EF6` : "\u773C\u4E0B\u65E0\u6302\u788D"}</span><i>\u5C55\u5F00</i></summary><div class="bf-body"><div class="chron">${ends.length ? ends.map(([k, v]) => `<div class="chron-row"><span class="cy">${k}</span><span class="ct">${v}</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8FD9\u4E00\u4E16\u624D\u8D77\u5934\u3002\u6709\u4E9B\u4E8B\u5F97\u5148\u649E\u4E0A\uFF0C\u624D\u6302\u5F97\u4F4F\u3002</span></div>'}</div></div></details>
+    <details class="bio-fold" open><summary><b>\u8FD9\u4E00\u5E74</b><span>\u7B2C ${l.year} \u5E74 \xB7 \u4E00\u5E74\u4E00\u56DE\u5408</span><i>\u5C55\u5F00</i></summary><div class="bf-body">${yearDigest(state).length ? `<div class="chron">${yearDigest(state).map((t2) => `<div class="chron-row"><span class="ct">${t2}</span></div>`).join("")}</div>` : '<div class="chron"><div class="chron-row" style="opacity:.4"><span class="ct">\u8FD9\u4E00\u5E74\u8FD8\u6CA1\u7559\u4E0B\u4EC0\u4E48\u3002\u4E00\u5E74\u4E00\u56DE\u5408\uFF0C\u505A\u4E00\u4EF6\u5C31\u662F\u4E00\u4EF6\u3002</span></div></div>'}</div></details>
+    <details class="bio-fold"><summary><b>\u505A\u8FC7\u7684\u9009\u62E9</b><span>\u6700\u8FD1\u56DB\u4EF6</span><i>\u5C55\u5F00</i></summary><div class="bf-body"><div class="chron">${recentChoices.length ? recentChoices.slice().reverse().map((x) => `<div class="chron-row"><span class="cy">\u7B2C${x.y}\u5E74</span><span class="ct">${x.title ? `\u300A${x.title}\u300B` : ""}\u4F60\u9009\u4E86\u300C${x.t}\u300D</span></div>`).join("") : '<div class="chron-row" style="opacity:.4"><span class="ct">\u8FD8\u6CA1\u505A\u8FC7\u8981\u9009\u7684\u4E8B\u3002</span></div>'}</div></div></details>
+    <details class="bio-fold"><summary><b>\u6C99\u6F0F</b><span>\u73B0\u5B9E\u4E00\u5206\u949F\uFF0C\u8FD9\u4E00\u4E16\u4E00\u5E74 \xB7 \u5DF2\u6512 ${Math.max(0, Math.ceil((MS_PER_YEAR - realAcc) / 1e3))} \u79D2</span><i>\u5C55\u5F00</i></summary><div class="bf-body"><div class="bar"><span>\u8BA1\u65F6</span><i><b style="width:${Math.min(100, realAcc / MS_PER_YEAR * 100).toFixed(1)}%;background:linear-gradient(90deg,#8f7bd655,#b9a2ff)"></b></i><em>${Math.max(0, Math.ceil((MS_PER_YEAR - realAcc) / 1e3))} \u79D2</em></div><div class="panel-text" style="opacity:.42;font-size:11px;line-height:1.8;margin:-2px 0 6px">\u505C\u5728\u8206\u56FE\u4E0A\u624D\u4F1A\u8D70\u3002\u6253\u5F00\u4EFB\u4F55\u9762\u677F\u3001\u5207\u5230\u540E\u53F0\uFF0C\u90FD\u4F1A\u6682\u505C\u2014\u2014\u4F46\u6512\u4E86\u4E00\u534A\u7684\u65F6\u95F4\u4E0D\u4F1A\u6E05\u96F6\u3002</div></div></details>
     <div class="bio-sec">\u8D26\u672C \xB7 \u6700\u8FD1\u516D\u884C</div>
     ${rows}
     <div class="panel-text" style="opacity:.38;font-size:11px;line-height:1.9;margin-top:12px">
       \u9053\u884C = \u529F\u5FB7 + \u609F\xD74 \u2212 \u4E1A\u529B\xD75 + \u8EAB\u4E0A\u4E4B\u7269\u3002\u5883\u754C\u770B\u9053\u884C\uFF0C\u4E0D\u770B\u529F\u5FB7\u3002
       \u6BCF\u5E74\u8FC7\u53BB\uFF0C\u90FD\u4E0D\u4F1A\u56DE\u6765\u3002
     </div>
-    ${l.bag.pill ? '<button class="btn gold" id="eatpill">\u670D\u4E00\u9897\u4E39\uFF08\u7EED\u547D\uFF0C\u8D8A\u5403\u8D8A\u5C11\uFF09</button>' : ""}
+    ${pillsAll ? '<button class="btn gold" id="eatpill">\u670D\u4E00\u9897\u4E39\uFF08\u7EED\u547D\uFF0C\u8D8A\u5403\u8D8A\u5C11\uFF09</button>' : ""}
     <button class="btn ghost" data-close>\u6536\u8D77\uFF08Esc\uFF09</button>`;
 }
 function spiritCardMini() {
@@ -37282,6 +38209,9 @@ function bindBio(tab) {
   const l = ensure(state);
   panelRoot.querySelectorAll("[data-tab]").forEach(
     (b) => b.addEventListener("click", () => openPanel("bio", b.dataset.tab))
+  );
+  panelRoot.querySelectorAll("[data-bio-person]").forEach(
+    (b) => b.addEventListener("click", () => openPanel("person", b.dataset.bioPerson))
   );
   const codexBtn = panelRoot.querySelector("[data-codex]");
   if (codexBtn) codexBtn.addEventListener("click", () => openCodex());
@@ -37889,19 +38819,25 @@ function showEventCard(card, done, onCancel) {
        </div>` : `<div class="ev-kicker lx-kicker">${kicker}</div>${ageLine}<div class="ev-title lx-card-title">${card.title}</div>`;
   const chips = card.debug ? opts.map(() => []) : opts.map((o) => optChips(o, state));
   const bodyHtml = typeof card.body === "function" ? card.body(state) : card.body || "";
-  panelRoot.innerHTML = `<div class="panel ev-panel ev-enter lx-card${card.sig ? " sig" : ""}${card.chapterIntro ? " chapter" : ""}">
+  panelRoot.innerHTML = `<div class="panel ev-panel ev-enter lx-card${card.sig ? " sig" : ""}${card.chapterIntro ? " chapter" : ""}${card.ledger ? " ledger" : ""}">
     ${cgName ? cgBanner(cgName, 200) : sceneHead(card)}
     ${evHead}
     ${card.chapterIntro ? ageLine : ""}
+    ${card.ledger ? `<div class="ledger-mark">
+      <span class="lm-kicker">\u503A \u627E \u4E0A \u95E8 \xB7 ${card.ledgerKindName || "\u8D26"}</span>
+      <div class="lm-row"><b>\u8C01\u6765\u4E86</b><span>${card.ledgerWho || "\u90A3\u4E2A\u4EBA"}</span></div>
+      <div class="lm-row"><b>\u6B20\u7684\u662F\u54EA\u4E00\u7B14</b><span>${card.ledgerNote || card.title}</span></div>
+      <i class="lm-thread" aria-hidden="true"></i>
+    </div>` : ""}
     <div class="ev-body lx-card-body">${shot}${bodyHtml}</div>
-    ${card.ledger ? '<div class="ev-tail" style="color:#c9a86a">\u8FD9\u4E00\u9009\u4F1A\u8BB0\u8FDB\u56E0\u679C\u8D26\u2014\u2014\u5230\u4E86\u65E5\u5B50\uFF0C\u4F1A\u6709\u4EBA\u62FF\u7740\u5B83\u6765\u627E\u4F60\u3002</div>' : ""}
+    ${card.ledger ? '<div class="ev-tail ledger-tail">\u8FD9\u4E00\u9009\u4F1A\u5199\u56DE\u547D\u7C3F\u3002\u7EA2\u7EBF\u7275\u5230\u4F60\u9762\u524D\uFF0C\u8EB2\u5F97\u8FC7\u4ECA\u5E74\uFF0C\u8EB2\u4E0D\u8FC7\u5B83\u7684\u65E5\u5B50\u3002</div>' : ""}
     ${firstHint ? '<div class="ev-tail" style="color:#c9a86a">\u6C99\u6F0F\u4ECE\u8FD9\u4E00\u5E74\u8D70\u8D77\uFF1A\u803D\u6401\u4E00\u5206\u949F\uFF0C\u8FD9\u4E00\u4E16\u5C31\u5C11\u4E00\u5E74\u3002</div>' : ""}
     ${voice ? `<div class="ev-tail">${voice.line}</div>` : ""}
-    <div class="ev-opts lx-opts">${opts.map((o, i) => `<button class="btn ${i === 0 ? "gold" : "ghost"} lx-opt" data-ev="${i}" aria-keyshortcuts="${i + 1}">${opts.length > 1 ? `<i class="ev-num lx-k" aria-hidden="true">${i + 1}</i>` : ""}<span class="lx-opt-t">${o.t || "\u7EE7\u7EED"}</span>${chips[i].length ? `<i class="ev-chip">${chips[i].join(" \xB7 ")}</i>` : ""}</button>`).join("")}${opts.length > 1 ? `<div class="ev-keyhint">\u6570\u5B57\u952E 1\u2013${opts.length} \u76F4\u63A5\u9009 \xB7 \u2191\u2193 \u79FB\u52A8 \xB7 Enter \u786E\u8BA4 \xB7 Esc \u79BB\u5F00</div>` : ""}</div>
+    <div class="ev-opts lx-opts">${opts.map((o, i) => `<button class="btn ${i === 0 ? "gold" : "ghost"} lx-opt${card.ledger ? " ledger-opt" : ""}" data-ev="${i}" aria-keyshortcuts="${i + 1}">${opts.length > 1 ? `<i class="ev-num lx-k" aria-hidden="true">${i + 1}</i>` : ""}<span class="lx-opt-t">${o.t || "\u7EE7\u7EED"}</span>${chips[i].length ? `<i class="ev-chip">${chips[i].join(" \xB7 ")}</i>` : ""}</button>`).join("")}${opts.length > 1 ? `<div class="ev-keyhint">\u6570\u5B57\u952E 1\u2013${opts.length} \u76F4\u63A5\u9009 \xB7 \u2191\u2193 \u79FB\u52A8 \xB7 Enter \u786E\u8BA4 \xB7 Esc \u79BB\u5F00</div>` : ""}</div>
   </div>`;
   panelRoot.classList.add("open");
   markScrollable(panelRoot.querySelector(".ev-body"));
-  sfx2(card.sig || card.chapterIntro ? "seal" : "page");
+  sfx2(card.ledger ? "thread" : card.sig || card.chapterIntro ? "seal" : "page");
   panelRoot.querySelectorAll("[data-ev]").forEach((b) => {
     b.addEventListener("click", async () => {
       if (cardKeysOff) {
@@ -37936,7 +38872,7 @@ function showEventCard(card, done, onCancel) {
         const cls = `ev-diff-i${["g", "r", "y"].includes(b2.tone) ? ` ${b2.tone}` : ""}${n2 >= 10 ? " big" : ""}`;
         return `<span class="${cls}" style="color:${toneColor[b2.tone] || toneColor.n};--d:${(i * 0.09).toFixed(2)}s">${b2.t}</span>`;
       }).join('<span style="opacity:.35"> \xB7 </span>')}</div>` : "";
-      panelRoot.innerHTML = `<div class="panel ev-panel lx-card lx-card-done">
+      panelRoot.innerHTML = `<div class="panel ev-panel lx-card lx-card-done${card.ledger ? " ledger-done" : ""}">
         <div class="lx-stamp">\u5DF2\u5F55</div>
         <div class="ev-kicker lx-kicker">${kicker}</div>
         <div class="ev-title">${card.title}</div>
@@ -37947,6 +38883,7 @@ function showEventCard(card, done, onCancel) {
           ${chips[pickIdx] && chips[pickIdx].length ? `<i class="ev-chip">${chips[pickIdx].join(" \xB7 ")}</i>` : ""}
         </div></div>
         <div class="lx-result"><b>\u5DF2\u5F55 \xB7 ${numCn(lNow.year)}\u5C81</b>\u3000${res}</div>
+        ${card.ledger ? '<div class="ledger-close">\u7EA2\u7EBF\u5728\u8FD9\u91CC\u6253\u4E86\u4E00\u4E2A\u7ED3\u3002\u8FD9\u4E00\u7B14\uFF0C\u4ECE\u6B64\u5199\u56DE\u547D\u7C3F\u3002</div>' : ""}
         ${diffLine}
         <button class="btn gold lx-next" id="ev-next">\u7EE7\u7EED</button>
         <div class="ev-years ev-keyhint" style="opacity:.35">\u6309 \u56DE\u8F66 / \u7A7A\u683C \u4E5F\u884C</div>
@@ -37961,6 +38898,15 @@ function showEventCard(card, done, onCancel) {
         const cardEl = panelRoot.querySelector(".lx-card");
         const finish2 = () => {
           if (!panelRoot.classList.contains("open")) return;
+          const interlude = consumeInterlude(state);
+          if (interlude && !isDead(state)) {
+            showEventCard(interlude, () => {
+              closePanel();
+              if (isDead(state)) return showDeath();
+              done && done();
+            });
+            return;
+          }
           closePanel();
           if (isDead(state)) return showDeath();
           done && done();
@@ -38029,6 +38975,7 @@ function panelCraft(path) {
   const mats = matsOwned(state);
   const recipes = allRecipesFor(state, p);
   const cg = ensureCraft(state).gift;
+  const giftPreview = masteryGiftPreview(state, p);
   const gift = cg && cg.name ? `<div class="panel-text" style="opacity:.75;color:#d9b478">\u62DC\u5E08\u90A3\u5929\uFF0C\u5E08\u7236\u5148\u4F20\u4E86\u4F60\u300A${cg.name}\u300B\u3002</div>` : "";
   const rows = recipes.length ? recipes.map((r) => {
     const known = recipeKnown(state, r);
@@ -38045,7 +38992,7 @@ function panelCraft(path) {
       </div>`;
     }
     return `<div class="craft-row${r.cost ? " dark" : ""}">
-        <div><b>${r.name}</b><em>${tierCn}\u9636 \xB7 ${r.years || 1} \u5E74 \xB7 \u574F ${fail2}%${r.cost && r.cost.karma ? ` \xB7 \u4E1A +${r.cost.karma}` : ""}${r.cost && r.cost.span ? ` \xB7 \u6298\u5BFF ${r.cost.span} \u5E74` : ""}</em>
+        <div><b>${r.name}</b><em>${tierCn}\u9636 \xB7 ${r.years || 1} \u5E74 \xB7 \u6210 ${100 - fail2}% \xB7 \u574F ${fail2}%${r.cost && r.cost.karma ? ` \xB7 \u4E1A +${r.cost.karma}` : ""}${r.cost && r.cost.span ? ` \xB7 \u6298\u5BFF ${r.cost.span} \u5E74` : ""}</em>
           <span>${need.map((x) => `<i class="${x.ok ? "ok" : "lack"}">${x.name} ${x.have}/${x.need}</i>`).join("\u3001")}</span>
           ${!ok.ok && ok.why ? `<span style="opacity:.45">${ok.why}</span>` : ""}
           <span style="opacity:.5">${r.text || ""}</span></div>
@@ -38070,7 +39017,7 @@ function panelCraft(path) {
     <div class="panel-text" style="opacity:.55">${nm.line || ""}${teacher ? ` \xB7 \u4F60\u5E08\u4ECE${teacher.name}` : ""}</div>
     ${trackOf(state, p) === "dark" ? '<div class="panel-text dark-line">\u4F60\u8FD9\u4E00\u95E8\uFF0C\u5B66\u7684\u662F\u5C71\u95E8\u5916\u90A3\u4F4D\u7684\u6CD5\u5B50\u3002\u6210\u5F97\u5FEB\uFF0C\u8D26\u4E5F\u8BB0\u5F97\u5FEB\u3002</div>' : ""}
     <div class="panel-text" style="opacity:.45">\u52A8\u8FC7 ${prog.tries} \u6B21\u624B \xB7 \u6210 ${prog.made} \u4EF6${prog.failed ? ` \xB7 \u574F ${prog.failed} \u6B21` : ""}${prog.next ? ` \xB7 \u518D\u505A ${prog.next} \u6B21\uFF0C\u5C31\u7B97\u719F\u4E86` : " \xB7 \u8FD9\u4E00\u95E8\u4F60\u5DF2\u7ECF\u7B97\u719F\u4E86"}</div>
-    ${prog.tier >= 3 && !ensureCraft(state).giftMastery?.[p] ? '<div class="panel-text" style="color:#d9b478">\u8FD9\u4E00\u95E8\u4F60\u7B97\u662F\u505A\u5230\u4E86\u5934\u3002\u518D\u6210\u4E00\u4EF6\uFF0C\u5E08\u7236\u4F1A\u628A\u8FD9\u4E00\u95E8\u6700\u9AD8\u7684\u4E00\u5F20\u65B9\u5B50\u6309\u5728\u4F60\u624B\u8FB9\u3002</div>' : ""}
+    ${giftPreview ? `<div class="panel-text" style="color:#d9b478">\u8FD9\u4E00\u95E8\u4F60\u7B97\u662F\u505A\u5230\u4E86\u5934\u3002\u518D\u6210\u4E00\u4EF6\uFF0C\u5E08\u7236\u4F1A\u628A\u300A${giftPreview.name}\u300B\u6309\u5728\u4F60\u624B\u8FB9\u3002</div>` : ""}
     <div class="bio-sec">\u624B\u4E0A\u7684\u6750\u6599</div>
     <div class="mats">${matHtml}</div>
     ${whereHtml}
@@ -38109,7 +39056,7 @@ function bindCraft(path) {
       save();
       syncHud();
       if (isDead(state)) return showDeath();
-      panelRoot.innerHTML = `<div class="panel">
+      panelRoot.innerHTML = `<div class="panel${res.gift || res.ok && r.tier >= 3 ? " craft-high" : ""}">
         <div class="panel-title">${r.name}</div>
         <div class="panel-text" style="color:${res.bad ? "#c98b6a" : "#f2dfb2"}">${res.msg}</div>
         <div class="panel-text" style="opacity:.55">${res.bad ? `\u4F60\u8FD9\u4E00\u95E8\u5DF2\u7ECF\u574F\u4E86 ${ensureCraft(state).failed[p] || 0} \u6B21\u3002` : `\u4F60\u624B\u4E0A\u591A\u4E86\u4E00\u4EF6\u4E1C\u897F${res.quality ? `\uFF08${res.quality}\uFF09` : ""}\u3002`}</div>
@@ -38120,6 +39067,7 @@ function bindCraft(path) {
       panelRoot.querySelectorAll("[data-close]").forEach((x) => x.addEventListener("click", closePanel));
       const again = document.getElementById("craft-again");
       if (again) again.addEventListener("click", () => openPanel("craft", p));
+      if (res.gift) playCraftMasteryReveal(res.gift);
     });
   });
 }
@@ -38182,13 +39130,6 @@ function mountainBlock(st) {
   return `<div class="panel-text" style="margin-top:14px;opacity:.52">\u5C71\u95E8\u5E74\u666F</div>
     <div class="panel-text" style="opacity:.72;line-height:1.9">${lines.map((x) => x).join("<br>")}</div>`;
 }
-var DEATH_CHEERS = [
-  "\u8FD9\u4E00\u4E16\u5230\u8FD9\u91CC\u4E3A\u6B62\u4E86\u3002\u522B\u7070\u5FC3\u2014\u2014\u5C71\u8FD8\u5728\uFF0C\u77F3\u9636\u8FD8\u5728\uFF0C\u6708\u4EAE\u4E5F\u8FD8\u5728\u3002\u4E0B\u4E00\u4E16\uFF0C\u4ECE\u7B2C\u96F6\u5E74\u91CD\u65B0\u8D70\u3002",
-  "\u6B7B\u4E0D\u662F\u7ED3\u675F\uFF0C\u662F\u5B58\u6863\u3002\u4F60\u6512\u4E0B\u7684\u6BCF\u4E00\u5206\u609F\u6027\uFF0C\u8F6E\u56DE\u90FD\u66FF\u4F60\u8BB0\u7740\u3002",
-  "\u51E1\u4EBA\u6015\u6B7B\uFF0C\u4FEE\u58EB\u6015\u7684\u662F\u6CA1\u6D3B\u900F\u3002\u4F60\u8FD9\u4E00\u4E16\u6D3B\u900F\u4E86\uFF0C\u53BB\u4E0B\u4E00\u4E16\u63A5\u7740\u8D70\u3002",
-  "\u5927\u9053\u6F2B\u6F2B\uFF0C\u8C01\u6CA1\u6709\u5012\u5728\u534A\u8DEF\u4E0A\uFF1F\u6B47\u4E00\u6B47\uFF0C\u91CD\u5165\u8F6E\u56DE\uFF0C\u518D\u6765\u3002",
-  "\u8FD9\u4E00\u4E16\u7684\u9057\u61BE\uFF0C\u5C31\u662F\u4E0B\u4E00\u4E16\u7684\u8DEF\u6807\u3002\u5E26\u4E0A\u5B83\uFF0C\u518D\u8D70\u4E00\u904D\u3002"
-];
 function showDeparture() {
   const l = ensure(state);
   const e = endingOf(state, true);
@@ -38236,7 +39177,7 @@ function showDeparture() {
   });
   document.getElementById("reborn").addEventListener("click", () => {
     writeRelic(state);
-    localStorage.removeItem(SAVE_KEY2);
+    localStorage.removeItem(SAVE_KEY);
     location.href = "./index.html?intro=1";
   });
 }
@@ -38267,7 +39208,7 @@ function downloadChronicle() {
     picked.push(e);
   }
   const rows = picked.slice(-30);
-  const FONT = '"Songti SC","STSong","SimSun",serif';
+  const FONT = '"Lingxu Serif","Songti SC","STSong","SimSun",serif';
   const W2 = 760, PAD = 58, HEAD = 250, ROW = 58, FOOT = 200;
   const H3 = HEAD + Math.max(rows.length, 1) * ROW + FOOT;
   const cv = document.createElement("canvas");
@@ -38360,7 +39301,7 @@ function showDeath() {
     return showDeparture();
   }
   const r = rankOf(state);
-  const cheer = DEATH_CHEERS[Math.floor(Math.random() * DEATH_CHEERS.length)];
+  const cheer = EPITAPH_POOL[Math.floor(Math.random() * EPITAPH_POOL.length)];
   panelRoot.innerHTML = `<div class="panel ev-panel lx-sheet lx-final">
     ${cgBanner("death", 180)}
     <div class="lx-sheet-head">
@@ -38419,7 +39360,7 @@ function showDeath() {
   });
   document.getElementById("reborn").addEventListener("click", () => {
     writeRelic(state);
-    localStorage.removeItem(SAVE_KEY2);
+    localStorage.removeItem(SAVE_KEY);
     clearSession();
     location.href = "./scenes.html?scene=gate&newlife=1";
   });
@@ -38529,6 +39470,7 @@ if (new URLSearchParams(location.search).get("newlife") === "1") {
   setTimeout(() => toast("\u91CD\u5165\u8F6E\u56DE \xB7 \u65B0\u7684\u4E00\u4E16\uFF0C\u4ECE\u5C71\u95E8\u91CD\u65B0\u8D70"), 700);
 }
 var OPEN_KEY = "lingxu.opened";
+var GUIDE_SEEN_KEY = "lingxu.guide.seen";
 var openQs = new URLSearchParams(location.search);
 var deepLink = !!startId || !!qsPanelEarly || ["roll", "cg", "npc", "intro"].some((k) => openQs.has(k));
 var openSeen = false;
@@ -38550,6 +39492,20 @@ if (!openSeen && !deepLink) {
     try {
       localStorage.setItem(OPEN_KEY, "1");
     } catch {
+    }
+    let guideSeen = false;
+    try {
+      guideSeen = localStorage.getItem(GUIDE_SEEN_KEY) === "1";
+    } catch {
+    }
+    if (!guideSeen) {
+      setTimeout(() => {
+        try {
+          localStorage.setItem(GUIDE_SEEN_KEY, "1");
+        } catch {
+        }
+        openPanel("guide");
+      }, 800);
     }
   };
   const goalEl = document.getElementById("opening-goal");
@@ -38835,11 +39791,49 @@ function importSaveText(text) {
   }
   try {
     ensure(data);
-    localStorage.setItem(SAVE_KEY2, JSON.stringify(data));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch {
     return "\u5199\u4E0D\u8FDB\u6D4F\u89C8\u5668\u5B58\u50A8\u3002\u53EF\u80FD\u662F\u9690\u79C1\u6A21\u5F0F\u6216\u7A7A\u95F4\u4E0D\u8DB3\u3002";
   }
   return null;
+}
+function memoryDebtHtml(state2) {
+  const l = ensure(state2);
+  if (!l.seen || !l.seen.lg_med_open) return "";
+  const chainIds = ["lg_med_chen", "lg_med_chen_2"];
+  const active = (l.ledger || []).find((e) => e && e.chain === "med");
+  const done = chainIds.filter((id) => (l.ledgerDone || {})[id]);
+  const lost = chainIds.filter((id) => (l.ledgerLost || {})[id]);
+  let cls = "";
+  let title = "";
+  let line = "";
+  if (active) {
+    const left = Math.max(0, (active.due || l.year) - l.year);
+    cls = "owing";
+    title = active.stage >= 1 ? "\u9648\u6267\u4E8B\u7684\u90A3\u53EA\u836F\u76D2" : "\u9648\u6267\u4E8B\u7684\u65E7\u8D26";
+    line = active.stage >= 1 ? `\u90A3\u53EA\u836F\u76D2\u8FD8\u5728\u4F60\u624B\u4E0A\u3002\u4ED6\u8BF4\u8FC7\uFF0C\u706B\u5019\u592A\u6025\u7684\u4E1C\u897F\uFF0C\u6401\u4E45\u4E00\u70B9\u5C31\u7A33\u4E86\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002` : "\u4ECA\u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002"}` : `\u4E00\u7897\u836F\u94B1\u8FD8\u6302\u7740\u3002\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8FD9\u4E8B\u4E0D\u4F1A\u81EA\u5DF1\u6563\u3002` : "\u4ECA\u5E74\uFF0C\u4ED6\u4F1A\u62FF\u7740\u8D26\u672C\u6765\u3002"}`;
+  } else if (done.includes("lg_med_chen_2")) {
+    cls = "settled";
+    title = "\u836F\u94B1\u4E24\u6E05";
+    line = "\u7897\u94B1\u8FD8\u4E86\uFF0C\u836F\u76D2\u4E5F\u6709\u4E86\u53BB\u5904\u3002\u4E39\u623F\u7684\u706B\u8FD8\u65FA\uFF0C\u4F60\u7ECF\u8FC7\u65F6\u4E0D\u5FC5\u518D\u4F4E\u5934\u3002";
+  } else if (done.includes("lg_med_chen")) {
+    cls = "settled";
+    title = "\u836F\u94B1\u6E05\u4E86";
+    line = "\u4F60\u81EA\u5DF1\u70BC\u7684\u90A3\u7089\u4E39\uFF0C\u9648\u6267\u4E8B\u63B0\u5F00\u770B\u8FC7\u65AD\u9762\u3002\u4ED6\u8BF4\u706B\u5019\u8FD8\u5DEE\u4E00\u70B9\uFF0C\u4F46\u8FD9\u662F\u4F60\u81EA\u5DF1\u70BC\u7684\u3002";
+  } else if (lost.length) {
+    cls = "lost";
+    title = "\u6CA1\u8BA4\u7684\u90A3\u7B14\u8D26";
+    line = "\u4E39\u623F\u90A3\u9875\u8D26\u540E\u6765\u88AB\u5408\u4E0A\u4E86\u3002\u7089\u706B\u5F88\u65FA\uFF0C\u9648\u6267\u4E8B\u6CA1\u6709\u518D\u62AC\u5934\u3002";
+  } else {
+    cls = "lost";
+    title = "\u90A3\u7897\u836F\u6CA1\u6302\u8D26";
+    line = "\u4F60\u6CA1\u559D\u9648\u6267\u4E8B\u7AEF\u6765\u7684\u836F\u3002\u540E\u6765\u7089\u706B\u567C\u556A\u54CD\u4E86\u4E00\u4E0B\uFF0C\u90A3\u9875\u7EB8\u59CB\u7EC8\u7A7A\u7740\u3002";
+  }
+  return `<div class="memory-debt ${cls}">
+    <div class="md-kicker">\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3</div>
+    <div class="md-title">${title}</div>
+    <div class="md-line">${line}</div>
+  </div>`;
 }
 function panelArchive(tab) {
   if (tab === "save" || tab === "settings") ARCHIVE_TAB = tab;
@@ -38909,6 +39903,19 @@ function panelArchive(tab) {
               <button class="btn ghost" data-ledger-page="${LEDGER_PAGE - 1}" ${LEDGER_PAGE <= 0 ? "disabled" : ""}>\u66F4\u8FD1\u516D\u884C</button>
             </div>` : ""}
       </div>` : '<div class="panel-text" style="opacity:.45">\u8D26\u672C\u8FD8\u662F\u7A7A\u7684\u3002</div>';
+  const ledgerSum = ledgerSummary(state);
+  const mindOpenN = (l.mind || []).length;
+  const ledgerOverview = `
+    <div class="bio-sec">\u4E09\u6761\u51FA\u53E3 \xB7 \u5DF2\u5F55 / \u56E0\u679C / \u5FC3\u4E8B</div>
+    <div class="craft-row"><div>
+      <b>\u5DF2\u5F55 \xB7 ${l.chronicle.length} \u884C</b><span>\u8D70\u8FC7\u3001\u9009\u8FC7\u3001\u5E26\u56DE\u8FC7\u4EC0\u4E48\uFF0C\u6309\u5E74\u843D\u5728\u8FD9\u91CC</span>
+    </div></div>
+    <div class="craft-row"><div>
+      <b>\u56E0\u679C\u8D26 \xB7 ${ledgerSum.n} \u6761${ledgerSum.dueN ? ` \xB7 \u5230\u671F ${ledgerSum.dueN}` : ""}</b><span>\u6B20\u3001\u6069\u3001\u4EC7\u3001\u7EA6\uFF1B\u5230\u671F\u4F1A\u81EA\u5DF1\u627E\u4E0A\u95E8</span>
+    </div><button class="btn ghost" data-ledger-jump="ledger">\u5C55\u5F00\u56E0\u679C</button></div>
+    <div class="craft-row"><div>
+      <b>\u5FC3\u4E8B \xB7 ${mindOpenN} \u4EF6</b><span>\u7B54\u5E94\u8FC7\u3001\u6CA1\u6765\u5F97\u53CA\u505A\u3001\u653E\u4E0D\u4E0B\u7684\u4E8B</span>
+    </div><button class="btn ghost" data-ledger-jump="mind">\u5C55\u5F00\u5FC3\u4E8B</button></div>`;
   const threads = openThreads(state);
   const threadsHtml = threads.length ? threads.map((t) => `<div class="thread${t.wait ? " waiting" : ""}">
         <div class="thr-main"><b>${t.title}</b><span>${t.sub}</span></div>
@@ -38937,9 +39944,22 @@ function panelArchive(tab) {
   const bgmPickHtml = `<div class="craft-row"><div>
       <b>\u80CC\u666F\u97F3\u4E50 \xB7 ${pickName2(st.bgmPick)}</b><span>\u968F\u673A\uFF1A\u8FDB\u573A\u6311\u4E00\u9996\uFF0C\u64AD\u5B8C\u81EA\u52A8\u63A5\u4E0B\u4E00\u9996\uFF1B\u6597\u6CD5\u4E0E\u7ED3\u675F\u8BED\u4E0D\u5728\u6B64\u5217</span>
     </div><button class="btn ghost" data-bgmpick="1">\u6362\u4E00\u9996</button></div>`;
-  const soundHtml = `<div class="craft-row"><div>
-      <b>\u97F3\u91CF \xB7 ${st.volume}%</b><span>\u70B9\u4E00\u4E0B\u6362\u4E00\u6863\uFF1B\u8BD5\u542C\u4E0D\u6D88\u8017\u4EFB\u4F55\u4E1C\u897F</span>
-    </div><div style="display:flex;gap:6px"><button class="btn ghost" data-volume="1">\u8C03\u97F3\u91CF</button><button class="btn ghost" id="ar-test">\u8BD5\u542C</button></div></div>`;
+  const soundHtml = `
+    <div class="craft-row"><div>
+      <b>\u603B\u97F3\u91CF \xB7 ${st.volume}%</b><span>\u97F3\u4E50\u548C\u97F3\u6548\u4E00\u8D77\u8C03\uFF1B\u70B9\u4E00\u4E0B\u6362\u4E00\u6863</span>
+    </div><button class="btn ghost" data-volume="volume">\u8C03\u603B\u97F3\u91CF</button></div>
+    <div class="craft-row"><div>
+      <b>\u97F3\u4E50\u97F3\u91CF \xB7 ${st.musicVolume}%</b><span>\u65E5\u5E38\u66F2\u3001\u6218\u6597\u66F2\u4E0E\u7ED3\u675F\u8BED</span>
+    </div><button class="btn ghost" data-volume="musicVolume">\u8C03\u97F3\u4E50</button></div>
+    <div class="craft-row"><div>
+      <b>\u97F3\u6548\u97F3\u91CF \xB7 ${st.sfxVolume}%</b><span>\u5408\u6210\u97F3\u3001\u65C1\u767D\u4E0E\u73AF\u5883\u58F0</span>
+    </div><div style="display:flex;gap:6px"><button class="btn ghost" data-volume="sfxVolume">\u8C03\u97F3\u6548</button><button class="btn ghost" id="ar-test">\u8BD5\u542C</button></div></div>`;
+  const qualityHtml = `<div class="craft-row"><div>
+      <b>\u753B\u8D28 \xB7 ${QUALITY_NAMES[st.quality || "auto"]}</b><span>\u81EA\u52A8\u8DDF\u968F\u5E27\u7387\uFF1B\u4F4E\u6863\u5173\u6389\u5927\u90E8\u5206\u754C\u9762\u52A8\u6548</span>
+    </div><div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(QUALITY_NAMES).map((k) => `<button class="btn ${(st.quality || "auto") === k ? "gold" : "ghost"}" data-quality="${k}">${QUALITY_NAMES[k]}</button>`).join("")}</div></div>`;
+  const keysHtml = `<div class="craft-row"><div>
+      <b>\u6309\u952E</b><span>Esc \u5173\u95ED/\u8DF3\u8FC7 \xB7 1\u20139 \u9009\u9879 \xB7 Enter/\u7A7A\u683C \u786E\u8BA4 \xB7 N \u8DF3\u8FC7\u65C1\u767D \xB7 \u6597\u6CD5\uFF1A1\u2013\u6280\u80FD / \u7A7A\u683C \u5251\u51FB / Esc \u9000\u8D70</span>
+    </div></div>`;
   const diffHtml = `<div class="bio-sec">\u96BE\u5EA6 \xB7 \u4E0B\u4E00\u4E16\u751F\u6548</div>
     <div class="panel-text" style="opacity:.5">\u672C\u4E16\u662F\u300C${w.diffName}\u300D\u3002\u6539\u4E86\u4E0D\u4F1A\u7ACB\u523B\u6539\u5BFF\u5143\uFF0C\u514D\u5F97\u4E34\u6E21\u52AB\u524D\u6362\u7B80\u5355\u3002</div>
     ${DIFFICULTIES.map((d) => `<div class="craft-row"><div>
@@ -38959,16 +39979,30 @@ function panelArchive(tab) {
     <div class="bar"><span>\u56FE\u9274</span><i><b style="width:${Math.min(100, seenIds.length / evTotal * 100)}%"></b></i><em>${seenIds.length}</em></div>
     ${codexGain > 0 ? `<button class="btn gold" id="ar-codex">\u9886\u53D6\u56FE\u9274\u5956\u52B1 \xB7 \u609F +${codexGain}</button>` : `<div class="panel-text" style="opacity:.48">\u6BCF\u96C6\u6EE1 10 \u5F20\u53EF\u9886 1 \u70B9\u609F\uFF08\u5DF2\u9886 ${codexClaimed} \u6B21\uFF09</div>`}`;
   const tabs = `<div class="tabs">
-      <button class="tab ${ARCHIVE_TAB === "save" ? "on" : ""}" data-atab="save">\u5B58\u6863</button>
+      <button class="tab ${ARCHIVE_TAB === "save" ? "on" : ""}" data-atab="save">\u547D\u7C3F</button>
       <button class="tab ${ARCHIVE_TAB === "settings" ? "on" : ""}" data-atab="settings">\u8BBE\u7F6E</button>
     </div>`;
+  const nextDue = ledgerSum.next;
+  const dueLine = nextDue ? `${nextDue.name} \xB7 ${l.year >= nextDue.due ? "\u4ECA\u5E74\u8BE5\u4E86" : `\u8FD8\u6709 ${nextDue.due - l.year} \u5E74`}` : "\u773C\u4E0B\u6CA1\u6709\u50AC\u7740\u8981\u8FD8\u7684\u8D26";
+  const wishLine = threads.length ? threads[0].title : "\u6CA1\u6709\u6302\u5FC3\u7684\u4E8B";
+  const archiveHero = `
+    <div class="archive-hero">
+      <div class="ah-kicker">\u547D\u7C3F \xB7 ${numCn(l.year)}\u5C81</div>
+      <div class="ah-title">\u8FD9\u4E00\u4E16\uFF0C\u8FD8\u6B20\u7740\u4EC0\u4E48</div>
+      <div class="ah-sub">${w.realm} \xB7 \u4F59\u5BFF ${yearsLeft(state)} \u5E74 \xB7 \u5DF2\u5F55 ${l.chronicle.length} \u884C</div>
+      <div class="ah-lines">
+        <div class="ah-row"><b>\u6700\u8FD1\u8981\u5230\u671F</b><span>${dueLine}</span></div>
+        <div class="ah-row"><b>\u8FD8\u60AC\u7740\u7684\u5FC3\u4E8B</b><span>${wishLine}</span></div>
+      </div>
+      ${memoryDebtHtml(state)}
+    </div>`;
   const saveBody = `
-    <div class="panel-text">\u4E00\u4E16\u4E00\u4EFD\u5B58\u6863\uFF0C\u4F46\u4F60\u53EF\u4EE5\u628A\u67D0\u4E00\u4E16\u7559\u5728\u69FD\u4F4D\u91CC\uFF0C\u968F\u65F6\u56DE\u6765\u3002\u5BFC\u51FA\u7684\u662F\u7EAF JSON\uFF0C\u6362\u53F0\u673A\u5668\u4E5F\u80FD\u63A5\u7740\u8D70\u3002</div>
-    <div class="bio-sec">\u8FD9\u4E00\u4E16</div>
-    ${stats}
+    ${archiveHero}
+    <div class="archive-quick">${stats}</div>
     ${prevDungeon}
     <div class="bio-sec">\u5251\u72F1 \xB7 \u56DE\u5C71</div>
     ${dungeonHtml}
+    ${ledgerOverview}
     ${ledgerHtml}
     <div class="bio-sec">\u672A\u4E86\u7684\u4E8B${threads.length ? " \xB7 " + threads.length + " \u4EF6" : ""}</div>
     ${threads.length ? '<div class="panel-text" style="opacity:.45">\u4F60\u505A\u8FC7\u7684\u4E8B\u91CC\uFF0C\u8FD8\u60AC\u7740\u7684\u90FD\u5728\u8FD9\u513F\u3002\u5F80\u540E\u51E0\u5E74\uFF0C\u5B83\u4EEC\u4F1A\u81EA\u5DF1\u627E\u4E0A\u95E8\u6765\u2014\u2014\u5E74\u5C81\u8D8A\u5927\uFF0C\u6765\u5F97\u8D8A\u5FEB\u3002</div>' : ""}
@@ -38977,6 +40011,7 @@ function panelArchive(tab) {
     ${codex}
     ${people}
     <div class="bio-sec">\u5B58\u6863\u69FD\u4F4D</div>
+    <div class="panel-text">\u4E00\u4E16\u4E00\u4EFD\u5B58\u6863\uFF0C\u4F46\u4F60\u53EF\u4EE5\u628A\u67D0\u4E00\u4E16\u7559\u5728\u69FD\u4F4D\u91CC\uFF0C\u968F\u65F6\u56DE\u6765\u3002\u5BFC\u51FA\u7684\u662F\u7EAF JSON\uFF0C\u6362\u53F0\u673A\u5668\u4E5F\u80FD\u63A5\u7740\u8D70\u3002</div>
     ${slotHtml}
     <div class="bio-sec">\u5BFC\u51FA\u4E0E\u5BFC\u5165</div>
     <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -38997,6 +40032,8 @@ function panelArchive(tab) {
     ${settingsHtml}
     ${bgmPickHtml}
     ${soundHtml}
+    ${qualityHtml}
+    ${keysHtml}
     <div class="panel-text" style="opacity:.42">\u8BBE\u7F6E\u5728\u5C71\u95E8\u5165\u573A\u4E0E\u8206\u56FE\u4E4B\u95F4\u5171\u7528\uFF0C\u6539\u5B8C\u4E0B\u4E00\u6B21\u8FDB\u573A\u751F\u6548\u3002</div>
     ${diffHtml}
     <div class="bio-sec">\u8BF4\u660E</div>
@@ -39009,7 +40046,7 @@ function panelArchive(tab) {
         .dg-settle .chron-row .ct { white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.75; }
       }
     </style>
-    <div class="panel-title">\u547D\u7C3F \xB7 ${ARCHIVE_TAB === "settings" ? "\u8BBE\u7F6E" : "\u5B58\u6863"}</div>
+    <div class="panel-title">\u547D\u7C3F \xB7 ${ARCHIVE_TAB === "settings" ? "\u8BBE\u7F6E" : `\u7B2C ${l.year} \u5E74`}</div>
     ${msg}
     ${confirmHtml}
     ${tabs}
@@ -39038,18 +40075,29 @@ function panelGuide() {
     </div>`;
   return `<div class="panel-title">\u5165\u95E8 \xB7 \u8FD9\u4E00\u4E16\u600E\u4E48\u8D70</div>
     <div class="panel-text">\u4E00\u5E74\u4E00\u683C\u3002\u6BCF\u7FFB\u4E00\u683C\uFF0C\u6446\u4E00\u5F20\u5361\u5728\u4F60\u9762\u524D\uFF1B\u5361\u4E0A\u5199\u300C\u22121 \u5E74\u300D\u300C\u22123 \u5E74\u300D\u7684\uFF0C\u662F\u8FD9\u4E00\u9009\u8981\u82B1\u7684\u5E74\u5934\u3002\u5E74\u5934\u82B1\u5B8C\uFF0C\u8FD9\u4E00\u4E16\u5C31\u5230\u5934\u4E86\u3002</div>
+
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u4E00 \xB7 \u57FA\u7840\u64CD\u4F5C</div>
     <div class="panel-text" style="opacity:.8">\u56DB\u4E2A\u6570\u5B57\uFF1A<b>\u5E74\u5C81</b>\u662F\u4F60\u4ECA\u5E74\u591A\u5927\uFF1B<b>\u5BFF\u5143</b>\u662F\u8FD8\u5269\u51E0\u5E74\uFF1B<b>\u9053\u884C</b>\u662F\u95ED\u5173\u5386\u7EC3\u6512\u4E0B\u7684\u4FEE\u4E3A\uFF0C\u9876\u5230\u672C\u5883\u4E0A\u9650\u5C31\u53BB\u6D1E\u5E9C\u7834\u5883\uFF1B<b>\u5883\u754C</b>\u8D8A\u9AD8\uFF0C\u4E00\u683C\u8FC7\u5F97\u8D8A\u4E45\uFF08\u7EC3\u6C14\u4E00\u683C\u4E00\u5E74\uFF0C\u91D1\u4E39\u4E00\u683C\u4E09\u5E74\uFF09\u3002</div>
-    <div class="panel-text" style="opacity:.8">\u5E95\u680F\u6700\u53F3\u90A3\u884C\u5199\u7740\u773C\u4E0B\u6700\u8981\u7D27\u7684\u4E8B\uFF0C\u70B9\u65C1\u8FB9\u7684\u300C\u53BB\u300D\u76F4\u63A5\u8FC7\u53BB\u3002\u5B83\u53EA\u662F\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u5DF1\u66FF\u4F60\u8D70\u3002</div>
-    <div class="panel-title" style="font-size:16px;margin-top:16px">\u5E95\u680F\u90A3\u56DB\u4E2A\u70B9</div>
+    <div class="panel-text" style="opacity:.8">\u5E95\u680F\u6700\u53F3\u90A3\u884C\u5199\u7740\u773C\u4E0B\u6700\u8981\u7D27\u7684\u4E8B\uFF0C\u70B9\u65C1\u8FB9\u7684\u300C\u53BB\u300D\u76F4\u63A5\u8FC7\u53BB\u3002\u5B83\u53EA\u662F\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u5DF1\u66FF\u4F60\u8D70\u3002\u6570\u5B57\u952E\u9009\u5361\uFF0CEnter/\u7A7A\u683C\u786E\u8BA4\uFF0CEsc \u6536\u8D77\u9762\u677F\u3002</div>
     <div class="panel-text" style="opacity:.62">\u6E21\u52AB\u4E4B\u524D\uFF0C\u8FD9\u56DB\u4EF6\u662F\u95E8\u69DB\u3002\u505A\u8FC7\u7684\u70B9\u4F1A\u4EAE\u8D77\u6765\u3002</div>
     ${row("gate", "\u5E7F\u573A \xB7 \u6D4B\u7075\u6839", "\u7075\u6839\u5B9A\u4E94\u884C\u3002\u5F80\u540E\u70BC\u4E39\u3001\u62D4\u5251\u3001\u6E21\u52AB\uFF0C\u90FD\u770B\u8FD9\u4E00\u6761\u3002", "plaza")}
     ${row("alchemy", "\u4E39\u623F \xB7 \u70BC\u4E00\u7089", "\u4E24\u682A\u836F\u3001\u4E09\u628A\u706B\u3001\u4E09\u5E74\u3002\u70BC\u6210\u7684\u4E39\u80FD\u7EED\u51E0\u5E74\u547D\u3002", "alchemy")}
     ${row("sword", "\u5251\u51A2 \xB7 \u62E9\u4E00\u5251", "\u5251\u51B3\u5B9A\u624B\u4E0A\u6709\u51E0\u5206\u529B\u6C14\u3002", "sword")}
     ${row("realm", "\u540E\u5C71\u79D8\u5883 \xB7 \u5BFB\u4FE1\u7269", "\u95E8\u540E\u4E5D\u683C\uFF0C\u4E09\u5E74\u4E00\u6B21\u3002\u5E26\u56DE\u7684\u5370\u8BB0\u6298\u8FDB\u6218\u529B\u3002", "realm")}
-    <div class="panel-text" style="opacity:.62">\u53E6\u6709\u4E00\u95E8\u624B\u827A\u5728\u85CF\u7ECF\u9601\uFF1A\u70BC\u4E39\u3001\u5236\u7B26\u3001\u9635\u6CD5\uFF0C\u6311\u4E00\u95E8\u5B66\uFF0C\u5F80\u540E\u6750\u6599\u80FD\u81EA\u5DF1\u53D8\u6210\u4E1C\u897F\u3002</div>
-    <div class="panel-title" style="font-size:16px;margin-top:16px">\u540E\u5C71\u4E0E\u5251\u72F1</div>
-    <div class="panel-text" style="opacity:.8">\u540E\u5C71\u79D8\u5883\u5728\u8206\u56FE\u5317\u8FB9\uFF0C\u8FDB\u53BB\u662F\u4E00\u8D9F\u5C0F\u6E38\u620F\uFF0C\u51FA\u6765\u5E26\u56DE\u4FE1\u7269\u4E0E\u5370\u8BB0\u3002\u5251\u72F1\u662F\u5355\u72EC\u7684\u4E00\u5173\uFF0C\u5E95\u680F\u300C\u5165\u5251\u72F1\u300D\u6216\u6807\u9898\u9875\u300C\u5251\u72F1\u6B8B\u5377\u300D\u90FD\u80FD\u8FDB\uFF1B\u8D62\u4E86\u5E26\u5251\u610F\u548C\u4E0B\u4E00\u5173\u95ED\u5173\u7684\u52A0\u6210\u56DE\u6765\uFF0C\u8F93\u4E86\u7559\u4E00\u9053\u65E7\u4F24\uFF0C\u65E7\u4F24\u4F1A\u62D6\u6162\u95ED\u5173\u3002\u5251\u72F1\u4E00\u8D9F\u4E00\u5E74\uFF0C\u8FDB\u53BB\u524D\u60F3\u6E05\u695A\u3002</div>
-    <div class="panel-text" style="opacity:.62">\u6BCF\u4E00\u4E16\u90FD\u4F1A\u6B7B\u3002\u6B7B\u4E86\u7FFB\u547D\u7C3F\uFF0C\u4E0B\u4E00\u4E16\u63A5\u7740\u6765\u3002\u547D\u7C3F\u8BB0\u7740\u4F60\u89C1\u8FC7\u7684\u4EBA\u3001\u6B20\u4E0B\u7684\u8D26\u3001\u6CA1\u8D70\u5B8C\u7684\u8DEF\u3002</div>
+    <div class="panel-text" style="opacity:.8">\u540E\u5C71\u79D8\u5883\u5728\u8206\u56FE\u5317\u8FB9\uFF0C\u51FA\u6765\u5E26\u56DE\u4FE1\u7269\u4E0E\u5370\u8BB0\u3002\u5251\u72F1\u662F\u5355\u72EC\u7684\u4E00\u5173\uFF0C\u5E95\u680F\u300C\u5165\u5251\u72F1\u300D\u4E5F\u80FD\u8FDB\uFF1B\u8D62\u4E86\u5E26\u5251\u610F\u56DE\u6765\uFF0C\u8F93\u4E86\u7559\u4E00\u9053\u65E7\u4F24\uFF0C\u65E7\u4F24\u4F1A\u62D6\u6162\u95ED\u5173\u3002\u5251\u72F1\u4E00\u8D9F\u4E00\u5E74\uFF0C\u8FDB\u53BB\u524D\u60F3\u6E05\u695A\u3002</div>
+
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u4E8C \xB7 \u6597\u6CD5\u9053\u5177</div>
+    <div class="panel-text" style="opacity:.8">\u9047\u517D\u7528\u5251\u3001\u7B26\u3001\u4E39\uFF1B\u5B97\u95E8\u5927\u6BD4\u6BCF\u516D\u5E74\u4E00\u6B21\uFF0C\u5BF9\u624B\u6709\u540D\u6709\u59D3\u3002\u6D6E\u5C42\u6597\u6CD5\u91CC\u6570\u5B57\u952E\u653E\u529F\u6CD5\u3001\u7A7A\u683C\u666E\u901A\u5251\u51FB\u3001Esc \u9000\u8D70\uFF1B\u56CA\u4E2D\u7269\u70B9\u4E00\u4E0B\u5C31\u63B7\u51FA\u53BB\uFF0C\u62A4\u4F53\u6321\u70B9\u6570\uFF0C\u6321\u6EE1\u624D\u6563\u3002</div>
+    <div class="craft-row"><div><b>\u53BB\u770B\u6597\u6CD5\u4E0E\u5B97\u95E8\u5927\u6BD4</b><em>\u540C\u4E00\u5957\u66B4\u51FB\u4E0E\u70B9\u6570\u62A4\u4F53\uFF0C\u6587\u5B57\u56DE\u5408\u548C\u62D4\u5251\u6D6E\u5C42\u53E3\u5F84\u4E00\u81F4\u3002</em></div><button class="btn ghost" data-guide-panel="dsl">\u53BB\u770B\u6597\u6CD5</button></div>
+
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u4E09 \xB7 \u4E39\u7B26\u9635\u5E08\u627F</div>
+    <div class="panel-text" style="opacity:.8">\u85CF\u7ECF\u9601\u62DC\u5E08\u540E\u624D\u5B66\u5F97\u4F1A\u70BC\u4E39\u3001\u5236\u7B26\u3001\u9635\u6CD5\uFF1B\u706B\u5019\u4E0E\u5931\u8D25\u7387\u5148\u5728\u9762\u677F\u91CC\u770B\u6E05\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u628A\u6750\u6599\u6295\u8FDB\u53BB\u3002</div>
+    <div class="craft-row"><div><b>\u53BB\u770B\u624B\u827A</b><em>\u4E39\u7EED\u547D\uFF0C\u7B26\u4F24\u654C\uFF0C\u9635\u62A4\u8EAB\uFF1B\u505A\u51FA\u6765\u7684\u4E1C\u897F\u5728\u4E24\u5904\u6597\u6CD5\u91CC\u90FD\u80FD\u7528\u3002</em></div><button class="btn ghost" data-guide-panel="craft">\u53BB\u770B\u624B\u827A</button></div>
+
+    <div class="panel-title" style="font-size:16px;margin-top:16px">\u56DB \xB7 \u8D26\u672C\u4E0E\u5B58\u6863</div>
+    <div class="panel-text" style="opacity:.8">\u547D\u7C3F\u8BB0\u7740\u4F60\u89C1\u8FC7\u7684\u4EBA\u3001\u6B20\u4E0B\u7684\u8D26\u3001\u6CA1\u8D70\u5B8C\u7684\u8DEF\uFF1B\u8DE8\u4E16\u56FE\u9274\u628A\u6BCF\u4E00\u4E16\u89C1\u8FC7\u7684\u540D\u5B57\u7559\u4E0B\u3002\u6BCF\u4E00\u4E16\u90FD\u4F1A\u6B7B\uFF0C\u6B7B\u4E86\u7FFB\u547D\u7C3F\uFF0C\u4E0B\u4E00\u4E16\u63A5\u7740\u6765\u3002</div>
+    <div class="craft-row"><div><b>\u547D\u7C3F\u4E0E\u8D26\u672C</b><em>\u8FD9\u4E00\u4E16\u89C1\u8FC7\u8C01\u3001\u6B20\u4E0B\u4EC0\u4E48\uFF0C\u90FD\u88AB\u8BB0\u7740\u3002</em></div><button class="btn ghost" data-guide-panel="bio">\u53BB\u7FFB\u547D\u7C3F</button></div>
+    <div class="craft-row"><div><b>\u5B58\u6863</b><em>\u53EA\u7559\u672C\u673A\u3002\u6362\u8BBE\u5907\u6216\u6E05\u7F13\u5B58\u524D\uFF0C\u52A1\u5FC5\u300C\u5E26\u8D70\u547D\u7C3F\u300D\u5B58\u4E00\u4EFD JSON\u3002</em></div><button class="btn ghost" data-guide-panel="archive">\u53BB\u770B\u5B58\u6863</button></div>
     <div class="panel-acts"><button class="btn ghost" data-guide-go="dungeon">\u5165\u5251\u72F1</button><button class="btn ghost" data-close>\u6536\u8D77\u6765\uFF08Esc\uFF09</button></div>`;
 }
 function bindGuide() {
@@ -39065,6 +40113,12 @@ function bindGuide() {
       fogTo(to, SCENES[to] && SCENES[to].name || "");
     });
   });
+  panelRoot.querySelectorAll("[data-guide-panel]").forEach((b) => {
+    b.addEventListener("click", () => {
+      sfx2("click");
+      openPanel(b.dataset.guidePanel);
+    });
+  });
 }
 function bindArchive() {
   const refresh2 = (msg) => {
@@ -39077,6 +40131,15 @@ function bindArchive() {
     ARCHIVE_VIEW = "";
     ARCHIVE_CONFIRM = "";
     openPanel("archive");
+  }));
+  panelRoot.querySelectorAll("[data-ledger-jump]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.ledgerJump === "mind") {
+      MIND_VIEW = "\u4ECE\u547D\u7C3F\u603B\u89C8\u5C55\u5F00";
+      openPanel("mind");
+    } else {
+      LEDGER_VIEW = "\u4ECE\u547D\u7C3F\u603B\u89C8\u5C55\u5F00";
+      openPanel("ledger");
+    }
   }));
   panelRoot.querySelectorAll("[data-ledger-page]").forEach((b) => b.addEventListener("click", () => {
     if (b.disabled) return;
@@ -39175,7 +40238,7 @@ function bindArchive() {
     writeSettings(st);
     if (b.dataset.setting === "sound" && st.sound) sfx2("good", true);
     if (b.dataset.setting === "bgm") {
-      if (st.bgm && st.sound) start({ pick: st.bgmPick, level: 0.85 * (st.volume / 100) });
+      if (st.bgm && st.sound) start({ pick: st.bgmPick });
       else stop();
     }
     refresh2("\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4E0B\u4E00\u6B21\u8FDB\u573A\u751F\u6548\u3002");
@@ -39189,13 +40252,22 @@ function bindArchive() {
     if (st.bgm && st.sound && playing()) setPick(st.bgmPick);
     refresh2(`\u80CC\u666F\u97F3\u4E50\uFF1A${pickName(st.bgmPick)}\u3002`);
   }));
+  const VOL_LABELS = { volume: "\u603B\u97F3\u91CF", musicVolume: "\u97F3\u4E50\u97F3\u91CF", sfxVolume: "\u97F3\u6548\u97F3\u91CF" };
   panelRoot.querySelectorAll("[data-volume]").forEach((b) => b.addEventListener("click", () => {
     const st = readSettings();
+    const key = b.dataset.volume || "volume";
     const steps = [0, 25, 50, 75, 100];
-    st.volume = steps[(Math.max(0, steps.indexOf(st.volume)) + 1) % steps.length];
+    st[key] = steps[(Math.max(0, steps.indexOf(st[key])) + 1) % steps.length];
     writeSettings(st);
     sfx2("click", true);
-    refresh2(`\u97F3\u91CF\u8C03\u5230 ${st.volume}%\u3002`);
+    refresh2(`${VOL_LABELS[key]}\u8C03\u5230 ${st[key]}%\u3002`);
+  }));
+  panelRoot.querySelectorAll("[data-quality]").forEach((b) => b.addEventListener("click", () => {
+    const st = readSettings();
+    st.quality = b.dataset.quality;
+    writeSettings(st);
+    applyQuality(st.quality);
+    refresh2(`\u753B\u8D28\u8C03\u5230\u300C${QUALITY_NAMES[st.quality]}\u300D\u3002`);
   }));
   panelRoot.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("click", () => {
     const st = readSettings();
@@ -39259,7 +40331,7 @@ function bindArchive() {
       } catch (e) {
         console.warn("\u4E0A\u4E00\u4E16\u6B8B\u5FF5\u6CA1\u5199\u6210\uFF0C\u4E0D\u5F71\u54CD\u91CD\u6765\u3002", e);
       }
-      localStorage.removeItem(SAVE_KEY2);
+      localStorage.removeItem(SAVE_KEY);
       clearSession();
       location.href = "./scenes.html?scene=gate&newlife=1";
       return;
@@ -39270,7 +40342,7 @@ function bindArchive() {
         refresh2("\u69FD\u4F4D\u662F\u7A7A\u7684\u3002");
         return;
       }
-      localStorage.setItem(SAVE_KEY2, JSON.stringify(s.data));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(s.data));
       location.href = "./scenes.html?scene=map";
     }
   });
@@ -39424,7 +40496,7 @@ function mindCardHtml(m) {
   const need = mindNeed(state, m);
   const cost = mindCost(state, m);
   const ready = mindReady(state, m);
-  const pct = Math.round(mindProgress(state, m) * 100);
+  const pct2 = Math.round(mindProgress(state, m) * 100);
   const steps = need.map((n2) => `${n2.text} ${n2.have}/${n2.need}`).join(" \xB7 ");
   const costTxt = cost.length ? `\u4EA4\uFF1A${cost.map((c) => `${c.name} ${Math.min(c.have, c.need)}/${c.need}`).join(" \xB7 ")}` : "";
   const cond = [steps, costTxt].filter(Boolean).join(" \xB7 ");
@@ -39440,7 +40512,7 @@ function mindCardHtml(m) {
     <div class="row-head"><b>${names}${role ? " \xB7 " + role : ""}\u3000${def.title}${def.chain ? `<i style="font-style:normal;font-size:11px;opacity:.5;margin-left:10px;letter-spacing:.1em">\u8FD9\u6761\u7EBF\u7684\u7B2C ${def.step} \u4EF6</i>` : ""}</b><span style="color:${tone2}">${left > 0 ? `\u8FD8\u5269 ${left} \u5E74` : "\u4ECA\u5E74\u5230\u671F"}</span></div>
     <span style="opacity:.62">\u300C${def.say}\u300D</span><br>
     <span>${cond || "\u53BB\u4E86\u7ED3"}</span>
-    <div class="bar"><span>\u8FDB\u5EA6</span><i><b style="width:${pct}%"></b></i><em>${pct}%</em></div>
+    <div class="bar"><span>\u8FDB\u5EA6</span><i><b style="width:${pct2}%"></b></i><em>${pct2}%</em></div>
     <span style="opacity:.42">\u53BB\u54EA\u513F\uFF1A${def.hint}</span>
     ${pairRow}
   </div><div>
@@ -39812,6 +40884,8 @@ function panelPerson(id) {
         ${mood.lines.join ? `<div class="pp-pair-line">${mood.lines.join}</div>` : ""}
         <div class="pp-pair-rule">${pairRule}</div>
       </div>` : "";
+  const shared = l.chronicle.filter((c) => c.npc === id).slice(-8).reverse();
+  const sharedBlock = `<div class="pp-sec pp-shared"><h4>\u8FD9\u4E9B\u5E74\uFF0C\u4F60\u4EEC\u4E4B\u95F4</h4>${shared.length ? `<div class="chron">${shared.map((c) => `<div class="chron-row"><span class="cy">\u7B2C${c.year}\u5E74</span><span class="ct">${c.text}</span></div>`).join("")}</div>` : '<div class="pp-mind" style="opacity:.45">\u8FD8\u6CA1\u4EC0\u4E48\u503C\u5F97\u8BB0\u4E0B\u7684\u3002\u65E5\u5B50\u8FD8\u957F\u3002</div>'}</div>`;
   return `
     <div class="pp-head">${art}<div style="flex:1;min-width:0">
       <div class="pp-title">${p.met ? p.name : "\uFF1F\uFF1F\uFF1F"}</div>
@@ -39826,6 +40900,7 @@ function panelPerson(id) {
     ${view}
     ${pairBlock}
     ${d.meet && p.met ? `<div class="pp-sec pp-meet"><h4>\u521D\u9047</h4><p style="margin:4px 0 0;opacity:.82;font-style:italic;line-height:1.7">${d.meet}</p></div>` : ""}
+    ${sharedBlock}
     ${rivalNow}
     <div class="pp-sec pp-bio"><h4>\u5C0F\u4F20</h4>${bio}</div>
     <div class="pp-sec"><h4>\u4E0E\u4F60\u7684\u7275\u626F</h4>
@@ -40125,6 +41200,177 @@ function playBreak(nextName, gains, done) {
     }
   });
 }
+function playCraftMasteryReveal(gift) {
+  if (typeof document === "undefined" || !document.body) return;
+  document.getElementById("trib-cine")?.remove();
+  const el = document.createElement("div");
+  el.id = "trib-cine";
+  el.className = "tc-pass";
+  el.innerHTML = `<div class="tc-cloud"></div><div class="tc-flash"></div>
+    <div class="tc-inner">
+      <div class="tc-kicker">\u624B \u827A \xB7 \u7CBE \u901A</div>
+      <div class="tc-title">\u4E00\u95E8\u5230\u5934</div>
+      <div class="tc-line">\u8FD9\u4E00\u6B21\u6210\u4E86\u4EE5\u540E\uFF0C\u5E08\u7236\u6CA1\u8BF4\u8BDD\uFF0C\u53EA\u628A\u4E00\u5F20\u65E7\u65B9\u5B50\u6309\u5728\u4F60\u624B\u8FB9\u3002</div>
+      <div class="tc-stats"><div class="tc-stat">\u6240\u5F97<b>\u300A${gift.name}\u300B</b></div><div class="tc-stat">\u6765\u5904<b>\u7CBE\u901A\u4E4B\u793C</b></div></div>
+    </div>
+    <div class="tc-hint">\u70B9\u4E00\u4E0B\u7EE7\u7EED</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("on"));
+  const flash2 = el.querySelector(".tc-flash");
+  [180, 540].forEach((d) => setTimeout(() => {
+    flash2.classList.remove("on");
+    void flash2.offsetWidth;
+    flash2.classList.add("on");
+    sfx2("seal", true);
+  }, d));
+  setTimeout(() => el.querySelector(".tc-title")?.classList.add("on"), 280);
+  setTimeout(() => el.querySelector(".tc-line")?.classList.add("on"), 640);
+  setTimeout(() => el.querySelector(".tc-stats")?.classList.add("on"), 980);
+  let closed = false;
+  const shut = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 520);
+  };
+  setTimeout(shut, 3e3);
+  el.addEventListener("click", shut);
+  document.addEventListener("keydown", function once(e) {
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+      document.removeEventListener("keydown", once);
+      shut();
+    }
+  });
+}
+function playDungeonReturn(got, loot, done) {
+  if (typeof document === "undefined" || !document.body) return done && done();
+  document.getElementById("trib-cine")?.remove();
+  const el = document.createElement("div");
+  el.id = "trib-cine";
+  el.className = "tc-pass";
+  el.innerHTML = `<div class="tc-cloud"></div><div class="tc-flash"></div>
+    <div class="tc-inner">
+      <div class="tc-kicker">\u5251 \u72F1 \xB7 \u56DE \u5C71</div>
+      <div class="tc-title">\u6709\u5F97</div>
+      <div class="tc-line">\u5251\u72F1\u7684\u95E8\u5728\u8EAB\u540E\u5408\u4E0A\u3002\u4F60\u628A\u5E26\u56DE\u6765\u7684\u4E1C\u897F\u4E00\u4EF6\u4EF6\u6446\u5728\u706F\u4E0B\u3002</div>
+      <div class="tc-stats"><div class="tc-stat">\u6700\u6DF1<b>\u7B2C ${got.deepest || 0} \u5C42</b></div><div class="tc-stat">\u5E26\u56DE<b>${loot.slice(0, 3).join("\u3001")}</b></div></div>
+    </div>
+    <div class="tc-hint">\u70B9\u4E00\u4E0B\u7EE7\u7EED</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("on"));
+  const flash2 = el.querySelector(".tc-flash");
+  [200, 560].forEach((d) => setTimeout(() => {
+    flash2.classList.remove("on");
+    void flash2.offsetWidth;
+    flash2.classList.add("on");
+    sfx2("seal", true);
+  }, d));
+  setTimeout(() => el.querySelector(".tc-title")?.classList.add("on"), 300);
+  setTimeout(() => el.querySelector(".tc-line")?.classList.add("on"), 660);
+  setTimeout(() => el.querySelector(".tc-stats")?.classList.add("on"), 1e3);
+  let closed = false;
+  const shut = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 520);
+    done && done();
+  };
+  setTimeout(shut, 3e3);
+  el.addEventListener("click", shut);
+  document.addEventListener("keydown", function once(e) {
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+      document.removeEventListener("keydown", once);
+      shut();
+    }
+  });
+}
+function playPillReveal(n2, done) {
+  if (typeof document === "undefined" || !document.body) return done && done();
+  document.getElementById("trib-cine")?.remove();
+  const el = document.createElement("div");
+  el.id = "trib-cine";
+  el.className = "tc-pass";
+  el.innerHTML = `<div class="tc-cloud"></div><div class="tc-flash"></div>
+    <div class="tc-inner">
+      <div class="tc-kicker">\u4E39 \u623F \xB7 \u5F00 \u7089</div>
+      <div class="tc-title">\u4E0A\u54C1\u4E39\u6210</div>
+      <div class="tc-line">\u4E09\u7089\u706B\u5019\u90FD\u843D\u5728\u6B63\u4E2D\u3002\u4E39\u9999\u4ECE\u7089\u7F1D\u91CC\u9876\u51FA\u6765\uFF0C\u6536\u4E39\u65F6\uFF0C\u5323\u5B50\u91CC\u591A\u4E86\u4E00\u9897\u3002</div>
+      <div class="tc-stats"><div class="tc-stat">\u6240\u5F97<b>\u4E39 \xD7${n2}</b></div><div class="tc-stat">\u706B\u5019<b>\u4E09\u6B21\u6B63\u4E2D</b></div></div>
+    </div>
+    <div class="tc-hint">\u70B9\u4E00\u4E0B\u7EE7\u7EED</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("on"));
+  const flash2 = el.querySelector(".tc-flash");
+  [180, 540].forEach((d) => setTimeout(() => {
+    flash2.classList.remove("on");
+    void flash2.offsetWidth;
+    flash2.classList.add("on");
+    sfx2("seal", true);
+  }, d));
+  setTimeout(() => el.querySelector(".tc-title")?.classList.add("on"), 280);
+  setTimeout(() => el.querySelector(".tc-line")?.classList.add("on"), 640);
+  setTimeout(() => el.querySelector(".tc-stats")?.classList.add("on"), 980);
+  let closed = false;
+  const shut = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 520);
+    done && done();
+  };
+  setTimeout(shut, 3e3);
+  el.addEventListener("click", shut);
+  document.addEventListener("keydown", function once(e) {
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+      document.removeEventListener("keydown", once);
+      shut();
+    }
+  });
+}
+function playSwordReveal(sw, done) {
+  if (typeof document === "undefined" || !document.body) return done && done();
+  document.getElementById("trib-cine")?.remove();
+  const el = document.createElement("div");
+  el.id = "trib-cine";
+  el.className = "tc-pass";
+  el.innerHTML = `<div class="tc-cloud"></div><div class="tc-flash"></div>
+    <div class="tc-inner">
+      <div class="tc-kicker">\u5251 \u51A2 \xB7 \u62D4 \u5251</div>
+      <div class="tc-title">${sw.name}</div>
+      <div class="tc-line">${sw.desc}<br>${sw.rule}</div>
+      <div class="tc-stats"><div class="tc-stat">\u529F\u5FB7<b>+20</b></div><div class="tc-stat">\u6240\u5F97<b>\u4E00\u67C4\u5251</b></div></div>
+    </div>
+    <div class="tc-hint">\u70B9\u4E00\u4E0B\u7EE7\u7EED</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("on"));
+  const flash2 = el.querySelector(".tc-flash");
+  [160, 520].forEach((d) => setTimeout(() => {
+    flash2.classList.remove("on");
+    void flash2.offsetWidth;
+    flash2.classList.add("on");
+    sfx2("seal", true);
+  }, d));
+  setTimeout(() => el.querySelector(".tc-title")?.classList.add("on"), 260);
+  setTimeout(() => el.querySelector(".tc-line")?.classList.add("on"), 620);
+  setTimeout(() => el.querySelector(".tc-stats")?.classList.add("on"), 960);
+  let closed = false;
+  const shut = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 520);
+    done && done();
+  };
+  setTimeout(shut, 3e3);
+  el.addEventListener("click", shut);
+  document.addEventListener("keydown", function once(e) {
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+      document.removeEventListener("keydown", once);
+      shut();
+    }
+  });
+}
 function playTrib(kind, title, line, stats, done) {
   if (typeof document === "undefined" || !document.body) return done && done();
   clearTimeout(lifeFxTimer);
@@ -40310,15 +41556,15 @@ if (!introEl || !INTRO_HERE) {
 var bgmStarted = false;
 function kickBgm() {
   if (bgmStarted || playing()) return;
+  const lv = audioLevels();
+  if (lv.music <= 0) return;
   let st;
   try {
     st = readSettings();
   } catch {
     return;
   }
-  if (st.sound === false || st.bgm === false || !(st.volume > 0)) return;
-  const vol = st.volume === void 0 ? 50 : st.volume;
-  bgmStarted = start({ pick: st.bgmPick || "random", level: 0.85 * (vol / 100) });
+  bgmStarted = start({ pick: st.bgmPick || "random" });
   if (bgmStarted) {
     window.removeEventListener("pointerdown", kickBgm);
     window.removeEventListener("keydown", kickBgm);
@@ -40330,7 +41576,7 @@ window.addEventListener("focus", () => claimAbyssReward());
 function reloadStateFromDisk() {
   let raw = null;
   try {
-    raw = JSON.parse(localStorage.getItem(SAVE_KEY2) || "null");
+    raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   } catch {
     raw = null;
   }
@@ -40368,4 +41614,7 @@ window.addEventListener("message", (ev) => {
   syncLifeTrial(state);
   save();
   if (panelRoot.dataset.pid === "realm") openPanel("realm", { _raw: 1 });
+});
+window.addEventListener("storage", (ev) => {
+  if (ev.key === SAVE_KEY) reloadStateFromDisk();
 });
