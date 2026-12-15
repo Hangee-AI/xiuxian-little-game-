@@ -37289,7 +37289,7 @@ function openPetal() {
   const wrap = document.createElement("div");
   wrap.id = "petal-embed";
   wrap.innerHTML = `
-    <iframe src="./petal.html?from=lingxu2d&embed=1" title="\u98CE\u56DE\u539F" allow="fullscreen; autoplay"></iframe>
+    <iframe src="./petal2d.html?from=lingxu2d&embed=1" title="\u98CE\u56DE\u539F" allow="fullscreen; autoplay"></iframe>
     <button id="petal-embed-close" type="button">\u5F52 \xB7 \u98CE\u56DE\u539F</button>`;
   document.body.appendChild(wrap);
   petalFrame = wrap;
@@ -39736,7 +39736,7 @@ fetch("./dungeon.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "")
   dungeonReady = false;
 });
 var petalReady = null;
-fetch("./petal.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+fetch("./petal2d.html", { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
   petalReady = /风回原<\/title>/.test(t);
   const b = document.getElementById("realm-petal");
   if (b) b.hidden = !petalReady;
