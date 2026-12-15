@@ -571,26 +571,26 @@
     "start": 0
    },
    "atk2": {
-    "file": "hero3/sword/atk2.png",
-    "frames": 1,
+    "file": "hero3/sword/atk1.png",
+    "frames": 2,
     "w": 111,
     "h": 81,
-    "fps": 16,
+    "fps": 14,
     "loop": false,
     "bodyX": 51,
     "footY": 79,
     "start": 2
    },
    "atk3": {
-    "file": "hero3/sword/atk3.png",
-    "frames": 1,
+    "file": "hero3/sword/atk1.png",
+    "frames": 3,
     "w": 111,
     "h": 81,
-    "fps": 16,
+    "fps": 13,
     "loop": false,
     "bodyX": 51,
     "footY": 79,
-    "start": 3
+    "start": 1
    },
    "jump": {
     "file": "hero3/sword/jump.png",
