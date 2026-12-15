@@ -6980,6 +6980,55 @@ var LEDGER_OPENERS = [
     ]
   },
   {
+    id: "lg_night_open",
+    once: true,
+    sig: true,
+    scenes: ["forest", "map", "gate"],
+    ageMin: 20,
+    ageMax: 60,
+    title: "\u66FF\u4ED6\u5B88\u4E00\u591C",
+    body: "\u88F4\u4E03\u4ECE\u5C71\u4E0B\u56DE\u6765\uFF0C\u978B\u5E95\u78E8\u7A7F\u4E86\u3002\u4ED6\u8BF4\u8981\u53BB\u540E\u5761\u53D6\u4E00\u6837\u4E1C\u897F\uFF0C\u5929\u4EAE\u524D\u51C6\u56DE\uFF0C\u53C8\u6015\u6797\u5B50\u91CC\u6709\u4EBA\u770B\u89C1\u4ED6\u7A7A\u7740\u7684\u706B\u5806\u3002\u4ED6\u6CA1\u628A\u8BDD\u8BF4\u5B8C\uFF0C\u53EA\u628A\u90A3\u534A\u5757\u51B7\u9992\u5934\u585E\u7ED9\u4F60\u3002",
+    opts: [
+      {
+        t: "\u66FF\u4ED6\u5B88\u5230\u5929\u4EAE\uFF08\u22121 \u5E74\uFF09",
+        ledger: 1,
+        res: "\u4F60\u5750\u5230\u706B\u5806\u65C1\u3002\u6797\u5B50\u91CC\u6709\u98CE\uFF0C\u6709\u517D\uFF0C\u6709\u4E00\u6574\u591C\u6CA1\u8BF4\u5B8C\u7684\u8BDD\u3002\u5929\u4EAE\u65F6\u88F4\u4E03\u56DE\u6765\uFF0C\u770B\u89C1\u4F60\u6CA1\u8D70\uFF0C\u6123\u4E86\u4E00\u4E0B\u3002",
+        fx: (s) => {
+          spend(s, 1);
+          addFavor(s, "peiqi", 10);
+          ledgerAdd(s, {
+            id: "lg_night_peiqi",
+            chain: "night",
+            kind: "favor",
+            who: "peiqi",
+            name: "\u88F4\u4E03",
+            amount: 1,
+            due: y(s) + 6,
+            scene: "forest",
+            note: "\u4F60\u66FF\u88F4\u4E03\u5B88\u4E86\u4E00\u591C\uFF0C\u4ED6\u8BF4\u56DE\u6765\u8FD8"
+          });
+        }
+      },
+      {
+        t: "\u966A\u4ED6\u4E00\u8D77\u53BB",
+        res: "\u4F60\u8DDF\u7740\u4ED6\u4E0A\u4E86\u540E\u5761\u3002\u4E1C\u897F\u53D6\u5230\u4E86\uFF0C\u4E24\u4E2A\u4EBA\u4E00\u8DEF\u6CA1\u8BF4\u8BDD\u3002\u56DE\u6765\u65F6\u706B\u5806\u65E9\u706D\u4E86\uFF0C\u88F4\u4E03\u8BF4\uFF1A\u7B97\u4F60\u966A\u6211\u8D70\u4E86\u4E00\u8D9F\u3002",
+        fx: (s) => {
+          addFavor(s, "peiqi", 8);
+          gainMerit(s, 8);
+          log6(s, "deed", "\u4F60\u966A\u88F4\u4E03\u4E0A\u540E\u5761\u53D6\u4E1C\u897F\u3002", "peiqi");
+        }
+      },
+      {
+        t: "\u8BF4\u6211\u4E5F\u6709\u4E8B",
+        res: "\u88F4\u4E03\u70B9\u5934\uFF0C\u628A\u706B\u5806\u62E8\u5C0F\u4E86\u4E9B\u3002\u4F60\u8D70\u51FA\u53BB\u5F88\u8FDC\uFF0C\u56DE\u5934\u8FD8\u770B\u5F97\u89C1\u90A3\u4E00\u70B9\u5149\u3002",
+        fx: (s) => {
+          addFavor(s, "peiqi", -6);
+          log6(s, "omen", "\u88F4\u4E03\u8BF7\u4F60\u5B88\u4E00\u591C\uFF0C\u4F60\u8BF4\u81EA\u5DF1\u6709\u4E8B\u3002", "peiqi");
+        }
+      }
+    ]
+  },
+  {
     id: "lg_save_open",
     once: true,
     sig: true,
@@ -7386,6 +7435,74 @@ var LEDGER_RETURNS = {
           fx: (s, e) => {
             gainMerit(s, 12);
             log6(s, "deed", "\u9648\u6267\u4E8B\u7559\u4E0B\u7684\u836F\u76D2\uFF0C\u4F60\u653E\u56DE\u7089\u8FB9\u3002", "chen");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 替他守一夜：那夜的火，后来有人替你守回来 ---------- */
+  night: [
+    {
+      title: "\u88F4\u4E03\u6765\u8FD8\u90A3\u4E00\u591C",
+      body: (s, e) => `\u88F4\u4E03\u771F\u7684\u6765\u4E86\u3002\u4ED6\u7AD9\u5728\u6797\u5B50\u53E3\uFF0C\u624B\u91CC\u62CE\u7740\u4E00\u76CF\u5FEB\u706D\u7684\u706F\uFF1A\u300C\u4E0A\u56DE\u4F60\u66FF\u6211\u5B88\u4E86\u4E00\u591C\u3002\u4ECA\u665A\u6362\u6211\u3002\u300D\u4ED6\u7B11\u5F97\u5F88\u4E0D\u81EA\u5728\uFF0C\u50CF\u662F\u6015\u4F60\u4E0D\u6536\u3002`,
+      opts: [
+        {
+          t: "\u8BA9\u4ED6\u5B88\uFF08\u5BFF\u5143 +1\uFF09",
+          res: "\u4F60\u9760\u5728\u6811\u4E0B\u7761\u4E86\u4E00\u89C9\u3002\u9192\u6765\u65F6\u5929\u521A\u4EAE\uFF0C\u88F4\u4E03\u5750\u5728\u65C1\u8FB9\uFF0C\u706F\u5DF2\u7ECF\u7184\u4E86\u3002\u90A3\u4E00\u591C\u50CF\u662F\u88AB\u8865\u56DE\u6765\u4E86\u3002",
+          fx: (s, e) => {
+            addSpanYears(s, 1);
+            addFavor(s, "peiqi", 16);
+            gainMerit(s, 8);
+            log6(s, "bond", "\u88F4\u4E03\u5B88\u4E86\u4F60\u4E00\u591C\uFF0C\u628A\u4F60\u66FF\u4ED6\u5B88\u7684\u8FD8\u4E86\u56DE\u6765\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u88F4\u4E03\u8BB0\u7740\u4F60\u66FF\u4ED6\u5B88\u8FC7\u90A3\u4E00\u591C", stage: 1 });
+          }
+        },
+        {
+          t: "\u8BF4\u4E0D\u5FC5\u4E86",
+          res: "\u4F60\u8BF4\u90A3\u65E9\u5FD8\u4E86\u3002\u88F4\u4E03\u628A\u706F\u653E\u4E0B\uFF0C\u60F3\u4E86\u60F3\uFF0C\u8FD8\u662F\u5439\u706D\u4E86\u3002\u4ED6\u8BF4\uFF1A\u90A3\u6211\u8BB0\u7740\u3002",
+          fx: (s, e) => {
+            addFavor(s, "peiqi", 12);
+            gainMerit(s, 10);
+            log6(s, "deed", "\u88F4\u4E03\u6765\u8FD8\u4E00\u591C\uFF0C\u4F60\u8BF4\u4E0D\u5FC5\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u88F4\u4E03\u8BB0\u7740\u4F60\u8BF4\u4E0D\u5FC5", stage: 1 });
+          }
+        },
+        {
+          t: "\u8BA9\u4ED6\u518D\u6B20\u7740",
+          res: "\u4F60\u534A\u5F00\u73A9\u7B11\u8BF4\uFF0C\u518D\u6B20\u51E0\u5E74\u3002\u88F4\u4E03\u8BA4\u771F\u8D77\u6765\uFF0C\u628A\u706F\u5F80\u4F60\u624B\u91CC\u4E00\u585E\uFF1A\u300C\u90A3\u8FD9\u4E2A\u5148\u62BC\u8FD9\u513F\u3002\u300D",
+          fx: (s, e) => {
+            addFavor(s, "peiqi", -5);
+            e.due = y(s) + 5;
+            e.shown = -99;
+            log6(s, "omen", "\u88F4\u4E03\u6765\u8FD8\u4E00\u591C\uFF0C\u4F60\u8BA9\u4ED6\u5148\u6B20\u7740\u3002", "peiqi");
+          }
+        }
+      ]
+    },
+    {
+      title: "\u88F4\u4E03\u7684\u4E00\u679A\u65E7\u94DC\u94B1",
+      body: (s, e) => `\u88F4\u4E03\u4ECE\u6000\u91CC\u6478\u51FA\u4E00\u679A\u78E8\u5E73\u7684\u94DC\u94B1\uFF0C\u8BF4\u8FD9\u662F\u4ED6\u4E0B\u5C71\u90A3\u5E74\u5E26\u7684\uFF0C\u4E00\u76F4\u6CA1\u82B1\u3002\u4ED6\u628A\u5B83\u6309\u5728\u4F60\u624B\u5FC3\u91CC\uFF1A\u300C\u8FD9\u56DE\u771F\u8FD8\u4E86\u3002\u4F60\u4E0D\u6536\uFF0C\u6211\u5C31\u8FD8\u6B20\u7740\u3002\u300D`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF08\u7075\u77F3 +2\uFF09",
+          res: "\u94DC\u94B1\u5E95\u4E0B\u538B\u7740\u4E24\u679A\u7075\u77F3\u3002\u88F4\u4E03\u8BF4\u4E0D\u662F\u5229\u94B1\uFF0C\u662F\u4ED6\u8FD9\u4E9B\u5E74\u6512\u4E0B\u7684\u3002",
+          fx: (s, e) => {
+            addLingshi(s, 2);
+            addFavor(s, "peiqi", 10);
+            log6(s, "bond", "\u88F4\u4E03\u7559\u4E0B\u4E00\u679A\u65E7\u94DC\u94B1\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u94DC\u94B1\u63A8\u56DE\u53BB",
+          res: "\u4F60\u628A\u94DC\u94B1\u63A8\u56DE\u53BB\u3002\u88F4\u4E03\u6CA1\u518D\u575A\u6301\uFF0C\u53EA\u8BF4\uFF1A\u90A3\u4F60\u8BB0\u7740\u6211\u5C31\u884C\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            addFavor(s, "peiqi", 8);
+            log6(s, "deed", "\u88F4\u4E03\u7684\u65E7\u94DC\u94B1\uFF0C\u4F60\u6CA1\u6536\u3002", "peiqi");
             ledgerSettle(s, e.id);
           }
         }
@@ -39903,41 +40020,49 @@ function importSaveText(text) {
 }
 function memoryDebtHtml(state2) {
   const l = ensure(state2);
-  if (!l.seen || !l.seen.lg_med_open) return "";
-  const chainIds = ["lg_med_chen", "lg_med_chen_2"];
-  const active = (l.ledger || []).find((e) => e && e.chain === "med");
-  const done = chainIds.filter((id) => (l.ledgerDone || {})[id]);
-  const lost = chainIds.filter((id) => (l.ledgerLost || {})[id]);
-  let cls = "";
-  let title = "";
-  let line = "";
-  if (active) {
-    const left = Math.max(0, (active.due || l.year) - l.year);
-    cls = "owing";
-    title = active.stage >= 1 ? "\u9648\u6267\u4E8B\u7684\u90A3\u53EA\u836F\u76D2" : "\u9648\u6267\u4E8B\u7684\u65E7\u8D26";
-    line = active.stage >= 1 ? `\u90A3\u53EA\u836F\u76D2\u8FD8\u5728\u4F60\u624B\u4E0A\u3002\u4ED6\u8BF4\u8FC7\uFF0C\u706B\u5019\u592A\u6025\u7684\u4E1C\u897F\uFF0C\u6401\u4E45\u4E00\u70B9\u5C31\u7A33\u4E86\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002` : "\u4ECA\u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002"}` : `\u4E00\u7897\u836F\u94B1\u8FD8\u6302\u7740\u3002\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8FD9\u4E8B\u4E0D\u4F1A\u81EA\u5DF1\u6563\u3002` : "\u4ECA\u5E74\uFF0C\u4ED6\u4F1A\u62FF\u7740\u8D26\u672C\u6765\u3002"}`;
-  } else if (done.includes("lg_med_chen_2")) {
-    cls = "settled";
-    title = "\u836F\u94B1\u4E24\u6E05";
-    line = "\u7897\u94B1\u8FD8\u4E86\uFF0C\u836F\u76D2\u4E5F\u6709\u4E86\u53BB\u5904\u3002\u4E39\u623F\u7684\u706B\u8FD8\u65FA\uFF0C\u4F60\u7ECF\u8FC7\u65F6\u4E0D\u5FC5\u518D\u4F4E\u5934\u3002";
-  } else if (done.includes("lg_med_chen")) {
-    cls = "settled";
-    title = "\u836F\u94B1\u6E05\u4E86";
-    line = "\u4F60\u81EA\u5DF1\u70BC\u7684\u90A3\u7089\u4E39\uFF0C\u9648\u6267\u4E8B\u63B0\u5F00\u770B\u8FC7\u65AD\u9762\u3002\u4ED6\u8BF4\u706B\u5019\u8FD8\u5DEE\u4E00\u70B9\uFF0C\u4F46\u8FD9\u662F\u4F60\u81EA\u5DF1\u70BC\u7684\u3002";
-  } else if (lost.length) {
-    cls = "lost";
-    title = "\u6CA1\u8BA4\u7684\u90A3\u7B14\u8D26";
-    line = "\u4E39\u623F\u90A3\u9875\u8D26\u540E\u6765\u88AB\u5408\u4E0A\u4E86\u3002\u7089\u706B\u5F88\u65FA\uFF0C\u9648\u6267\u4E8B\u6CA1\u6709\u518D\u62AC\u5934\u3002";
-  } else {
-    cls = "lost";
-    title = "\u90A3\u7897\u836F\u6CA1\u6302\u8D26";
-    line = "\u4F60\u6CA1\u559D\u9648\u6267\u4E8B\u7AEF\u6765\u7684\u836F\u3002\u540E\u6765\u7089\u706B\u567C\u556A\u54CD\u4E86\u4E00\u4E0B\uFF0C\u90A3\u9875\u7EB8\u59CB\u7EC8\u7A7A\u7740\u3002";
-  }
-  return `<div class="memory-debt ${cls}">
-    <div class="md-kicker">\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3</div>
+  const row = (kicker, cls, title, line) => `<div class="memory-debt ${cls}">
+    <div class="md-kicker">${kicker}</div>
     <div class="md-title">${title}</div>
     <div class="md-line">${line}</div>
   </div>`;
+  const out2 = [];
+  const medSeen = !!(l.seen && l.seen.lg_med_open);
+  const medActive = (l.ledger || []).find((e) => e && e.chain === "med");
+  const chainIds = ["lg_med_chen", "lg_med_chen_2"];
+  if (medSeen) {
+    const done = chainIds.filter((id) => (l.ledgerDone || {})[id]);
+    const lost = chainIds.filter((id) => (l.ledgerLost || {})[id]);
+    if (medActive) {
+      const left = Math.max(0, (medActive.due || l.year) - l.year);
+      out2.push(row(
+        "\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3",
+        "owing",
+        medActive.stage >= 1 ? "\u9648\u6267\u4E8B\u7684\u90A3\u53EA\u836F\u76D2" : "\u9648\u6267\u4E8B\u7684\u65E7\u8D26",
+        medActive.stage >= 1 ? `\u90A3\u53EA\u836F\u76D2\u8FD8\u5728\u4F60\u624B\u4E0A\u3002\u4ED6\u8BF4\u8FC7\uFF0C\u706B\u5019\u592A\u6025\u7684\u4E1C\u897F\uFF0C\u6401\u4E45\u4E00\u70B9\u5C31\u7A33\u4E86\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002` : "\u4ECA\u5E74\uFF0C\u8BE5\u7ED9\u4E2A\u4EA4\u4EE3\u3002"}` : `\u4E00\u7897\u836F\u94B1\u8FD8\u6302\u7740\u3002\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8\u3002${left ? `\u8FD8\u6709 ${left} \u5E74\uFF0C\u8FD9\u4E8B\u4E0D\u4F1A\u81EA\u5DF1\u6563\u3002` : "\u4ECA\u5E74\uFF0C\u4ED6\u4F1A\u62FF\u7740\u8D26\u672C\u6765\u3002"}`
+      ));
+    } else if (done.includes("lg_med_chen_2")) {
+      out2.push(row("\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3", "settled", "\u836F\u94B1\u4E24\u6E05", "\u7897\u94B1\u8FD8\u4E86\uFF0C\u836F\u76D2\u4E5F\u6709\u4E86\u53BB\u5904\u3002\u4E39\u623F\u7684\u706B\u8FD8\u65FA\uFF0C\u4F60\u7ECF\u8FC7\u65F6\u4E0D\u5FC5\u518D\u4F4E\u5934\u3002"));
+    } else if (done.includes("lg_med_chen")) {
+      out2.push(row("\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3", "settled", "\u836F\u94B1\u6E05\u4E86", "\u4F60\u81EA\u5DF1\u70BC\u7684\u90A3\u7089\u4E39\uFF0C\u9648\u6267\u4E8B\u63B0\u5F00\u770B\u8FC7\u65AD\u9762\u3002\u4ED6\u8BF4\u706B\u5019\u8FD8\u5DEE\u4E00\u70B9\uFF0C\u4F46\u8FD9\u662F\u4F60\u81EA\u5DF1\u70BC\u7684\u3002"));
+    } else if (lost.length) {
+      out2.push(row("\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3", "lost", "\u6CA1\u8BA4\u7684\u90A3\u7B14\u8D26", "\u4E39\u623F\u90A3\u9875\u8D26\u540E\u6765\u88AB\u5408\u4E0A\u4E86\u3002\u7089\u706B\u5F88\u65FA\uFF0C\u9648\u6267\u4E8B\u6CA1\u6709\u518D\u62AC\u5934\u3002"));
+    } else {
+      out2.push(row("\u8FD9\u4E00\u4E16\u6700\u6302\u5FC3", "lost", "\u90A3\u7897\u836F\u6CA1\u6302\u8D26", "\u4F60\u6CA1\u559D\u9648\u6267\u4E8B\u7AEF\u6765\u7684\u836F\u3002\u540E\u6765\u7089\u706B\u567C\u556A\u54CD\u4E86\u4E00\u4E0B\uFF0C\u90A3\u9875\u7EB8\u59CB\u7EC8\u7A7A\u7740\u3002"));
+    }
+  }
+  const others = (l.ledger || []).filter((e) => e && e.chain !== "med" && !e.resolving).sort((a, b) => a.due - b.due || a.opened - b.opened).slice(0, 2);
+  for (const e of others) {
+    const left = Math.max(0, (e.due || l.year) - l.year);
+    const kindName = (LEDGER_KINDS[e.kind] || {}).name || "\u8D26";
+    out2.push(row(
+      "\u8FD8\u6302\u7740",
+      "owing",
+      `${e.name || "\u90A3\u4E2A\u4EBA"}\u7684\u90A3\u7B14${kindName}`,
+      `${e.note || "\u6709\u4E00\u4EF6\u4E8B\u8FD8\u6CA1\u4E86\u3002"}${left ? `\u8FD8\u6709 ${left} \u5E74\u3002` : "\u4ECA\u5E74\u8BE5\u4E86\u3002"}`
+    ));
+  }
+  if (!out2.length) return "";
+  return `<div class="memory-debts">${out2.join("")}</div>`;
 }
 function panelArchive(tab) {
   if (tab === "save" || tab === "settings") ARCHIVE_TAB = tab;
