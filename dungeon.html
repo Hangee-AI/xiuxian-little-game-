@@ -10216,7 +10216,8 @@ function bladeAttackFrame(st,t){
 function heroSprite(st,spriteT,x,y,face,alpha=1,sheetOverride,framePick){
   /* 每个职业取自己的动作帧，立绘里握的就是本命兵器，不再叠第二把。 */
   const sheet=sheetOverride||heroSheet(st,weapon),m=heroMetaFor(weapon,sheet),im=heroImgFor(weapon,sheet);if(!m||!im)return;
-  const k=ATTACKS[st]?1.7:st==='dodge'?1.4:1;
+  /* 反僵硬：攻击帧原 ×1.7 太快，4 帧一闪而过看不清挥砍过程；降到 1.15 让动作有始有终。 */
+  const k=ATTACKS[st]?1.15:st==='dodge'?1.2:1;
   const idx=framePick!=null?framePick:(weapon==='blade'&&ATTACKS[st])?bladeAttackFrame(st,spriteT):frameIndex(m,spriteT*k);
   const a=alpha==null?1:alpha,qi=player.qi>=player.qiMax,sc=HERO_SCALE[weapon]||1.45;
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(x,y);ctx.scale((face||1)*sc,sc);
