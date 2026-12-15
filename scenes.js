@@ -1277,6 +1277,12 @@ var MINDS = [
 ];
 var MIND_MAX = 3;
 
+// src/data_mind_ext.js
+var MINDS_EXT = [];
+
+// src/data_mind_ext2.js
+var MINDS_EXT2 = [];
+
 // src/data_people.js
 var FAVOR_TIERS = [
   { at: 0, name: "\u964C\u8DEF", note: "\u70B9\u8FC7\u5934\uFF0C\u8FD8\u6CA1\u8BF4\u8FC7\u8BDD" },
@@ -8356,6 +8362,42 @@ var LEDGER_RETURNS = {
   ]
 };
 
+// src/data_ledger_ext.js
+var LEDGER_OPENERS_EXT = [];
+var LEDGER_RETURNS_EXT = {};
+
+// src/data_ledger_ext2.js
+var LEDGER_OPENERS_EXT2 = [];
+var LEDGER_RETURNS_EXT2 = {};
+
+// src/data_ledger_ext3.js
+var LEDGER_OPENERS_EXT3 = [];
+var LEDGER_RETURNS_EXT3 = {};
+
+// src/data_ledger_ext4.js
+var LEDGER_OPENERS_EXT4 = [];
+var LEDGER_RETURNS_EXT4 = {};
+
+// src/data_ledger_ext5.js
+var LEDGER_OPENERS_EXT5 = [];
+var LEDGER_RETURNS_EXT5 = {};
+
+// src/data_ledger_ext6.js
+var LEDGER_OPENERS_EXT6 = [];
+var LEDGER_RETURNS_EXT6 = {};
+
+// src/data_ledger_ext7.js
+var LEDGER_OPENERS_EXT7 = [];
+var LEDGER_RETURNS_EXT7 = {};
+
+// src/data_ledger_ext8.js
+var LEDGER_OPENERS_EXT8 = [];
+var LEDGER_RETURNS_EXT8 = {};
+
+// src/data_ledger_ext9.js
+var LEDGER_OPENERS_EXT9 = [];
+var LEDGER_RETURNS_EXT9 = {};
+
 // src/data_chapters.js
 var RIVAL_ID = "zhouyan";
 var CHAPTERS = [
@@ -10241,6 +10283,15 @@ var ACT2 = [
     ]
   }
 ];
+
+// src/data_events_ext.js
+var EVENTS_EXT = [];
+
+// src/data_events_ext2.js
+var EVENTS_EXT2 = [];
+
+// src/data_events_ext3.js
+var EVENTS_EXT3 = [];
 
 // src/data_way.js
 var H = null;
@@ -14396,6 +14447,16 @@ function mountainLines(state2) {
 }
 
 // src/life.js
+var _LEDGER_EXT_OPENERS = [LEDGER_OPENERS_EXT, LEDGER_OPENERS_EXT2, LEDGER_OPENERS_EXT3, LEDGER_OPENERS_EXT4, LEDGER_OPENERS_EXT5, LEDGER_OPENERS_EXT6, LEDGER_OPENERS_EXT7, LEDGER_OPENERS_EXT8, LEDGER_OPENERS_EXT9];
+var _LEDGER_EXT_RETURNS = [LEDGER_RETURNS_EXT, LEDGER_RETURNS_EXT2, LEDGER_RETURNS_EXT3, LEDGER_RETURNS_EXT4, LEDGER_RETURNS_EXT5, LEDGER_RETURNS_EXT6, LEDGER_RETURNS_EXT7, LEDGER_RETURNS_EXT8, LEDGER_RETURNS_EXT9];
+var LEDGER_OPENERS2 = [...LEDGER_OPENERS, ..._LEDGER_EXT_OPENERS.flat()];
+var LEDGER_RETURNS2 = { ...LEDGER_RETURNS };
+for (const _extMap of _LEDGER_EXT_RETURNS) {
+  for (const _k of Object.keys(_extMap || {})) {
+    LEDGER_RETURNS2[_k] = [...LEDGER_RETURNS2[_k] || [], ..._extMap[_k] || []];
+  }
+}
+var MINDS2 = [...MINDS, ...MINDS_EXT, ...MINDS_EXT2];
 var START_YEAR = 16;
 var START_SPAN = 80;
 var ITEMS = {
@@ -14738,6 +14799,24 @@ function ensure(state2) {
   if (!Array.isArray(l.ledger)) l.ledger = [];
   if (!l.ledgerDone || typeof l.ledgerDone !== "object") l.ledgerDone = {};
   if (!l.ledgerLost || typeof l.ledgerLost !== "object") l.ledgerLost = {};
+  const lgn = (v) => v === null || v === void 0 || v === "" ? NaN : Number(v);
+  if (l.ledger.some((e) => !e || typeof e !== "object" || !e.id)) {
+    l.ledger = l.ledger.filter((e) => e && typeof e === "object" && e.id);
+  }
+  for (const e of l.ledger) {
+    if (!e.chain) e.chain = e.id;
+    if (!["debt", "favor", "grudge", "pact"].includes(e.kind)) e.kind = "favor";
+    if (!Number.isFinite(lgn(e.amount)) || lgn(e.amount) < 1) e.amount = 1;
+    else e.amount = Math.max(1, Math.round(lgn(e.amount)));
+    if (!Number.isFinite(lgn(e.due))) e.due = l.year;
+    else e.due = Math.round(lgn(e.due));
+    if (!Number.isFinite(lgn(e.opened))) e.opened = Math.min(l.year, e.due);
+    else e.opened = Math.round(lgn(e.opened));
+    if (!Number.isFinite(lgn(e.stage)) || lgn(e.stage) < 0) e.stage = 0;
+    else e.stage = Math.floor(lgn(e.stage));
+    if (!Number.isFinite(lgn(e.shown))) e.shown = -99;
+    if (e.scene === void 0 || e.scene === null) e.scene = "any";
+  }
   if (!l.battle || typeof l.battle !== "object") l.battle = { wins: 0, losses: 0, bestLayer: 0, lastAt: 0, seen: {} };
   if (!l.battle.seen || typeof l.battle.seen !== "object") l.battle.seen = {};
   for (const k of ["wins", "losses", "bestLayer", "lastAt"]) if (!Number.isFinite(+l.battle[k])) l.battle[k] = 0;
@@ -15380,8 +15459,10 @@ function tribScore(state2, base) {
   r -= woundPenalty(state2) * 0.25;
   r += Math.min(0.06, alliesOf(state2).length * 0.02);
   r += 0.03 * RANKS.indexOf(rankOf(state2));
+  r += ledgerMood(state2).delta;
   r += diffOf(state2).trib;
-  return Math.max(0.05, Math.min(0.75, r));
+  const out2 = Math.max(0.05, Math.min(0.75, r));
+  return Number.isFinite(out2) ? out2 : 0.05;
 }
 function tribChance(state2, base, extra = 0) {
   return Math.max(0.05, Math.min(0.75, tribScore(state2, base) + (Number(extra) || 0)));
@@ -18644,8 +18725,9 @@ function ledgerAdd(state2, e) {
   if (l.ledgerDone[e.id] || l.ledgerLost[e.id]) return null;
   const have = l.ledger.find((x) => x.id === e.id);
   if (have) return have;
-  const left = Math.max(0, (l.span || 80) - l.year);
-  const horizon = l.year + Math.max(2, Math.floor(left * 0.6));
+  const span = l.span || 80;
+  const left = Math.max(0, span - l.year);
+  const horizon = Math.min(span, l.year + Math.max(2, Math.floor(left * 0.6)));
   const rawDue = Number.isFinite(e.due) ? e.due : l.year + 8;
   const row = {
     id: e.id,
@@ -18689,6 +18771,115 @@ function ledgerSummary(state2) {
   const next2 = list.slice().sort((a, b) => a.due - b.due)[0] || null;
   return { n: list.length, dueN: due.length, soonN: soon.length, due, soon, next: next2, list };
 }
+function ledgerMood(state2) {
+  const l = ensure(state2);
+  const done = Object.keys(l.ledgerDone || {}).length;
+  const lostVals = Object.values(l.ledgerLost || {}).map((v) => typeof v === "number" ? { why: "lapsed" } : v);
+  const refused = lostVals.filter((v) => v && v.why === "refused").length;
+  const lapsed = lostVals.filter((v) => v && v.why === "lapsed").length;
+  const up = Math.min(0.05, done * 0.01);
+  const down = Math.min(0.06, refused * 0.02 + lapsed * 0.01);
+  return { done, refused, lapsed, up, down, delta: up - down };
+}
+function ledgerOffers(state2, e) {
+  const l = ensure(state2);
+  if (!e) return null;
+  const amount = Math.max(1, e.amount || 1);
+  const due = l.year >= e.due;
+  const tools = l.lingshi || 0;
+  const have = (l.bag && l.bag.herb || 0) + (l.bag && l.bag.charm || 0);
+  const rolled = e.rolled || 0;
+  let settle;
+  if (e.kind === "debt") {
+    settle = { key: "settle", label: `\u50AC\u8FD8\uFF08\u7075\u77F3 +${amount + (due ? 1 : 0)}\uFF09`, ok: true, note: due ? "\u5230\u671F\u4E86\uFF0C\u672C\u606F\u4E00\u8D77\u6536" : "\u63D0\u524D\u50AC\u8D26\uFF0C\u843D\u4E00\u70B9\u4EBA\u60C5" };
+  } else if (e.kind === "favor") {
+    settle = { key: "settle", label: `\u6536\u4E0B\uFF08\u7075\u77F3 +${2 + amount * 2}\uFF09`, ok: true, note: "\u628A\u4EBA\u60C5\u6362\u6210\u5B9E\u5728\u7684" };
+  } else if (e.kind === "grudge") {
+    const cost = 2 + amount;
+    settle = { key: "settle", label: `\u8D54\u793C\uFF08\u7075\u77F3 \u2212${cost}\uFF09`, ok: tools >= cost, note: "\u767B\u95E8\u8D54\u4E2A\u793C\uFF1A\u4E1A \u22121\uFF0C\u5BF9\u65B9\u6D88\u6C14" };
+  } else {
+    const cost = 1 + amount;
+    settle = { key: "settle", label: `\u8DF5\u7EA6\uFF08\u7075\u77F3 \u2212${cost}\uFF09`, ok: tools >= cost, note: "\u63D0\u524D\u628A\u8BF4\u597D\u7684\u4E8B\u529E\u4E86" };
+  }
+  return {
+    settle,
+    barter: { key: "barter", label: "\u4EE5\u7269\u62B5\uFF08\u836F/\u7B26 \u22121\uFF09", ok: have >= 1, note: "\u62FF\u4E00\u5473\u836F\u6216\u4E00\u5F20\u7B26\u9876\u4E86\u8FD9\u4E00\u7B14" },
+    roll: { key: "roll", label: `\u7F13\u51E0\u5E74\uFF08\u5230\u7B2C ${e.due + 4} \u5E74\uFF09`, ok: !due && rolled < 2, note: "\u5F80\u540E\u63A8\u56DB\u5E74\uFF0C\u843D\u4E00\u70B9\u4EBA\u60C5\uFF1B\u6700\u591A\u7F13\u4E24\u56DE" },
+    refuse: { key: "refuse", label: "\u63A8\u6389\uFF08\u4E1A +1\uFF09", ok: true, note: "\u8D56\u8D26\uFF1A\u4E1A +1\u3001\u4EB2\u758F \u22123\u3001\u95EE\u5FC3 \u22122%" }
+  };
+}
+function ledgerAct(state2, id, act3) {
+  const l = ensure(state2);
+  const e = (l.ledger || []).find((x) => x.id === id);
+  if (!e) return { ok: false, msg: "\u8FD9\u6761\u8D26\u5DF2\u7ECF\u4E0D\u5728\u4E86\u3002" };
+  const who = e.name || "\u90A3\u4E2A\u4EBA";
+  const amount = Math.max(1, e.amount || 1);
+  const due = l.year >= e.due;
+  if (act3 === "settle") {
+    if (e.kind === "debt") {
+      const gain2 = amount + (due ? 1 : 0);
+      const paid = addLingshi(state2, gain2);
+      if (e.who && !due) addFavor(state2, e.who, -1);
+      ledgerSettle(state2, e.id);
+      log6(state2, "deed", `\u4F60\u627E${who}\u628A\u501F\u51FA\u53BB\u7684${gain2}\u5757\u7075\u77F3\u6536\u4E86\u56DE\u6765\u3002`, e.who);
+      return { ok: true, msg: `\u6536\u56DE\u4E86 ${paid} \u5757\u7075\u77F3\u3002` };
+    }
+    if (e.kind === "favor") {
+      const gain2 = 2 + amount * 2;
+      const paid = addLingshi(state2, gain2);
+      if (e.who) addFavor(state2, e.who, 1);
+      gainMerit(state2, 2);
+      ledgerSettle(state2, e.id);
+      log6(state2, "deed", `\u4F60\u5411${who}\u5F00\u4E86\u53E3\uFF0C\u8FD9\u4EFD\u4EBA\u60C5\u6362\u6210\u4E86 ${gain2} \u5757\u7075\u77F3\u3002`, e.who);
+      return { ok: true, msg: `\u4EBA\u60C5\u6362\u6210\u4E86 ${paid} \u5757\u7075\u77F3\u3002` };
+    }
+    if (e.kind === "grudge") {
+      const cost2 = 2 + amount;
+      if (!spendLingshi(state2, cost2)) return { ok: false, msg: `\u8D54\u793C\u8981 ${cost2} \u5757\u7075\u77F3\uFF0C\u4F60\u888B\u91CC\u4E0D\u591F\u3002` };
+      if (e.who) addFavor(state2, e.who, 3);
+      l.karma = Math.max(0, (l.karma || 0) - 1);
+      ledgerSettle(state2, e.id);
+      log6(state2, "deed", `\u4F60\u767B\u95E8\u7ED9${who}\u8D54\u4E86\u793C\uFF0C\u90A3\u53E3\u6C14\u7B97\u63ED\u8FC7\u53BB\u4E86\u3002`, e.who);
+      return { ok: true, msg: `\u8D54\u4E86 ${cost2} \u5757\u7075\u77F3\uFF0C\u4EC7\u63ED\u8FC7\u53BB\u4E86\u3002` };
+    }
+    const cost = 1 + amount;
+    if (!spendLingshi(state2, cost)) return { ok: false, msg: `\u8DF5\u7EA6\u8981 ${cost} \u5757\u7075\u77F3\uFF0C\u4F60\u888B\u91CC\u4E0D\u591F\u3002` };
+    if (e.who) addFavor(state2, e.who, 2);
+    gainMerit(state2, 2);
+    ledgerSettle(state2, e.id);
+    log6(state2, "deed", `\u4F60\u548C${who}\u8BF4\u597D\u7684\u4E8B\uFF0C\u63D0\u524D\u529E\u4E86\u3002`, e.who);
+    return { ok: true, msg: `\u7EA6\u63D0\u524D\u8DF5\u4E86\uFF0C\u82B1\u4E86 ${cost} \u5757\u7075\u77F3\u3002` };
+  }
+  if (act3 === "barter") {
+    const herb = l.bag && l.bag.herb || 0;
+    const charm = l.bag && l.bag.charm || 0;
+    if (herb < 1 && charm < 1) return { ok: false, msg: "\u888B\u91CC\u6CA1\u6709\u53EF\u62B5\u8D26\u7684\u4E1C\u897F\uFF08\u8349\u836F / \u7B26 \u5404 1 \u4EF6\uFF09\u3002" };
+    if (herb >= 1) addItem2(state2, "herb", -1);
+    else addItem2(state2, "charm", -1);
+    if (e.who) addFavor(state2, e.who, 1);
+    gainMerit(state2, 1);
+    ledgerSettle(state2, e.id);
+    log6(state2, "deed", `\u4F60\u62FF${herb >= 1 ? "\u4E00\u5473\u836F" : "\u4E00\u5F20\u7B26"}\u62B5\u4E86${who}\u90A3\u7B14\u8D26\u3002`, e.who);
+    return { ok: true, msg: "\u4EE5\u7269\u62B5\u8D26\uFF0C\u4E24\u6E05\u3002" };
+  }
+  if (act3 === "roll") {
+    if (l.year >= e.due) return { ok: false, msg: "\u5DF2\u7ECF\u5230\u671F\u4E86\uFF0C\u7F13\u4E0D\u4E86\u3002" };
+    if ((e.rolled || 0) >= 2) return { ok: false, msg: "\u8FD9\u6761\u8D26\u5DF2\u7ECF\u7F13\u8FC7\u4E24\u56DE\u4E86\uFF0C\u518D\u7F13\u5C31\u6210\u8D56\u4E86\u3002" };
+    e.due += 4;
+    e.shown = -99;
+    e.rolled = (e.rolled || 0) + 1;
+    if (e.who) addFavor(state2, e.who, -1);
+    log6(state2, "omen", `\u4F60\u628A${who}\u90A3\u4EF6\u4E8B\u5F80\u540E\u63A8\u4E86\u56DB\u5E74\u3002`, e.who);
+    return { ok: true, msg: `\u5F80\u540E\u63A8\u4E86\u56DB\u5E74\uFF08\u7B2C ${e.due} \u5E74\u5230\u671F\uFF09\u3002` };
+  }
+  if (act3 === "refuse") {
+    if (e.who) addFavor(state2, e.who, -3);
+    ledgerSettle(state2, e.id, "refused");
+    log6(state2, "evil", `\u4F60\u63A8\u6389\u4E86${who}\u90A3\u7B14\u8D26\u3002\u7EA2\u7EBF\u677E\u4E86\u4E00\u4E0B\uFF0C\u4F46\u6CA1\u65AD\u3002`, e.who);
+    return { ok: true, msg: "\u63A8\u6389\u4E86\u3002\u4E1A +1\uFF0C\u95EE\u5FC3\u635F\u4E86\u4E00\u5206\u3002" };
+  }
+  return { ok: false, msg: "\u4E0D\u8BA4\u5F97\u8FD9\u4E2A\u52A8\u4F5C\u3002" };
+}
 function ledgerEventFor(state2, sceneId) {
   const l = ensure(state2);
   if (!l.ledger || !l.ledger.length) return null;
@@ -18698,9 +18889,9 @@ function ledgerEventFor(state2, sceneId) {
   }).sort((a, b) => a.due - b.due || a.opened - b.opened);
   if (!ready.length) return null;
   const e = ready[0];
-  const list = (LEDGER_RETURNS[e.chain] || []).filter((c) => !c.branch || c.branch === e.branch);
+  const list = (LEDGER_RETURNS2[e.chain] || []).filter((c) => !c.branch || c.branch === e.branch);
   if (!list.length) return null;
-  const stage2 = Math.min(e.stage, list.length - 1);
+  const stage2 = Math.min(Math.max(0, Math.floor(Number(e.stage)) || 0), list.length - 1);
   const card = list[stage2];
   if (!card) return null;
   e.shown = l.year;
@@ -18723,7 +18914,8 @@ function ledgerEventFor(state2, sceneId) {
     who: e.name,
     art: (personDef(e.who) || {}).art || (NPCS[e.who] || {}).art || null,
     title: card.title,
-    body: (s) => card.body(s, e),
+    // 正文照旧按函数写；内容若写成字符串（scenes 那边本来就两种都收），这里别硬调
+    body: typeof card.body === "function" ? (s) => card.body(s, e) : card.body || "",
     opts: card.opts.map((o) => ({
       t: o.t,
       res: typeof o.res === "function" ? (s) => o.res(s, e) : o.res,
@@ -18751,12 +18943,12 @@ var LEDGER_OPENER_GAP = 5;
 function ledgerOpenerFor(state2, sceneId) {
   const l = ensure(state2);
   if (!Array.isArray(l.ledger)) l.ledger = [];
-  const seenN = LEDGER_OPENERS.filter((e) => l.seen[e.id]).length;
-  if (seenN >= LEDGER_OPENERS.length) return null;
+  const seenN = LEDGER_OPENERS2.filter((e) => l.seen[e.id]).length;
+  if (seenN >= LEDGER_OPENERS2.length) return null;
   const due = 22 + seenN * LEDGER_OPENER_GAP;
   if (l.year < due) return null;
   if (l.openerAt === l.year) return null;
-  const open = LEDGER_OPENERS.filter(
+  const open = LEDGER_OPENERS2.filter(
     (e) => !l.seen[e.id] && (!e.ageMin || l.year >= e.ageMin)
   );
   if (!open.length) return null;
@@ -18817,10 +19009,11 @@ var EARLY_SEED_IDS = ["y_borrow", "y_dog", "y_noodle", "y_cat", "y_oldman"];
 EVENTS.push(...CHAIN);
 EVENTS.push(...CHAIN2);
 EVENTS.push(...DAOX);
-EVENTS.push(...LEDGER_OPENERS);
+EVENTS.push(...LEDGER_OPENERS2);
 EVENTS.push(...RIVAL_CARDS);
 EVENTS.push(...TRIAL);
 EVENTS.push(...ACT2);
+EVENTS.push(...EVENTS_EXT, ...EVENTS_EXT2, ...EVENTS_EXT3);
 EVENTS.push(...ORIGIN_CARDS);
 EVENTS.push(...SPIRIT_CARDS);
 EVENTS.push(...GOAL_CARDS);
@@ -19122,7 +19315,7 @@ function drawEvent(state2, sceneId, force = false) {
     if (small.length && Math.random() < 0.85) card = pick6(small);
   }
   if (!card && l.year >= 20) {
-    const openers = LEDGER_OPENERS.filter((e) => fits(e) && clean(e));
+    const openers = LEDGER_OPENERS2.filter((e) => fits(e) && clean(e));
     if (openers.length && Math.random() < 0.26) card = pick6(openers);
   }
   if (!card) {
@@ -20956,6 +21149,13 @@ function endingOf(state2, ok) {
   const r = endingOfBase(state2, ok);
   if (ok && state2.tribulation && state2.tribulation.retried) {
     r.lines = [...r.lines, "\u8FD9\u9053\u96F7\uFF0C\u4F60\u7AD9\u4E86\u4E24\u6B21\u624D\u7AD9\u4F4F\u3002\u7B2C\u4E8C\u6B21\uFF0C\u6CA1\u6709\u4EBA\u66FF\u4F60\u6570\u3002"];
+  }
+  const lEnd = ensure(state2);
+  const dueEnd = (lEnd.ledger || []).filter((e) => lEnd.year >= e.due).length;
+  const moodEnd = ledgerMood(state2);
+  if (r.key !== "out") {
+    if (dueEnd) r.lines = [...r.lines, `\u8D26\u4E0A\u8FD8\u6709 ${dueEnd} \u7B14\u8D26\u5230\u4E86\u65E5\u5B50\u6CA1\u6E05\u3002\u4F60\u5E26\u7740\u5B83\u4EEC\u4E0A\u7684\u53F0\u3002`];
+    if (moodEnd.refused) r.lines = [...r.lines, `\u4F60\u4EB2\u624B\u63A8\u6389\u8FC7 ${moodEnd.refused} \u7B14\u8D26\u3002\u5C71\u4E0D\u50AC\uFF0C\u96F7\u8BB0\u5F97\u3002`];
   }
   const extra = pathEpitaph(state2);
   if (extra.length) r.lines = [...r.lines, ...extra.slice(0, 2)];
@@ -23174,7 +23374,7 @@ EVENTS.push(
     ]
   }
 );
-var MIND_BY_ID = Object.fromEntries(MINDS.map((m) => [m.id, m]));
+var MIND_BY_ID = Object.fromEntries(MINDS2.map((m) => [m.id, m]));
 var mindDef = (id) => MIND_BY_ID[id] || null;
 function mindWho(state2, m) {
   const def = mindDef(m.id);
@@ -23255,7 +23455,7 @@ function mindTick(state2) {
     }
   }
   if (l.mind.length < MIND_MAX && l.mindLock < l.year) {
-    const cand = MINDS.filter((d) => !d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc))).sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    const cand = MINDS2.filter((d) => !d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc))).sort((a, b) => (b.weight || 0) - (a.weight || 0));
     const pick6 = cand.find((d) => !mindReady(state2, { id: d.id, due: l.year + (d.due || 8) })) || cand[0];
     if (pick6) {
       l.mind.push({ id: pick6.id, got: l.year, due: l.year + (pick6.due || 8) });
@@ -23371,7 +23571,7 @@ function mindSceneCall(state2, scene) {
     };
   }
   if (l.mindSeen[scene] === l.year || l.mind.length >= MIND_MAX) return null;
-  const cand = MINDS.filter((d) => d.scene === scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && !(l.mindSnooze[d.id] > l.year) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
+  const cand = MINDS2.filter((d) => d.scene === scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && !(l.mindSnooze[d.id] > l.year) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
   if (cand.length) {
     const lastId = l.mindLast[scene];
     let pool = cand.filter((x) => x.id !== lastId);
@@ -24236,14 +24436,14 @@ function nextStep(state2) {
       if (miss) return go(`\u518D\u9080${personDefOf(state2, miss).name}\u540C\u884C`, `${d.title} \xB7 \u8FD9\u4EF6\u4E8B\u5F97\u4E24\u4E2A\u4EBA`, { person: miss });
     }
     const ids = partyOf(state2);
-    const pair = MINDS.filter((d) => d.party && ids.length === 1 && d.party.includes(ids[0]) && !l.mindDone[d.id] && !l.mindLost[d.id] && !minds.some((m) => m.id === d.id) && !partyReady(state2, d) && (!d.when || d.when(l, state2))).sort((a, b) => (b.weight || 0) - (a.weight || 0))[0];
+    const pair = MINDS2.filter((d) => d.party && ids.length === 1 && d.party.includes(ids[0]) && !l.mindDone[d.id] && !l.mindLost[d.id] && !minds.some((m) => m.id === d.id) && !partyReady(state2, d) && (!d.when || d.when(l, state2))).sort((a, b) => (b.weight || 0) - (a.weight || 0))[0];
     if (pair) {
       const miss = partyMissing(state2, pair)[0];
       if (miss) return go(`\u518D\u9080${personDefOf(state2, miss).name}\u540C\u884C`, `${pair.title} \xB7 \u8FD9\u4EF6\u4E8B\u5F97\u4E24\u4E2A\u4EBA`, { person: miss });
     }
   }
   if (minds.length < MIND_MAX) {
-    const offer = MINDS.filter((d) => d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !minds.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0))[0];
+    const offer = MINDS2.filter((d) => d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !minds.some((m) => m.id === d.id) && (!d.after || l.mindDone[d.after]) && (!d.when || d.when(l, state2)) && (!d.npc || !isGone(l, d.npc)) && partyReady(state2, d)).sort((a, b) => (b.weight || 0) - (a.weight || 0))[0];
     if (offer) {
       const who = offer.party ? partyNames(state2, offer).join("\u3001") : offer.npc ? (NPCS[offer.npc] || {}).name : "\u6709\u4EBA";
       return go(
@@ -37608,6 +37808,8 @@ function panelTribulation() {
       <div class="panel-text" style="opacity:.42;margin-top:16px">\u4F60\u4ECA\u5E74 ${l.year} \u5C81\uFF0C\u4F59\u5BFF ${yearsLeft(state)} \u5E74\u3002</div>`;
   }
   const rate = tribulationChance();
+  const mood = ledgerMood(state);
+  const moodPct = Math.round(mood.delta * 100);
   const rank = rankOf(state);
   return `${cgBanner("trib_stage", 200)}
     <div class="panel-title">\u6E21\u52AB\u53F0 \xB7 \u767B\u53F0</div>
@@ -37615,7 +37817,7 @@ function panelTribulation() {
     <div class="tb-merit" style="margin-top:12px">\u6E21\u52AB\u6210\u529F\u7387 <b style="color:#f2dfb2">${(rate * 100).toFixed(0)}%</b></div>
     <div class="panel-text" style="opacity:.66">
       \u7075\u6839\uFF1A${s.rootName || "\u672A\u6D4B"}\uFF08${s.gradeName || "\u2014"}\uFF0C\u7EAF\u5EA6 ${s.purity || 0}\uFF09<br>
-      \u4E09\u95EE\u52A0\u6210 ${TRIB.bonus >= 0 ? "+" : ""}${(TRIB.bonus * 100).toFixed(0)}% \xB7 \u609F ${l.wu} \xB7 \u4E1A ${l.karma}
+      \u4E09\u95EE\u52A0\u6210 ${TRIB.bonus >= 0 ? "+" : ""}${(TRIB.bonus * 100).toFixed(0)}% \xB7 \u8D26\u672C\u95EE\u5FC3 ${moodPct >= 0 ? "+" : ""}${moodPct}% \xB7 \u609F ${l.wu} \xB7 \u4E1A ${l.karma}
       ${qiyun ? '<br><span style="color:#f0d79a">\u300C\u6C14\u8FD0\u300D\u5728\u8EAB\uFF1A\u6B64\u52AB\u5931\u8D25\u4E0D\u6563\u529F</span>' : ""}
     </div>
     <div class="panel-text" style="opacity:.55">\u4F60\u5982\u4ECA\u662F${rank.name}\u4E4B\u8EAB\uFF0C\u9053\u884C ${daoOf(state)}\u3002\u767B\u53F0\u524D\uFF0C\u8FD9\u4E00\u4E16\u6512\u4E0B\u7684\u90FD\u7B97\u4F60\u7684\u5E95\u6C14\u3002</div>
@@ -40133,6 +40335,8 @@ function panelArchive(tab) {
             </div>` : ""}
       </div>` : '<div class="panel-text" style="opacity:.45">\u8D26\u672C\u8FD8\u662F\u7A7A\u7684\u3002</div>';
   const ledgerSum = ledgerSummary(state);
+  const ledgerMood2 = ledgerMood(state);
+  const ledgerMoodPct = Math.round(ledgerMood2.delta * 100);
   const mindOpenN = (l.mind || []).length;
   const ledgerOverview = `
     <div class="bio-sec">\u4E09\u6761\u51FA\u53E3 \xB7 \u5DF2\u5F55 / \u56E0\u679C / \u5FC3\u4E8B</div>
@@ -40140,7 +40344,7 @@ function panelArchive(tab) {
       <b>\u5DF2\u5F55 \xB7 ${l.chronicle.length} \u884C</b><span>\u8D70\u8FC7\u3001\u9009\u8FC7\u3001\u5E26\u56DE\u8FC7\u4EC0\u4E48\uFF0C\u6309\u5E74\u843D\u5728\u8FD9\u91CC</span>
     </div></div>
     <div class="craft-row"><div>
-      <b>\u56E0\u679C\u8D26 \xB7 ${ledgerSum.n} \u6761${ledgerSum.dueN ? ` \xB7 \u5230\u671F ${ledgerSum.dueN}` : ""}</b><span>\u6B20\u3001\u6069\u3001\u4EC7\u3001\u7EA6\uFF1B\u5230\u671F\u4F1A\u81EA\u5DF1\u627E\u4E0A\u95E8</span>
+      <b>\u56E0\u679C\u8D26 \xB7 ${ledgerSum.n} \u6761${ledgerSum.dueN ? ` \xB7 \u5230\u671F ${ledgerSum.dueN}` : ""}</b><span>\u6B20\u3001\u6069\u3001\u4EC7\u3001\u7EA6\uFF1B\u80FD\u63D0\u524D\u4E86\u7ED3\uFF0C\u4E5F\u80FD\u63A8\u6389\u2014\u2014\u95EE\u5FC3 ${ledgerMoodPct >= 0 ? "+" : ""}${ledgerMoodPct}%\uFF08\u8BA1\u5165\u6E21\u52AB\uFF09</span>
     </div><button class="btn ghost" data-ledger-jump="ledger">\u5C55\u5F00\u56E0\u679C</button></div>
     <div class="craft-row"><div>
       <b>\u5FC3\u4E8B \xB7 ${mindOpenN} \u4EF6</b><span>\u7B54\u5E94\u8FC7\u3001\u6CA1\u6765\u5F97\u53CA\u505A\u3001\u653E\u4E0D\u4E0B\u7684\u4E8B</span>
@@ -41244,17 +41448,25 @@ function ledgerRow(e) {
   const due = left <= 0;
   const kd = LEDGER_KINDS[e.kind] || {};
   const verb = e.kind === "debt" ? "\u8FD8" : e.kind === "grudge" ? "\u6709\u4E2A\u4E86\u65AD" : "\u4E86";
-  return `<div class="craft-row ledger-row"><div>
+  const off = ledgerOffers(state, e) || {};
+  const actBtn = (o, cls = "ghost") => o ? `<button class="btn ${cls} lg-act" data-lg-act="${o.key}" data-lg-id="${e.id}"${o.ok ? "" : " disabled"} title="${o.note || ""}">${o.label}</button>` : "";
+  const rolled = e.rolled ? ` \xB7 \u5DF2\u7F13 ${e.rolled} \u56DE` : "";
+  return `<div class="craft-row ledger-row"><div class="lg-main">
     <div class="row-head"><b>${e.name}<span style="opacity:.4;margin-left:8px;font-size:11px;font-weight:400">${kd.name || "\u8D26"}${e.amount > 1 ? ` \xD7${e.amount}` : ""}</span></b><span style="color:${due ? "#d8a35a" : "inherit"};opacity:${due ? 1 : 0.6}">${due ? "\u5230\u671F\u4E86" : `\u8FD8\u5269 ${left} \u5E74`}</span></div>
     <span style="opacity:.66">${e.note || kd.hint || ""}</span><br>
-    <span style="opacity:.38">\u7B2C ${e.opened} \u5E74\u8BB0\u4E0B \xB7 \u8BF4\u597D\u7B2C ${e.due} \u5E74${verb}</span>
-  </div><div>${e.who ? `<button class="btn ghost" data-person-jump="${e.who}">\u770B\u770B\u8FD9\u4EBA</button>` : ""}</div></div>`;
+    <span style="opacity:.38">\u7B2C ${e.opened} \u5E74\u8BB0\u4E0B \xB7 \u8BF4\u597D\u7B2C ${e.due} \u5E74${verb}${rolled}</span>
+    <div class="lg-acts">${actBtn(off.settle, "gold")}${actBtn(off.barter)}${actBtn(off.roll)}${actBtn(off.refuse)}</div>
+  </div><div class="lg-side">${e.who ? `<button class="btn ghost" data-person-jump="${e.who}">\u770B\u770B\u8FD9\u4EBA</button>` : ""}</div></div>`;
 }
 function panelLedger() {
   const l = ensure(state);
   const sum = ledgerSummary(state);
   const viewHtml = LEDGER_VIEW ? `<div class="panel-text" style="color:#f2dfb2">${LEDGER_VIEW}</div>` : "";
+  LEDGER_VIEW = null;
   const doneN = Object.keys(l.ledgerDone || {}).length;
+  const mood = ledgerMood(state);
+  const moodPct = Math.round(mood.delta * 100);
+  const moodLine = `<div class="panel-text" style="margin-top:6px">\u8D26\u672C\u95EE\u5FC3\uFF1A<b style="color:${mood.delta >= 0 ? "#8fc09a" : "#d8a35a"}">${moodPct >= 0 ? "+" : ""}${moodPct}%</b>\uFF08\u5DF2\u8BA1\u5165\u6E21\u52AB\u7387\uFF09${mood.done ? ` \xB7 \u6E05\u8D26 ${mood.done} \u7B14` : ""}${mood.refused || mood.lapsed ? ` \xB7 \u63A8\u6389 ${mood.refused} \u7B14\u3001\u8FC7\u671F ${mood.lapsed} \u7B14` : ""}</div>`;
   const lostVals = Object.entries(l.ledgerLost || {}).map(([id, v]) => ({ id, ...typeof v === "number" ? { year: v, why: "lapsed" } : v }));
   const lostWhy = { shelved: "\u968F\u4EBA\u79BB\u5F00", refused: "\u4F60\u63A8\u6389\u4E86", lapsed: "\u8FC7\u4E86\u671F" };
   const lostRow = lostVals.length ? `<div class="panel-text" style="opacity:.36">\u6CA1\u7ED3\u7684\u8D26\uFF1A${lostVals.slice(-10).map((v) => `${v.name || "\u90A3\u4E2A\u4EBA\u7684\u4E8B"}\uFF08${v.year} \u5C81 \xB7 ${lostWhy[v.why] || "\u6563\u4E86"}\uFF09`).join("\u3001")}</div>` : "";
@@ -41271,9 +41483,9 @@ function panelLedger() {
     </div>`;
   return `<div class="panel-title">\u56E0\u679C<span>\u6B20\u3001\u6069\u3001\u4EC7\u3001\u7EA6\u2014\u2014\u5230\u4E86\u65E5\u5B50\uFF0C\u4EBA\u548C\u4E8B\u81EA\u5DF1\u4F1A\u6765</span></div>
     ${viewHtml}
-    ${sum.n ? summary + body : doneN ? summary : empty}
+    ${sum.n ? summary + moodLine + '<div class="panel-text" style="opacity:.45">\u6BCF\u6761\u8D26\u4E0B\u9762\u90FD\u80FD\u52A8\u624B\uFF1A\u4E86\u7ED3\uFF08\u6309\u7C7B\u7ED9\u4EF7/\u6536\u83B7\uFF09\xB7 \u4EE5\u7269\u62B5 \xB7 \u7F13\u51E0\u5E74 \xB7 \u63A8\u6389\u3002</div>' + body : doneN ? summary + moodLine : empty}
     ${lostRow}
-    <div class="panel-text" style="opacity:.4">\u8D26\u4E0D\u662F\u4EFB\u52A1\uFF1A\u6CA1\u6709\u300C\u63A5\u53D6\u300D\u8FD9\u4E00\u6B65\u3002\u4F60\u505A\u4E86\u4EC0\u4E48\uFF0C\u5B83\u5C31\u8BB0\u4EC0\u4E48\uFF1B\u5230\u671F\u540E\u5BBD\u9650\u5341\u4E8C\u5E74\uFF0C\u8FC7\u4E86\u5C31\u6563\u4E86\u2014\u2014\u4EC7\u4F1A\u7559\u4E0B\u4E1A\uFF0C\u94B1\u4F1A\u56DE\u4E0D\u6765\uFF0C\u4EBA\u60C5\u4F1A\u6DE1\u3002</div>
+    <div class="panel-text" style="opacity:.4">\u8D26\u4E0D\u662F\u4EFB\u52A1\uFF1A\u6CA1\u6709\u300C\u63A5\u53D6\u300D\u8FD9\u4E00\u6B65\u3002\u4F60\u505A\u4E86\u4EC0\u4E48\uFF0C\u5B83\u5C31\u8BB0\u4EC0\u4E48\uFF1B\u6BCF\u4E00\u6761\u90FD\u80FD\u4EB2\u624B\u5904\u7F6E\u2014\u2014\u4E86\u7ED3\u5F97\u95EE\u5FC3\uFF0C\u63A8\u6389\u4E1A +1\u3001\u95EE\u5FC3 \u22122%\uFF0C\u8FC7\u671F\u4E5F\u635F\u95EE\u5FC3\u3002\u5230\u671F\u540E\u5BBD\u9650\u5341\u4E8C\u5E74\uFF0C\u8FC7\u4E86\u5C31\u6563\uFF1A\u4EC7\u4F1A\u7559\u4E0B\u4E1A\uFF0C\u94B1\u4F1A\u56DE\u4E0D\u6765\uFF0C\u4EBA\u60C5\u4F1A\u6DE1\u3002</div>
     <button class="btn ghost" data-close>\u6536\u8D77\uFF08Esc\uFF09</button>`;
 }
 function bindLedger() {
@@ -41281,6 +41493,14 @@ function bindLedger() {
     PERSON_VIEW = null;
     PERSON_GIFT_OPEN = false;
     openPanel("person", b.dataset.personJump);
+  }));
+  panelRoot.querySelectorAll("[data-lg-act]").forEach((b) => b.addEventListener("click", () => {
+    const r = ledgerAct(state, b.dataset.lgId, b.dataset.lgAct);
+    save();
+    syncHud();
+    sfx2(r.ok ? "page" : "bad");
+    toast(r.msg);
+    if (r.ok) openPanel("ledger");
   }));
 }
 function panelJiazi() {

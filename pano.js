@@ -11254,12 +11254,12 @@ function parseUniform(activeInfo, addr, container) {
       break;
     } else {
       const map = container.map;
-      let next = map[id];
-      if (next === void 0) {
-        next = new StructuredUniform(id);
-        addUniform(container, next);
+      let next2 = map[id];
+      if (next2 === void 0) {
+        next2 = new StructuredUniform(id);
+        addUniform(container, next2);
       }
-      container = next;
+      container = next2;
     }
   }
 }
@@ -20611,6 +20611,12 @@ var MINDS = [
 ];
 var MIND_MAX = 3;
 
+// src/data_mind_ext.js
+var MINDS_EXT = [];
+
+// src/data_mind_ext2.js
+var MINDS_EXT2 = [];
+
 // src/data_people.js
 var FAVOR_TIERS = [
   { at: 0, name: "\u964C\u8DEF", note: "\u70B9\u8FC7\u5934\uFF0C\u8FD8\u6CA1\u8BF4\u8FC7\u8BDD" },
@@ -25223,6 +25229,21 @@ var DAOX = [
 
 // src/data_ledger.js
 var y = (s) => ensure(s).year;
+var next = (s, e, patch) => ledgerAdd(s, {
+  // 与开头卡同前缀，账本里一眼看得出是同一条线
+  id: `lg_${e.chain}_${e.who || "x"}_${(patch.stage || 1) + 1}`,
+  chain: e.chain,
+  kind: patch.kind || "favor",
+  who: e.who,
+  name: e.name,
+  amount: patch.amount || 1,
+  due: y(s) + (patch.years || 8),
+  scene: e.scene || "any",
+  note: patch.note,
+  stage: patch.stage || 1,
+  // 回响还跟着原来那一支走；不分岔的老链这里就是 null
+  branch: patch.branch !== void 0 ? patch.branch : e.branch
+});
 var LEDGER_OPENERS = [
   {
     id: "lg_lend_open",
@@ -25730,6 +25751,1024 @@ var LEDGER_OPENERS = [
     ]
   }
 ];
+var LEDGER_RETURNS = {
+  /* ---------- 炉边那碗药：一碗药钱，两次回响 ---------- */
+  med: [
+    {
+      title: "\u9648\u6267\u4E8B\u628A\u8D26\u672C\u7FFB\u5230\u90A3\u4E00\u9875",
+      body: (s, e) => `\u516B\u5E74\u524D\u90A3\u7897\u836F\u7684\u8D26\uFF0C\u8FD8\u5728\u3002\u9648\u6267\u4E8B\u628A\u8D26\u672C\u63A8\u5230\u4F60\u9762\u524D\uFF0C\u6307\u4E86\u6307\u90A3\u4E00\u884C\uFF1A\u300C\u8BF4\u597D\u70BC\u51FA\u4E00\u7089\u4E39\u518D\u8FD8\u3002\u300D\u4ED6\u81EA\u5DF1\u6CA1\u50AC\uFF0C\u7089\u706B\u66FF\u4ED6\u50AC\u4E86\u3002`,
+      opts: [
+        {
+          t: "\u9012\u4E0A\u4E00\u7089\u81EA\u5DF1\u70BC\u7684\u4E39\uFF08\u22121 \u4E39\uFF09",
+          res: "\u9648\u6267\u4E8B\u63B0\u5F00\u4E39\uFF0C\u770B\u4E86\u65AD\u9762\uFF0C\u70B9\u4E86\u70B9\u5934\uFF1A\u300C\u706B\u5019\u8FD8\u5DEE\u4E00\u70B9\uFF0C\u4F46\u8FD9\u662F\u4F60\u81EA\u5DF1\u70BC\u7684\u3002\u300D\u4ED6\u628A\u90A3\u9875\u8D26\u6298\u8D77\u6765\u3002",
+          cond: (s) => (ensure(s).bag?.pill || 0) >= 1,
+          fx: (s, e) => {
+            addItem2(s, "pill", -1);
+            addFavor(s, "chen", 16);
+            gainMerit(s, 10);
+            log5(s, "deed", "\u4F60\u628A\u4E00\u7089\u81EA\u5DF1\u70BC\u7684\u4E39\u9012\u7ED9\u9648\u6267\u4E8B\uFF0C\u836F\u94B1\u4E24\u6E05\u3002", "chen");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u9648\u6267\u4E8B\u8BB0\u7740\u4F60\u90A3\u7089\u836F", stage: 1 });
+          }
+        },
+        {
+          t: "\u518D\u6B20\u51E0\u5E74\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u4F4E\u5934\u770B\u90A3\u884C\u5B57\uFF0C\u8BF4\u518D\u5BBD\u9650\u51E0\u5E74\u3002\u9648\u6267\u4E8B\u628A\u7B14\u6401\u4E0B\uFF1A\u300C\u968F\u4F60\u3002\u7089\u706B\u4E0D\u7B49\u4EBA\uFF0C\u8D26\u672C\u4E5F\u4E0D\u7B49\u3002\u300D",
+          fx: (s, e) => {
+            spend(s, 1);
+            addFavor(s, "chen", -4);
+            e.due = y(s) + 5;
+            e.shown = -99;
+            log5(s, "omen", "\u9648\u6267\u4E8B\u7684\u836F\u94B1\uFF0C\u4F60\u53C8\u6B20\u4E86\u51E0\u5E74\u3002", "chen");
+          }
+        },
+        {
+          t: "\u88C5\u4F5C\u4E0D\u8BB0\u5F97",
+          res: "\u4F60\u8BF4\u4E0D\u8BB0\u5F97\u6709\u8FD9\u56DE\u4E8B\u3002\u9648\u6267\u4E8B\u770B\u4E86\u4F60\u5F88\u4E45\uFF0C\u628A\u8D26\u672C\u5408\u4E0A\u3002\u540E\u6765\u7089\u706B\u5F88\u65FA\uFF0C\u4ED6\u6CA1\u518D\u62AC\u5934\u3002",
+          fx: (s, e) => {
+            addFavor(s, "chen", -12);
+            log5(s, "evil", "\u9648\u6267\u4E8B\u62FF\u7740\u65E7\u8D26\u627E\u6765\uFF0C\u4F60\u8BF4\u4E0D\u8BB0\u5F97\u3002", "chen");
+            ledgerSettle(s, e.id, "lapsed");
+          }
+        }
+      ]
+    },
+    {
+      title: "\u9648\u6267\u4E8B\u7559\u4E0B\u4E00\u53EA\u65E7\u836F\u76D2",
+      body: (s, e) => `\u9648\u6267\u4E8B\u6CA1\u518D\u63D0\u8D26\u3002\u4ED6\u4ECE\u7089\u8FB9\u6478\u51FA\u4E00\u53EA\u65E7\u836F\u76D2\uFF0C\u63A8\u5230\u4F60\u9762\u524D\uFF1A\u300C\u4E0A\u56DE\u90A3\u7089\u4E39\uFF0C\u706B\u5019\u592A\u6025\u3002\u8FD9\u4E2A\u7ED9\u4F60\u3002\u300D\u76D2\u76D6\u4E0A\u6709\u4E00\u9053\u65E7\u70EB\u75A4\uFF0C\u548C\u4ED6\u624B\u4E0A\u7684\u90A3\u51E0\u9053\u4E00\u6837\u3002`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF08\u4E39 +1\uFF09",
+          res: "\u4F60\u6536\u4E0B\u836F\u76D2\u3002\u6253\u5F00\u65F6\u91CC\u9762\u8EBA\u7740\u4E00\u9897\u4E39\uFF0C\u6C14\u5473\u5F88\u82E6\uFF0C\u548C\u4F60\u5F53\u5E74\u559D\u7684\u90A3\u7897\u4E00\u6837\u3002",
+          fx: (s, e) => {
+            addItem2(s, "pill", 1);
+            addFavor(s, "chen", 10);
+            log5(s, "bond", "\u9648\u6267\u4E8B\u7559\u4E0B\u4E00\u53EA\u65E7\u836F\u76D2\u3002", "chen");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u836F\u76D2\u653E\u56DE\u7089\u8FB9",
+          res: "\u4F60\u628A\u836F\u76D2\u653E\u56DE\u539F\u5904\u3002\u9648\u6267\u4E8B\u6CA1\u8BF4\u8BDD\uFF0C\u53EA\u662F\u6DFB\u4E86\u4E00\u6839\u67F4\u3002\u7089\u91CC\u4EAE\u4E86\u4E00\u4E0B\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            log5(s, "deed", "\u9648\u6267\u4E8B\u7559\u4E0B\u7684\u836F\u76D2\uFF0C\u4F60\u653E\u56DE\u7089\u8FB9\u3002", "chen");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 替他守一夜：那夜的火，后来有人替你守回来 ---------- */
+  night: [
+    {
+      title: "\u88F4\u4E03\u6765\u8FD8\u90A3\u4E00\u591C",
+      body: (s, e) => `\u88F4\u4E03\u771F\u7684\u6765\u4E86\u3002\u4ED6\u7AD9\u5728\u6797\u5B50\u53E3\uFF0C\u624B\u91CC\u62CE\u7740\u4E00\u76CF\u5FEB\u706D\u7684\u706F\uFF1A\u300C\u4E0A\u56DE\u4F60\u66FF\u6211\u5B88\u4E86\u4E00\u591C\u3002\u4ECA\u665A\u6362\u6211\u3002\u300D\u4ED6\u7B11\u5F97\u5F88\u4E0D\u81EA\u5728\uFF0C\u50CF\u662F\u6015\u4F60\u4E0D\u6536\u3002`,
+      opts: [
+        {
+          t: "\u8BA9\u4ED6\u5B88\uFF08\u5BFF\u5143 +1\uFF09",
+          res: "\u4F60\u9760\u5728\u6811\u4E0B\u7761\u4E86\u4E00\u89C9\u3002\u9192\u6765\u65F6\u5929\u521A\u4EAE\uFF0C\u88F4\u4E03\u5750\u5728\u65C1\u8FB9\uFF0C\u706F\u5DF2\u7ECF\u7184\u4E86\u3002\u90A3\u4E00\u591C\u50CF\u662F\u88AB\u8865\u56DE\u6765\u4E86\u3002",
+          fx: (s, e) => {
+            addSpanYears(s, 1);
+            addFavor(s, "peiqi", 16);
+            gainMerit(s, 8);
+            log5(s, "bond", "\u88F4\u4E03\u5B88\u4E86\u4F60\u4E00\u591C\uFF0C\u628A\u4F60\u66FF\u4ED6\u5B88\u7684\u8FD8\u4E86\u56DE\u6765\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u88F4\u4E03\u8BB0\u7740\u4F60\u66FF\u4ED6\u5B88\u8FC7\u90A3\u4E00\u591C", stage: 1 });
+          }
+        },
+        {
+          t: "\u8BF4\u4E0D\u5FC5\u4E86",
+          res: "\u4F60\u8BF4\u90A3\u65E9\u5FD8\u4E86\u3002\u88F4\u4E03\u628A\u706F\u653E\u4E0B\uFF0C\u60F3\u4E86\u60F3\uFF0C\u8FD8\u662F\u5439\u706D\u4E86\u3002\u4ED6\u8BF4\uFF1A\u90A3\u6211\u8BB0\u7740\u3002",
+          fx: (s, e) => {
+            addFavor(s, "peiqi", 12);
+            gainMerit(s, 10);
+            log5(s, "deed", "\u88F4\u4E03\u6765\u8FD8\u4E00\u591C\uFF0C\u4F60\u8BF4\u4E0D\u5FC5\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u88F4\u4E03\u8BB0\u7740\u4F60\u8BF4\u4E0D\u5FC5", stage: 1 });
+          }
+        },
+        {
+          t: "\u8BA9\u4ED6\u518D\u6B20\u7740",
+          res: "\u4F60\u534A\u5F00\u73A9\u7B11\u8BF4\uFF0C\u518D\u6B20\u51E0\u5E74\u3002\u88F4\u4E03\u8BA4\u771F\u8D77\u6765\uFF0C\u628A\u706F\u5F80\u4F60\u624B\u91CC\u4E00\u585E\uFF1A\u300C\u90A3\u8FD9\u4E2A\u5148\u62BC\u8FD9\u513F\u3002\u300D",
+          fx: (s, e) => {
+            addFavor(s, "peiqi", -5);
+            e.due = y(s) + 5;
+            e.shown = -99;
+            log5(s, "omen", "\u88F4\u4E03\u6765\u8FD8\u4E00\u591C\uFF0C\u4F60\u8BA9\u4ED6\u5148\u6B20\u7740\u3002", "peiqi");
+          }
+        }
+      ]
+    },
+    {
+      title: "\u88F4\u4E03\u7684\u4E00\u679A\u65E7\u94DC\u94B1",
+      body: (s, e) => `\u88F4\u4E03\u4ECE\u6000\u91CC\u6478\u51FA\u4E00\u679A\u78E8\u5E73\u7684\u94DC\u94B1\uFF0C\u8BF4\u8FD9\u662F\u4ED6\u4E0B\u5C71\u90A3\u5E74\u5E26\u7684\uFF0C\u4E00\u76F4\u6CA1\u82B1\u3002\u4ED6\u628A\u5B83\u6309\u5728\u4F60\u624B\u5FC3\u91CC\uFF1A\u300C\u8FD9\u56DE\u771F\u8FD8\u4E86\u3002\u4F60\u4E0D\u6536\uFF0C\u6211\u5C31\u8FD8\u6B20\u7740\u3002\u300D`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF08\u7075\u77F3 +2\uFF09",
+          res: "\u94DC\u94B1\u5E95\u4E0B\u538B\u7740\u4E24\u679A\u7075\u77F3\u3002\u88F4\u4E03\u8BF4\u4E0D\u662F\u5229\u94B1\uFF0C\u662F\u4ED6\u8FD9\u4E9B\u5E74\u6512\u4E0B\u7684\u3002",
+          fx: (s, e) => {
+            addLingshi(s, 2);
+            addFavor(s, "peiqi", 10);
+            log5(s, "bond", "\u88F4\u4E03\u7559\u4E0B\u4E00\u679A\u65E7\u94DC\u94B1\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u94DC\u94B1\u63A8\u56DE\u53BB",
+          res: "\u4F60\u628A\u94DC\u94B1\u63A8\u56DE\u53BB\u3002\u88F4\u4E03\u6CA1\u518D\u575A\u6301\uFF0C\u53EA\u8BF4\uFF1A\u90A3\u4F60\u8BB0\u7740\u6211\u5C31\u884C\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            addFavor(s, "peiqi", 8);
+            log5(s, "deed", "\u88F4\u4E03\u7684\u65E7\u94DC\u94B1\uFF0C\u4F60\u6CA1\u6536\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 借出去的那六块 ---------- */
+  lend: [
+    {
+      title: "\u6C88\u4E09\u6765\u8FD8\u8D26",
+      body: (s, e) => `\u6C88\u4E09\u5728\u5E7F\u573A\u4E0A\u7B49\u4F60\uFF0C\u624B\u91CC\u6367\u7740\u4E00\u4E2A\u65E7\u5E03\u5305\u3002\u4ED6\u6BD4\u516D\u5E74\u524D\u7626\uFF0C\u773C\u775B\u8FD8\u662F\u90A3\u6837\u3002\u300C\u90A3\u5E74\u4F60\u501F\u6211\u7684\uFF0C\u6211\u4E00\u76F4\u8BB0\u7740\u3002\u300D\u5E03\u5305\u91CC\u662F\u7075\u77F3\uFF0C\u6570\u5F97\u6574\u6574\u9F50\u9F50\u3002`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\u672C\u606F",
+          res: "\u4ED6\u591A\u7ED9\u4E86\u4E09\u5757\u3002\u4F60\u8BF4\u591A\u4E86\uFF0C\u4ED6\u8BF4\uFF1A\u5229\u606F\u3002\u8BF4\u5B8C\u81EA\u5DF1\u5148\u7B11\u4E86\u3002",
+          fx: (s, e) => {
+            addLingshi(s, (e.amount || 6) + 3);
+            addFavor(s, "shen", 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 8, note: "\u6C88\u4E09\u6B20\u4F60\u4E00\u4EFD\u4EBA\u60C5" });
+          }
+        },
+        {
+          t: "\u53EA\u6536\u672C\u91D1",
+          res: "\u4F60\u6570\u51FA\u516D\u5757\uFF0C\u628A\u591A\u7684\u63A8\u56DE\u53BB\u3002\u4ED6\u6123\u4E86\u4E00\u4F1A\u513F\uFF0C\u628A\u591A\u7684\u6536\u4E86\uFF0C\u6CA1\u518D\u8BF4\u8BDD\u3002",
+          fx: (s, e) => {
+            addLingshi(s, e.amount || 6);
+            addFavor(s, "shen", 12);
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 3, years: 8, note: "\u6C88\u4E09\u8BB0\u7740\u4F60\u4E0D\u80AF\u6536\u4ED6\u7684\u5229\u606F" });
+          }
+        },
+        {
+          t: "\u514D\u4E86",
+          res: "\u4F60\u628A\u5E03\u5305\u63A8\u56DE\u53BB\u3002\u4ED6\u7AD9\u7740\u6CA1\u52A8\uFF0C\u5F88\u4E45\u624D\u8BF4\uFF1A\u90A3\u6211\u8BB0\u7740\u3002",
+          fx: (s, e) => {
+            addFavor(s, "shen", 18);
+            gainMerit(s, 15);
+            log5(s, "deed", "\u6C88\u4E09\u6765\u8FD8\u7075\u77F3\uFF0C\u4F60\u6CA1\u8981\u3002", "shen");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 4, years: 8, note: "\u6C88\u4E09\u8BB0\u7740\u4F60\u514D\u4E86\u4ED6\u7684\u503A" });
+          }
+        }
+      ]
+    },
+    {
+      title: "\u6C88\u4E09\u634E\u6765\u7684\u4E1C\u897F",
+      body: (s, e) => `\u6709\u4EBA\u4ECE\u5C71\u4E0B\u634E\u6765\u4E00\u4E2A\u5305\u88B1\uFF0C\u8BF4\u662F\u6C88\u4E09\u8BA9\u5E26\u7684\u3002\u91CC\u9762\u662F\u4E00\u5C0F\u888B\u7075\u77F3\uFF0C\u8FD8\u6709\u4E00\u5F20\u5B57\u6761\uFF1A\u542C\u8BF4\u4F60\u8981\u4E0A\u6E21\u52AB\u53F0\uFF0C\u6211\u4E0D\u61C2\u90A3\u4E9B\uFF0C\u53EA\u80FD\u51D1\u8FD9\u4E9B\u3002`,
+      opts: [
+        {
+          t: "\u6536\u4E0B",
+          res: "\u4F60\u628A\u7075\u77F3\u6536\u8FDB\u8896\u5B50\u91CC\u3002\u5305\u88B1\u5E95\u4E0B\u8FD8\u6709\u4E00\u5C0F\u5305\u7CD6\uFF0C\u5DF2\u7ECF\u5316\u4E86\u4E00\u534A\u3002",
+          fx: (s, e) => {
+            addLingshi(s, 8 + (e.amount || 1) * 2);
+            addFavor(s, "shen", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u9000\u56DE\u53BB\uFF0C\u4EBA\u60C5\u8BB0\u7740",
+          res: "\u4F60\u8BA9\u634E\u4E1C\u897F\u7684\u4EBA\u539F\u6837\u5E26\u56DE\u53BB\u3002\u8BDD\u53EA\u6709\u4E00\u53E5\uFF1A\u6211\u7528\u4E0D\u7740\uFF0C\u4ED6\u7559\u7740\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            addFavor(s, "shen", 10);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u6258\u4EBA\u95EE\u4ED6\u7F3A\u4EC0\u4E48\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u8BA9\u4EBA\u5E26\u8BDD\u56DE\u53BB\u3002\u9694\u4E86\u534A\u5E74\u624D\u6709\u56DE\u4FE1\uFF0C\u8BF4\u6C88\u4E09\u4EC0\u4E48\u4E5F\u4E0D\u7F3A\uFF0C\u5C31\u662F\u60F3\u77E5\u9053\u4F60\u8FD8\u5728\u4E0D\u5728\u5C71\u4E0A\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            addFavor(s, "shen", 14);
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 雾林里那条命 ---------- */
+  save: [
+    {
+      title: "\u5C0F\u6EE1\u6765\u8FD8\u547D",
+      body: (s, e) => `\u5C0F\u6EE1\u7684\u817F\u597D\u5229\u7D22\u4E86\u3002\u4ED6\u7AD9\u5728\u4E39\u623F\u95E8\u53E3\uFF0C\u624B\u91CC\u6525\u7740\u4E00\u628A\u521A\u91C7\u7684\u8349\u836F\uFF0C\u4E0D\u77E5\u9053\u5F80\u54EA\u513F\u653E\u3002\u300C\u90A3\u6761\u547D\uFF0C\u6211\u4E0D\u77E5\u9053\u600E\u4E48\u8FD8\u3002\u300D`,
+      opts: [
+        {
+          t: "\u8BA9\u4ED6\u66FF\u4F60\u5C1D\u836F\uFF08+2 \u836F\uFF09",
+          res: "\u4ED6\u628A\u836F\u56BC\u4E86\uFF0C\u76B1\u7740\u7709\u8BF4\u82E6\u3002\u4F60\u544A\u8BC9\u4ED6\uFF0C\u4EE5\u540E\u66FF\u4EBA\u5C1D\u836F\uFF0C\u8981\u5148\u770B\u662F\u8C01\u7ED9\u7684\u3002",
+          fx: (s, e) => {
+            addItem2(s, "herb", 2);
+            addFavor(s, "xiao", 6);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 2, years: 10, note: "\u5C0F\u6EE1\u8BB0\u7740\u96FE\u6797\u91CC\u90A3\u6761\u547D" });
+          }
+        },
+        {
+          t: "\u8BA9\u4ED6\u8BB0\u7740",
+          res: "\u4F60\u8BF4\uFF1A\u4E0D\u7528\u8FD8\u3002\u4EE5\u540E\u770B\u89C1\u6709\u4EBA\u538B\u5728\u6811\u5E95\u4E0B\uFF0C\u4F60\u4F38\u624B\u5C31\u884C\u3002\u4ED6\u70B9\u5934\uFF0C\u70B9\u5F97\u5F88\u7528\u529B\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 10);
+            addFavor(s, "xiao", 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 3, years: 10, note: "\u5C0F\u6EE1\u8BB0\u7740\u96FE\u6797\u91CC\u90A3\u6761\u547D" });
+          }
+        },
+        {
+          t: "\u4E0D\u7528\u8FD8",
+          res: "\u4F60\u6446\u6446\u624B\u3002\u4ED6\u7AD9\u4E86\u4E00\u4F1A\u513F\uFF0C\u628A\u8349\u836F\u653E\u5728\u4F60\u811A\u8FB9\uFF0C\u8D70\u4E86\u3002",
+          fx: (s, e) => {
+            addFavor(s, "xiao", 12);
+            gainMerit(s, 6);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "favor", amount: 4, years: 10, note: "\u5C0F\u6EE1\u8BB0\u7740\u96FE\u6797\u91CC\u90A3\u6761\u547D" });
+          }
+        }
+      ]
+    },
+    {
+      title: "\u5C0F\u6EE1\u9001\u6765\u4E00\u7089\u4E39",
+      body: (s, e) => `\u5C0F\u6EE1\u957F\u9AD8\u4E86\u4E00\u5934\uFF0C\u7AD9\u5728\u4E39\u623F\u5916\uFF0C\u6367\u7740\u4E00\u53EA\u5C0F\u74F7\u74F6\u3002\u300C\u6211\u70BC\u7684\u3002\u7B2C\u4E00\u7089\u6CA1\u70B8\u3002\u300D\u4ED6\u628A\u74F6\u5B50\u5F80\u4F60\u624B\u91CC\u585E\uFF0C\u624B\u5FC3\u91CC\u5168\u662F\u6C57\u3002`,
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF08+1 \u4E39\uFF09",
+          res: "\u4F60\u6536\u4E0B\u4E86\u3002\u4ED6\u677E\u4E86\u4E00\u53E3\u6C14\uFF0C\u8F6C\u8EAB\u8DD1\u56DE\u4E39\u623F\uFF0C\u8DD1\u5230\u95E8\u53E3\u53C8\u56DE\u5934\u770B\u4E86\u4E00\u773C\u3002",
+          fx: (s, e) => {
+            addItem2(s, "pill", 1);
+            addFavor(s, "xiao", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BA9\u4ED6\u7559\u7740",
+          res: "\u4F60\u8BF4\u8FD9\u7089\u4E39\u8BE5\u4ED6\u81EA\u5DF1\u7559\u7740\u3002\u4ED6\u634F\u7740\u74F6\u5B50\uFF0C\u60F3\u4E86\u5F88\u4E45\uFF0C\u6700\u540E\u63E3\u8FDB\u4E86\u6000\u91CC\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 12);
+            addFavor(s, "xiao", 10);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u6559\u4ED6\u4E00\u4EF6\u4E8B\uFF08\u609F +1\uFF09",
+          res: "\u4F60\u8BA9\u4ED6\u628A\u7089\u5B50\u91CD\u65B0\u70B9\u8D77\u6765\uFF0C\u4ECE\u5934\u770B\u4E00\u904D\u706B\u3002\u90A3\u5929\u4E0B\u5348\uFF0C\u4E39\u623F\u91CC\u7684\u70DF\u4E00\u76F4\u6CA1\u65AD\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "xiao", 8);
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 剑冢外那口气 ---------- */
+  grudge: [
+    {
+      title: "\u88F4\u4E03\u8FD8\u8BB0\u7740",
+      body: (s, e) => `\u88F4\u4E03\u5728\u5E7F\u573A\u4E0A\u62E6\u4F4F\u4F60\uFF0C\u58F0\u97F3\u4E0D\u5927\uFF0C\u591F\u65C1\u8FB9\u7684\u4EBA\u542C\u89C1\uFF1A\u300C\u6709\u4E9B\u4EBA\uFF0C\u8E29\u7740\u522B\u4EBA\u5F80\u4E0A\u8D70\uFF0C\u8FD8\u5F53\u81EA\u5DF1\u8D70\u5F97\u6B63\u3002\u300D\u4ED6\u6CA1\u770B\u4F60\uFF0C\u4F46\u8BDD\u662F\u8BF4\u7ED9\u4F60\u542C\u7684\u3002`,
+      opts: [
+        {
+          t: "\u628A\u8BDD\u8BF4\u5F00\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u628A\u4ED6\u62C9\u5230\u4E00\u8FB9\uFF0C\u628A\u90A3\u5929\u7684\u4E8B\u4ECE\u5934\u8BF4\u4E86\u4E00\u904D\u3002\u4ED6\u542C\u5B8C\uFF0C\u6CA1\u8BA4\u9519\uFF0C\u4E5F\u6CA1\u518D\u9A82\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            addFavor(s, "peiqi", 6);
+            gainMerit(s, 10);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "pact", amount: 1, years: 6, note: "\u4F60\u548C\u88F4\u4E03\u8BF4\u597D\u5404\u9000\u4E00\u6B65" });
+          }
+        },
+        {
+          t: "\u8BF7\u4EBA\u8C03\u505C\uFF08\u221210 \u7075\u77F3\uFF09",
+          res: "\u4F60\u6258\u6267\u4E8B\u623F\u7684\u4EBA\u8BF4\u4E86\u53E5\u8BDD\u3002\u88F4\u4E03\u6CA1\u518D\u6765\u627E\u4F60\uFF0C\u53EA\u662F\u5728\u5251\u51A2\u78B0\u89C1\u65F6\uFF0C\u4E0D\u518D\u8BA9\u8DEF\u3002",
+          cond: (s) => (ensure(s).lingshi || 0) >= 10,
+          fx: (s, e) => {
+            addLingshi(s, -10);
+            addFavor(s, "peiqi", 2);
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "pact", amount: 2, years: 6, note: "\u4F60\u548C\u88F4\u4E03\u8BF7\u4EBA\u8C03\u505C\uFF0C\u9762\u4E0A\u8FC7\u53BB\u4E86" });
+          }
+        },
+        {
+          t: "\u52A8\u624B\uFF08\u22122 \u5E74\uFF09",
+          res: "\u5251\u51A2\u5916\u90A3\u4E00\u573A\u6CA1\u5206\u751F\u6B7B\u3002\u4F60\u4EEC\u90FD\u88AB\u6267\u4E8B\u623F\u7F5A\u4E86\uFF0C\u8C01\u4E5F\u6CA1\u5360\u5230\u4FBF\u5B9C\u3002",
+          fx: (s, e) => {
+            spend(s, 2);
+            addFavor(s, "peiqi", -8);
+            log5(s, "evil", "\u5251\u51A2\u5916\uFF0C\u4F60\u548C\u88F4\u4E03\u52A8\u4E86\u624B\u3002", "peiqi");
+            ledgerSettle(s, e.id);
+            next(s, e, { kind: "grudge", amount: 3, years: 5, note: "\u88F4\u4E03\u5728\u5251\u51A2\u548C\u4F60\u52A8\u4E86\u624B\uFF0C\u8FD9\u53E3\u6C14\u8FD8\u6CA1\u51FA" });
+          }
+        }
+      ]
+    },
+    {
+      title: "\u6700\u540E\u4E00\u56DE",
+      body: (s, e) => e.kind === "pact" ? `\u4F60\u548C\u88F4\u4E03\u8BF4\u597D\u5404\u9000\u4E00\u6B65\u3002\u51E0\u5E74\u8FC7\u53BB\uFF0C\u4ED6\u5B88\u4F4F\u4E86\u4E00\u534A\uFF1A\u4E0D\u518D\u5F53\u4F17\u6324\u5151\u4F60\uFF0C\u4F46\u4E5F\u6CA1\u518D\u548C\u4F60\u8BF4\u8FC7\u4E00\u53E5\u8BDD\u3002` : `\u88F4\u4E03\u5728\u5251\u51A2\u7B49\u4F60\u3002\u8FD9\u6B21\u4ED6\u6CA1\u5E26\u4EBA\uFF0C\u5251\u6A2A\u5728\u819D\u4E0A\uFF0C\u50CF\u662F\u7B49\u4E86\u5F88\u4E45\u3002`,
+      opts: [
+        {
+          t: "\u5404\u9000\u4E00\u6B65",
+          res: "\u4F60\u4EEC\u628A\u5F53\u5E74\u7684\u4E8B\u8BF4\u4E86\u4E00\u904D\uFF0C\u8C01\u4E5F\u6CA1\u8BA4\u9519\u3002\u8D70\u7684\u65F6\u5019\uFF0C\u4ED6\u628A\u5251\u6536\u4E86\u3002",
+          fx: (s, e) => {
+            addFavor(s, "peiqi", 10);
+            gainMerit(s, 12);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u5404\u51ED\u672C\u4E8B\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u4EEC\u5728\u5251\u51A2\u5916\u53C8\u8FC7\u4E86\u4E00\u62DB\u3002\u8FD9\u6B21\u5206\u51FA\u4E86\u9AD8\u4E0B\uFF0C\u4E5F\u628A\u8BDD\u8BF4\u5C3D\u4E86\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            gainMerit(s, 6);
+            addFavor(s, "peiqi", -2);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u65E7\u8D26\u7FFB\u7BC7",
+          res: "\u4F60\u8BF4\uFF1A\u8FD9\u4EF6\u4E8B\u5230\u6B64\u4E3A\u6B62\u3002\u88F4\u4E03\u770B\u4E86\u4F60\u5F88\u4E45\uFF0C\u6700\u540E\u8BF4\uFF1A\u884C\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 15);
+            addFavor(s, "peiqi", 15);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 第一章：炭房最后一块炭 ---------- */
+  coal: [
+    {
+      title: "\u4E00\u5305\u70AD",
+      body: (s, e) => e.id === "lg_coal_sun_give" ? `\u5341\u4E8C\u5E74\u8FC7\u53BB\uFF0C\u70AD\u623F\u7684\u8001\u5B59\u8BA9\u4EBA\u634E\u6765\u4E00\u5305\u70AD\uFF0C\u65E7\u5E03\u88F9\u7740\u3002\u300C\u4ED6\u8BF4\u90A3\u5E74\u51AC\u81F3\uFF0C\u60A8\u628A\u6700\u540E\u4E00\u5757\u8BA9\u7ED9\u4E86\u4ED6\u3002\u300D\u634E\u8BDD\u7684\u4EBA\u987F\u4E86\u987F\uFF0C\u300C\u4ED6\u8BF4\u81EA\u5DF1\u70E7\u4E0D\u52A8\u4E86\uFF0C\u8FD9\u5305\u7ED9\u60A8\u3002\u300D` : e.id === "lg_coal_sun_promise" ? `\u5341\u4E8C\u5E74\u8FC7\u53BB\uFF0C\u70AD\u623F\u7684\u7089\u5B50\u65E9\u51C9\u4E86\u3002\u6709\u4EBA\u4ECE\u5C71\u4E0B\u634E\u6765\u8BDD\uFF1A\u8001\u5B59\u4E34\u8D70\u524D\u8FD8\u5FF5\u53E8\uFF0C\u8BF4\u90A3\u5E74\u6709\u4EBA\u7B54\u5E94\u66FF\u4ED6\u70E7\u4E00\u7089\u70AD\uFF0C\u8BF4\u8BDD\u65F6\u5475\u7740\u767D\u6C14\u3002` : `\u5341\u4E8C\u5E74\u8FC7\u53BB\uFF0C\u70AD\u623F\u6362\u4E86\u4EBA\u3002\u65B0\u6765\u7684\u6742\u5F79\u628A\u4E00\u53EA\u65E7\u70AD\u7BD3\u9012\u7ED9\u4F60\uFF1A\u300C\u8001\u5B59\u8D70\u524D\u8BF4\uFF0C\u8FD9\u4E1C\u897F\u8BE5\u8FD8\u7ED9\u60A8\u3002\u90A3\u5E74\u51AC\u81F3\uFF0C\u662F\u60A8\u628A\u6700\u540E\u4E00\u5757\u70AD\u62B1\u8D70\u7684\u3002\u300D`,
+      opts: [
+        {
+          t: "\u66FF\u4ED6\u70E7\u4E00\u7089\uFF08\u22124 \u7075\u77F3\uFF09",
+          res: "\u4F60\u5728\u4ED6\u90A3\u95F4\u7A7A\u5C4B\u91CC\u751F\u4E86\u706B\u3002\u70DF\u4ECE\u5C4B\u9876\u6563\u51FA\u53BB\uFF0C\u5F88\u4E45\u624D\u65AD\u3002",
+          cond: (s) => (ensure(s).lingshi || 0) >= 4,
+          fx: (s, e) => {
+            addLingshi(s, -4);
+            gainMerit(s, 12);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u6536\u4E0B\uFF0C\u4EC0\u4E48\u4E5F\u6CA1\u8BF4",
+          res: "\u4F60\u628A\u70AD\u653E\u5728\u7089\u8FB9\uFF0C\u6CA1\u6709\u70B9\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 4);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u8FD9\u70AD\u6211\u7528\u4E0D\u7740",
+          res: "\u4F60\u8BA9\u6765\u4EBA\u628A\u4E1C\u897F\u5E26\u56DE\u53BB\u3002\u8BDD\u4F20\u56DE\u6765\u7684\u65F6\u5019\uFF0C\u5DF2\u7ECF\u6CA1\u4EBA\u80FD\u5E94\u4E86\u3002",
+          fx: (s, e) => {
+            gainMerit(s, -4);
+            log5(s, "omen", "\u70AD\u623F\u90A3\u5305\u70AD\uFF0C\u4F60\u6CA1\u8981\u3002", null);
+            ledgerSettle(s, e.id, "refused");
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 第二章：断碑上的名字 ---------- */
+  rub: [
+    {
+      title: "\u5BFB\u7891\u7684\u4EBA",
+      body: (s, e) => e.id === "lg_rub_old_rub" ? `\u5341\u4E94\u5E74\u540E\uFF0C\u4E00\u4E2A\u80CC\u7740\u62D3\u5305\u7684\u5E74\u8F7B\u4EBA\u5728\u5251\u51A2\u5916\u7B49\u4F60\u3002\u4ED6\u624B\u91CC\u90A3\u5F20\u65E7\u62D3\u7EB8\uFF0C\u6B63\u662F\u5F53\u5E74\u4F60\u548C\u5B88\u51A2\u8001\u4EBA\u62D3\u4E0B\u6765\u7684\u3002\u300C\u5C71\u4E0B\u7684\u7891\u8C31\u65AD\u4E86\uFF0C\u6211\u4E00\u8DEF\u95EE\u4E0A\u6765\uFF0C\u53EA\u5269\u60A8\u8FD8\u89C1\u8FC7\u5168\u7684\u3002\u300D` : e.id === "lg_rub_old_name" ? `\u5341\u4E94\u5E74\u540E\uFF0C\u4E00\u4E2A\u80CC\u7740\u62D3\u5305\u7684\u4EBA\u5728\u5251\u51A2\u5916\u62E6\u4F4F\u4F60\u3002\u4ED6\u624B\u91CC\u7684\u62D3\u7247\u6700\u4E0B\u9762\uFF0C\u523B\u7740\u4F60\u7684\u540D\u5B57\u3002\u300C\u6211\u5E08\u7236\u8BF4\uFF0C\u8FD9\u7891\u4E0A\u7684\u4EBA\uFF0C\u603B\u5F97\u6709\u4EBA\u8BA4\u5F97\u3002\u300D` : `\u5341\u4E94\u5E74\u540E\uFF0C\u4E00\u4E2A\u80CC\u7740\u62D3\u5305\u7684\u4EBA\u5728\u5251\u51A2\u5916\u7B49\u4F60\u3002\u300C\u90A3\u622A\u65AD\u7891\u524D\u4E9B\u65E5\u5B50\u584C\u4E86\u3002\u300D\u4ED6\u8BF4\uFF0C\u300C\u6211\u6253\u542C\u5230\uFF0C\u5F53\u5E74\u6700\u540E\u4E00\u4E2A\u89C1\u8FC7\u5B83\u7684\u4EBA\uFF0C\u662F\u60A8\u3002\u300D`,
+      opts: [
+        {
+          t: "\u628A\u8BB0\u5F97\u7684\u540D\u5B57\u90FD\u8BB2\u7ED9\u4ED6\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u8BF4\u4E86\u534A\u65E5\u3002\u540D\u5B57\u4E00\u4E2A\u4E00\u4E2A\u4ECE\u4F60\u5634\u91CC\u51FA\u6765\uFF0C\u50CF\u4ECE\u571F\u91CC\u628A\u5B83\u4EEC\u53C8\u6361\u4E86\u4E00\u904D\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            gainMerit(s, 15);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u5E26\u4ED6\u53BB\u65AD\u7891\u524D\uFF08\u22122 \u5E74\uFF09",
+          res: "\u4F60\u4EEC\u5728\u7891\u524D\u7AD9\u5230\u5929\u9ED1\u3002\u4ED6\u628A\u62D3\u7EB8\u94FA\u5F00\uFF0C\u538B\u4E0A\u77F3\u5934\uFF0C\u8BF4\uFF1A\u8FD9\u56DE\u80FD\u7559\u4E0B\u4E86\u3002",
+          fx: (s, e) => {
+            spend(s, 2);
+            gainMerit(s, 18);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u90A3\u7891\u4E0A\u6CA1\u4EC0\u4E48\u503C\u5F97\u8BB0\u7684",
+          res: "\u4ED6\u770B\u4E86\u4F60\u5F88\u4E45\uFF0C\u628A\u62D3\u5305\u80CC\u597D\uFF0C\u4E0B\u5C71\u53BB\u4E86\u3002",
+          fx: (s, e) => {
+            gainMerit(s, -4);
+            log5(s, "omen", "\u5BFB\u7891\u7684\u4EBA\u627E\u4E0A\u95E8\uFF0C\u4F60\u8BF4\u90A3\u7891\u4E0A\u6CA1\u4EC0\u4E48\u503C\u5F97\u8BB0\u7684\u3002", null);
+            ledgerSettle(s, e.id, "refused");
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 第三章：石阶上的少年 ---------- */
+  boy: [
+    {
+      title: "\u5C71\u4E0B\u7684\u836F\u94FA",
+      body: (s, e) => e.id === "lg_boy_step_carry" ? `\u5341\u5E74\u540E\uFF0C\u5C71\u4E0B\u7684\u9547\u5B50\u53E3\u591A\u4E86\u4E00\u95F4\u5C0F\u836F\u94FA\u3002\u638C\u67DC\u7684\u5E74\u8F7B\uFF0C\u89C1\u4F60\u4ECE\u95E8\u53E3\u8FC7\uFF0C\u653E\u4E0B\u624B\u91CC\u7684\u6D3B\u8FFD\u51FA\u6765\uFF1A\u300C\u60A8\u8FD8\u8BA4\u5F97\u6211\u5417\uFF1F\u90A3\u5E74\u77F3\u9636\u4E0A\uFF0C\u662F\u60A8\u628A\u6211\u80CC\u4E0A\u53BB\u7684\u3002\u300D` : e.id === "lg_boy_step_coin" ? `\u5341\u5E74\u540E\uFF0C\u5C71\u4E0B\u7684\u9547\u5B50\u53E3\u591A\u4E86\u4E00\u95F4\u5C0F\u836F\u94FA\u3002\u638C\u67DC\u7684\u5E74\u8F7B\uFF0C\u770B\u89C1\u4F60\uFF0C\u5148\u662F\u4E00\u6123\uFF0C\u7136\u540E\u4ECE\u67DC\u5E95\u7FFB\u51FA\u4E00\u53EA\u65E7\u836F\u56CA\uFF1A\u300C\u90A3\u51E0\u5757\u7075\u77F3\uFF0C\u6211\u4E00\u76F4\u6536\u7740\u3002\u94FA\u5B50\u662F\u7528\u5B83\u5F00\u8D77\u6765\u7684\u3002\u300D` : `\u5341\u5E74\u540E\uFF0C\u5C71\u4E0B\u7684\u9547\u5B50\u53E3\u591A\u4E86\u4E00\u95F4\u5C0F\u836F\u94FA\u3002\u638C\u67DC\u7684\u5E74\u8F7B\uFF0C\u770B\u89C1\u4F60\uFF0C\u6CA1\u6709\u7B11\u3002\u300C\u90A3\u5E74\u77F3\u9636\u4E0A\uFF0C\u300D\u4ED6\u8BF4\uFF0C\u300C\u6211\u4ECE\u767D\u5929\u8EBA\u5230\u5929\u9ED1\u3002\u540E\u6765\u662F\u522B\u4EBA\u628A\u6211\u62AC\u8D70\u7684\u3002\u300D`,
+      opts: [
+        {
+          t: "\u8FDB\u53BB\uFF0C\u5750\u4E0B\u8BF4\u51E0\u53E5",
+          res: "\u4F60\u5728\u836F\u94FA\u91CC\u5750\u4E86\u4E00\u4F1A\u513F\u3002\u4ED6\u7ED9\u4F60\u5012\u4E86\u7897\u836F\u8336\uFF0C\u82E6\u7684\u3002",
+          fx: (s, e) => {
+            gainMerit(s, e.id === "lg_boy_step_pass" ? 6 : 12);
+            addItem2(s, "herb", 2);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u95EE\u4ED6\uFF1A\u5F53\u5E74\u90A3\u4E2A\u540D\u5B57\uFF0C\u540E\u6765\u627E\u5230\u4E86\u5417",
+          res: "\u4ED6\u4F4E\u5934\u60F3\u4E86\u60F3\uFF0C\u8BF4\uFF1A\u627E\u5230\u4E86\u3002\u662F\u5C71\u4E0B\u4E00\u4E2A\u4EBA\u5BB6\u7684\u5730\u540D\u3002\u4ED6\u5A18\u57CB\u5728\u90A3\u513F\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u8BA4\u9519\u4E86\uFF0C\u6CA1\u8FD9\u56DE\u4E8B",
+          res: "\u4ED6\u7AD9\u5728\u94FA\u5B50\u95E8\u53E3\u770B\u7740\u4F60\u8D70\u8FDC\uFF0C\u6CA1\u518D\u8FFD\u3002",
+          fx: (s, e) => {
+            log5(s, "omen", "\u836F\u94FA\u638C\u67DC\u8BA4\u51FA\u4E86\u4F60\uFF0C\u4F60\u8BF4\u8BA4\u9519\u4E86\u3002", null);
+            ledgerSettle(s, e.id, "refused");
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 第四章：台边的一碗茶 ---------- */
+  tea: [
+    {
+      title: "\u4E00\u53EA\u7C97\u9676\u7897",
+      body: (s, e) => e.id === "lg_tea_granny_drink" ? `\u90A3\u53EA\u7C97\u9676\u7897\u4E0D\u77E5\u600E\u4E48\u5230\u4E86\u4F60\u624B\u91CC\uFF0C\u7897\u6CBF\u7F3A\u4E00\u5757\uFF0C\u662F\u6E21\u52AB\u53F0\u5E95\u4E0B\u8336\u68DA\u7684\u6837\u5F0F\u3002\u7897\u5E95\u538B\u7740\u4E00\u5C0F\u64AE\u8336\u53F6\uFF0C\u8FD8\u662F\u6E29\u7684\u3002` : e.id === "lg_tea_granny_ask" ? `\u90A3\u53EA\u7C97\u9676\u7897\u4E0D\u77E5\u600E\u4E48\u5230\u4E86\u4F60\u624B\u91CC\uFF0C\u7897\u6CBF\u7F3A\u4E00\u5757\uFF0C\u662F\u6E21\u52AB\u53F0\u5E95\u4E0B\u8336\u68DA\u7684\u6837\u5F0F\u3002\u4F60\u60F3\u8D77\u5979\u8BF4\u8FC7\uFF0C\u524D\u4E24\u4E2A\u4E0A\u53F0\u7684\u4EBA\uFF0C\u90FD\u6CA1\u4E0B\u6765\u3002` : `\u90A3\u53EA\u7C97\u9676\u7897\u4E0D\u77E5\u600E\u4E48\u5230\u4E86\u4F60\u624B\u91CC\uFF0C\u7897\u6CBF\u7F3A\u4E00\u5757\uFF0C\u662F\u6E21\u52AB\u53F0\u5E95\u4E0B\u8336\u68DA\u7684\u6837\u5F0F\u3002\u4F60\u8BB0\u5F97\u90A3\u5929\u6CA1\u559D\uFF0C\u5979\u8BF4\uFF1A\u7897\u7ED9\u4F60\u7559\u7740\u3002`,
+      opts: [
+        {
+          t: "\u628A\u7897\u9001\u56DE\u8336\u68DA\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u8D70\u4E86\u8FD9\u4E00\u8D9F\u3002\u8336\u68DA\u8FD8\u5728\uFF0C\u4EBA\u6362\u4E86\u3002\u65B0\u6765\u7684\u5A46\u5A46\u628A\u7897\u6536\u4E0B\uFF0C\u8BF4\u4E86\u58F0\u8C22\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            gainMerit(s, 15);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u7559\u7740",
+          res: "\u4F60\u628A\u7897\u6536\u8FDB\u5305\u88B1\u91CC\u3002\u7897\u4E0D\u91CD\uFF0C\u5E26\u7740\u8D70\u4E86\u4E00\u8DEF\u3002",
+          fx: (s, e) => {
+            const l = ensure(s);
+            if (!l.keepsakes.tea_bowl) {
+              l.keepsakes.tea_bowl = {
+                name: "\u4E00\u53EA\u7C97\u9676\u7897",
+                desc: "\u6E21\u52AB\u53F0\u5E95\u4E0B\u8336\u68DA\u7684\u7897\uFF0C\u7897\u6CBF\u7F3A\u4E86\u4E00\u5757\u3002",
+                year: l.year,
+                from: "\u8336\u68DA\u7684\u8001\u5A46\u5A46"
+              };
+            }
+            gainMerit(s, 4);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u7897\u653E\u4E0B\uFF0C\u8D70\u4E86",
+          res: "\u4F60\u628A\u7897\u653E\u5728\u8DEF\u8FB9\u3002\u8D70\u51FA\u4E00\u6BB5\uFF0C\u56DE\u5934\u770B\uFF0C\u7897\u8FD8\u5728\u90A3\u513F\u3002",
+          fx: (s, e) => {
+            log5(s, "omen", "\u90A3\u53EA\u7C97\u9676\u7897\uFF0C\u4F60\u653E\u4E0B\u4E86\u3002", null);
+            ledgerSettle(s, e.id, "refused");
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 剑：白棠借剑 ---------- */
+  swordlend: [
+    {
+      branch: "lend",
+      title: "\u5251\u8FD8\u56DE\u6765\u4E86",
+      body: () => "\u767D\u68E0\u628A\u5251\u8FD8\u56DE\u6765\u3002\u5251\u8EAB\u4E0A\u591A\u4E86\u4E00\u9053\u7EC6\u53E3\u5B50\uFF0C\u5979\u7528\u6307\u8179\u8E6D\u4E86\u8E6D\uFF1A\u300C\u7B2C\u4E09\u573A\u6321\u7684\u3002\u6CA1\u65AD\u3002\u300D",
+      opts: [
+        {
+          t: "\u6536\u4E0B\uFF0C\u4EC0\u4E48\u4E5F\u4E0D\u8BF4",
+          res: "\u4F60\u63A5\u8FC7\u6765\uFF0C\u8BD5\u4E86\u8BD5\u91CD\u5FC3\u3002\u8FD8\u662F\u8F7B\u7684\u90A3\u4E00\u67C4\u3002",
+          fx: (s, e) => {
+            addIntent(s, 1);
+            addFavor(s, "baitang", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u95EE\u5979\u7B2C\u4E09\u573A\u8DDF\u8C01\u6253",
+          res: "\u5979\u62A5\u4E86\u4E2A\u540D\u5B57\u3002\u4F60\u60F3\u4E86\u60F3\uFF0C\u90A3\u4E2A\u4EBA\u4F7F\u5251\u559C\u6B22\u5148\u62A2\u5DE6\u8FB9\u3002",
+          fx: (s, e) => {
+            addIntent(s, 1);
+            ensure(s).wu += 1;
+            addFavor(s, "baitang", 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 8, note: "\u767D\u68E0\u8BB0\u7740\u4F60\u5728\u5251\u51A2\u66FF\u5979\u770B\u8FC7\u90A3\u4E00\u62DB" });
+          }
+        },
+        {
+          t: "\u8BA9\u5979\u7559\u7740\u7528",
+          res: "\u5979\u770B\u4E86\u4F60\u4E00\u4F1A\u513F\uFF0C\u628A\u5251\u6536\u4E86\uFF1A\u300C\u5927\u6BD4\u5B8C\u8FD8\u4F60\u3002\u300D\u8FD9\u4E00\u8FD8\uFF0C\u8FD8\u4E86\u5F88\u591A\u5E74\u3002",
+          fx: (s, e) => {
+            addFavor(s, "baitang", 14);
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 8, note: "\u767D\u68E0\u90A3\u67C4\u5251\u4E00\u76F4\u5728\u5979\u624B\u4E0A" });
+          }
+        }
+      ]
+    },
+    {
+      branch: "lend",
+      title: "\u5979\u5148\u62D4\u5251",
+      body: () => "\u5251\u51A2\u5916\u6709\u4EBA\u5835\u4F60\u3002\u767D\u68E0\u4ECE\u540E\u9762\u8D70\u8FC7\u6765\uFF0C\u5251\u5148\u51FA\u4E86\u9798\u534A\u5BF8\uFF0C\u6CA1\u770B\u4F60\uFF0C\u4E5F\u6CA1\u770B\u90A3\u4E2A\u4EBA\u3002",
+      opts: [
+        {
+          t: "\u548C\u5979\u4E00\u8D77\u4E0A\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u4EEC\u4ECE\u4E24\u4FA7\u8FC7\u53BB\u3002\u90A3\u4EBA\u9000\u4E86\u4E24\u6B65\uFF0C\u628A\u8DEF\u8BA9\u5F00\u4E86\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            addIntent(s, 2);
+            addFavor(s, "baitang", 8);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u5979\u62E6\u5230\u8EAB\u540E",
+          res: "\u4F60\u4F38\u624B\u628A\u5979\u6321\u4E86\u4E00\u4E0B\u3002\u5979\u6CA1\u8BF4\u8BDD\uFF0C\u5251\u6536\u56DE\u53BB\u534A\u5BF8\uFF0C\u4EBA\u4E5F\u6CA1\u8D70\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 8);
+            addFavor(s, "baitang", 10);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "forge",
+      title: "\u94FA\u5B50\u91CC\u7684\u4E09\u5929",
+      body: () => "\u5C71\u4E0B\u94C1\u5320\u94FA\uFF0C\u7089\u5B50\u4E09\u5929\u6CA1\u706D\u3002\u65B0\u5251\u51FA\u706B\u90A3\u5929\uFF0C\u767D\u68E0\u628A\u5251\u9012\u5230\u4F60\u9762\u524D\uFF1A\u300C\u4F60\u5148\u63E1\u3002\u300D",
+      opts: [
+        {
+          t: "\u63E1\u4F4F",
+          res: "\u5251\u67C4\u662F\u70ED\u7684\uFF0C\u7F20\u5E03\u8FD8\u6CA1\u538B\u5E73\u3002\u5979\u770B\u7740\u4F60\u7684\u624B\uFF0C\u8FC7\u4E86\u4F1A\u513F\u624D\u8BF4\uFF1A\u884C\u3002",
+          fx: (s, e) => {
+            addIntent(s, 2);
+            addFavor(s, "baitang", 10);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 8, note: "\u767D\u68E0\u90A3\u67C4\u5251\uFF0C\u5251\u67C4\u4E0A\u7684\u5E03\u662F\u4F60\u6311\u7684" });
+          }
+        },
+        {
+          t: "\u8BA9\u5979\u81EA\u5DF1\u63E1",
+          res: "\u5979\u63E1\u4E86\u63E1\uFF0C\u628A\u5251\u7AD6\u8D77\u6765\u770B\u4E86\u770B\uFF0C\u8BF4\uFF1A\u6210\u4E86\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 8);
+            addFavor(s, "baitang", 8);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "forge",
+      title: "\u5979\u7528\u90A3\u67C4\u5251\u8D62\u4E86\u4E00\u573A",
+      body: () => "\u5E7F\u573A\u4E0A\u5979\u628A\u5251\u6A2A\u5728\u819D\u4E0A\u3002\u5251\u67C4\u7F20\u7684\u5E03\u892A\u4E86\u8272\uFF0C\u8FD8\u662F\u5F53\u5E74\u4F60\u6311\u7684\u90A3\u4E00\u5757\u3002",
+      opts: [
+        {
+          t: "\u5750\u4E0B\u6765",
+          res: "\u5979\u5728\u4F60\u65C1\u8FB9\u8BA9\u4E86\u534A\u4E2A\u4F4D\u7F6E\u3002\u4F60\u4EEC\u770B\u53F0\u4E0A\u7684\u4EBA\u6253\uFF0C\u4E00\u76F4\u770B\u5230\u6563\u573A\u3002",
+          fx: (s, e) => {
+            addFavor(s, "baitang", 12);
+            gainMerit(s, 4);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u7AD9\u4E00\u4F1A\u513F\u5C31\u8D70",
+          res: "\u4F60\u8D70\u5230\u5E7F\u573A\u8FB9\u56DE\u5934\uFF0C\u5979\u8FD8\u5750\u5728\u90A3\u513F\uFF0C\u5251\u6CA1\u52A8\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "deal",
+      title: "\u5979\u6765\u8FD8\u90A3\u4EF6\u4E8B",
+      body: () => "\u767D\u68E0\u5728\u5251\u51A2\u7B49\u4F60\u3002\u300C\u8BF4\u597D\u5927\u6BD4\u540E\u66FF\u4F60\u505A\u4E00\u4EF6\u4E8B\u3002\u300D\u5979\u628A\u624B\u6309\u5728\u5251\u4E0A\uFF0C\u300C\u8BF4\u5427\u3002\u300D",
+      opts: [
+        {
+          t: "\u8BA9\u5979\u66FF\u4F60\u5B88\u4E00\u5E74\u5251\u51A2",
+          res: "\u5979\u5728\u5251\u51A2\u95E8\u53E3\u5750\u4E86\u4E00\u5E74\u3002\u4F60\u56DE\u6765\u65F6\uFF0C\u5251\u8FD8\u5728\uFF0C\u4EBA\u7626\u4E86\u4E9B\u3002",
+          fx: (s, e) => {
+            addIntent(s, 3);
+            gainMerit(s, 4);
+            addFavor(s, "baitang", -2);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u7B97\u4E86\uFF0C\u4E0D\u7528\u8FD8",
+          res: "\u5979\u770B\u4E86\u4F60\u5F88\u4E45\uFF0C\u628A\u5251\u6A2A\u56DE\u819D\u4E0A\uFF1A\u300C\u90A3\u6211\u8BB0\u7740\u3002\u300D",
+          fx: (s, e) => {
+            gainMerit(s, 10);
+            addFavor(s, "baitang", 12);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BA9\u5979\u6559\u4F60\u4E00\u62DB",
+          res: "\u5979\u6559\u4E86\u4E00\u904D\uFF0C\u8BA9\u4F60\u81EA\u5DF1\u8D70\u3002\u4F60\u8D70\u5230\u7B2C\u4E09\u904D\uFF0C\u5979\u4F38\u624B\u628A\u4F60\u7684\u624B\u8155\u538B\u4F4E\u4E86\u4E00\u5BF8\u3002",
+          fx: (s, e) => {
+            addIntent(s, 3);
+            addFavor(s, "baitang", 4);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 人情：青梧 ---------- */
+  herbhelp: [
+    {
+      branch: "pill",
+      title: "\u5979\u80FD\u4E0B\u5730\u4E86",
+      body: () => "\u9752\u68A7\u7275\u7740\u59B9\u59B9\u6765\u6EAA\u8FB9\u3002\u59B9\u59B9\u9000\u8FC7\u70E7\uFF0C\u4EBA\u7626\u4E86\u4E00\u5708\uFF0C\u624B\u91CC\u6525\u7740\u4E00\u628A\u91CE\u82B1\uFF0C\u585E\u7ED9\u4F60\u5C31\u8EB2\u5230\u59D0\u59D0\u8EAB\u540E\u3002",
+      opts: [
+        {
+          t: "\u6536\u4E0B\u82B1",
+          res: "\u82B1\u4E0A\u6709\u6C34\u3002\u4F60\u634F\u7740\u8D70\u4E86\u4E00\u8DEF\uFF0C\u56DE\u53BB\u63D2\u5728\u7A97\u53F0\u4E0A\u7684\u65E7\u7F50\u5B50\u91CC\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 8);
+            addFavor(s, "qingwu", 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 8, note: "\u9752\u68A7\u7684\u59B9\u59B9\u4E00\u76F4\u8BB0\u7740\u90A3\u9897\u4E39" });
+          }
+        },
+        {
+          t: "\u6559\u5979\u8BA4\u4E00\u79CD\u836F",
+          res: "\u4F60\u6458\u4E86\u4E00\u7247\u53F6\u5B50\u7ED9\u5979\u95FB\u3002\u5979\u5B66\u5F97\u6162\uFF0C\u9752\u68A7\u5728\u65C1\u8FB9\u770B\u7740\uFF0C\u6CA1\u50AC\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "qingwu", 10);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 8, note: "\u9752\u68A7\u7684\u59B9\u59B9\u8BA4\u5F97\u4F60\u6559\u7684\u90A3\u5473\u836F" });
+          }
+        },
+        {
+          t: "\u95EE\u5F80\u540E\u600E\u4E48\u517B",
+          res: "\u9752\u68A7\u8BF4\u836F\u5979\u8BA4\u5F97\uFF0C\u6162\u6162\u6765\u3002\u5979\u628A\u59B9\u59B9\u7684\u8896\u5B50\u5F80\u4E0A\u63D0\u4E86\u63D0\uFF0C\u624B\u8155\u7EC6\u5F97\u80FD\u770B\u89C1\u9AA8\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            addFavor(s, "qingwu", 6);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "pill",
+      title: "\u5C71\u95E8\u53E3\u90A3\u4E2A\u59D1\u5A18",
+      body: () => "\u4E00\u4E2A\u7626\u9AD8\u7684\u59D1\u5A18\u5728\u5C71\u95E8\u6392\u961F\uFF0C\u624B\u91CC\u634F\u7740\u4E00\u682A\u836F\u3002\u8F6E\u5230\u5979\u65F6\uFF0C\u5979\u5148\u56DE\u5934\u627E\u4F60\u3002",
+      opts: [
+        {
+          t: "\u66FF\u5979\u8BF4\u4E00\u53E5",
+          res: "\u6267\u4E8B\u770B\u4E86\u770B\u90A3\u682A\u836F\uFF0C\u628A\u540D\u5B57\u5199\u5728\u4E86\u7B2C\u4E8C\u884C\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 10);
+            addFavor(s, "qingwu", 10);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BA9\u5979\u81EA\u5DF1\u8003",
+          res: "\u5979\u81EA\u5DF1\u628A\u836F\u540D\u8BF4\u5168\u4E86\uFF0C\u8FD8\u8BF4\u4E86\u8BE5\u5728\u4EC0\u4E48\u5761\u4E0A\u91C7\u3002\u6267\u4E8B\u70B9\u4E86\u5934\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            addFavor(s, "qingwu", 4);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "herb",
+      title: "\u836F\u714E\u4E86\u4E09\u526F",
+      body: () => "\u9752\u68A7\u8BF4\u59B9\u59B9\u7684\u70E7\u9000\u5728\u7B2C\u4E8C\u526F\uFF0C\u7B2C\u4E09\u526F\u5979\u6CA1\u820D\u5F97\u714E\uFF0C\u6536\u5728\u7F50\u5B50\u91CC\u3002\u7F50\u5B50\u653E\u5728\u6EAA\u8FB9\u7684\u77F3\u5934\u4E0A\u3002",
+      opts: [
+        {
+          t: "\u518D\u53BB\u770B\u770B\uFF08\u22121 \u5E74\uFF09",
+          res: "\u4F60\u8E72\u5728\u6EAA\u8FB9\u770B\u4E86\u770B\u90A3\u4E2A\u7F50\u5B50\u3002\u836F\u65E9\u5E72\u6210\u4E86\u6E23\uFF0C\u5979\u6CA1\u6254\u3002",
+          fx: (s, e) => {
+            spend(s, 1);
+            gainMerit(s, 6);
+            addFavor(s, "qingwu", 8);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 7, note: "\u9752\u68A7\u7684\u59B9\u59B9\u540E\u6765\u8FDB\u5C71\u91C7\u836F\uFF0C\u8BA4\u5F97\u8DEF" });
+          }
+        },
+        {
+          t: "\u8BF4\u591F\u4E86\u5C31\u597D",
+          res: "\u5979\u70B9\u70B9\u5934\uFF0C\u628A\u7F50\u5B50\u5F80\u77F3\u5934\u91CC\u4FA7\u632A\u4E86\u632A\uFF0C\u50CF\u662F\u6015\u88AB\u6C34\u51B2\u8D70\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "qingwu", 6);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "herb",
+      title: "\u6EAA\u8FB9\u7684\u7BEE\u5B50",
+      body: () => "\u51AC\u5929\uFF0C\u9752\u68A7\u7684\u7BEE\u5B50\u653E\u5728\u77F3\u5934\u4E0A\uFF0C\u4EBA\u4E0D\u5728\u3002\u6709\u4EBA\u8BF4\u5979\u59B9\u59B9\u8FDB\u5C71\u91C7\u836F\uFF0C\u4E09\u5929\u6CA1\u56DE\u6765\uFF0C\u5979\u53BB\u627E\u4E86\u3002",
+      opts: [
+        {
+          t: "\u8FDB\u5C71\u627E\uFF08\u22122 \u5E74\uFF09",
+          res: "\u4F60\u6CBF\u6EAA\u5F80\u4E0A\u6E38\u8D70\u4E86\u4E24\u5929\u3002\u7B2C\u4E09\u5929\u5728\u80CC\u9634\u7684\u5761\u4E0B\u627E\u5230\u5979\u4EEC\uFF0C\u4E24\u4E2A\u4EBA\u9760\u5728\u4E00\u68F5\u5012\u6811\u8FB9\uFF0C\u8FD8\u6D3B\u7740\u3002",
+          fx: (s, e) => {
+            spend(s, 2);
+            gainMerit(s, 12);
+            addFavor(s, "qingwu", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u5C71\u91CC\u6709\u5C71\u91CC\u7684\u89C4\u77E9",
+          res: "\u4F60\u6CA1\u53BB\u3002\u7BEE\u5B50\u5728\u90A3\u91CC\u653E\u4E86\u6574\u4E2A\u51AC\u5929\uFF0C\u5F00\u6625\u624D\u88AB\u4EBA\u6536\u8D70\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "qingwu", -6);
+            log5(s, "omen", "\u9752\u68A7\u7684\u59B9\u59B9\u8FDB\u5C71\u6CA1\u56DE\u6765\uFF0C\u4F60\u6CA1\u53BB\u627E\u3002", "qingwu");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "promise",
+      title: "\u4F60\u7B54\u5E94\u7684\u90A3\u9897\u4E39",
+      body: () => "\u9752\u68A7\u8FD8\u662F\u5728\u6EAA\u8FB9\u6D17\u836F\u3002\u5979\u6CA1\u63D0\u4E39\uFF0C\u53EA\u95EE\u4F60\u6700\u8FD1\u5FD9\u4E0D\u5FD9\u3002\u7BEE\u5B50\u6BD4\u4E0A\u56DE\u6EE1\u4E00\u4E9B\u3002",
+      opts: [
+        {
+          t: "\u60F3\u8D77\u6765\uFF0C\u628A\u4E39\u8865\u7ED9\u5979\uFF08\u22121 \u4E39\uFF09",
+          res: "\u5979\u63A5\u8FC7\u53BB\uFF0C\u8BF4\u4E86\u58F0\u8C22\uFF0C\u58F0\u97F3\u5F88\u8F7B\u3002\u4F60\u624D\u60F3\u8D77\u8FD9\u58F0\u8C22\u6B20\u4E86\u51E0\u5E74\u3002",
+          cond: (s) => (ensure(s).bag.pill || 0) >= 1,
+          fx: (s, e) => {
+            addItem2(s, "pill", -1);
+            addFavor(s, "qingwu", 10);
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8BF4\u6539\u5929",
+          res: "\u5979\u7B11\u4E86\u4E00\u4E0B\uFF0C\u8BF4\u597D\u3002\u4F60\u8D70\u7684\u65F6\u5019\uFF0C\u5979\u8FD8\u5728\u6D17\u90A3\u534A\u7BEE\u836F\u3002",
+          fx: (s, e) => {
+            addFavor(s, "qingwu", -6);
+            log5(s, "omen", "\u4F60\u7B54\u5E94\u7ED9\u9752\u68A7\u5E26\u7684\u4E39\uFF0C\u4E00\u76F4\u6CA1\u5E26\u3002", "qingwu");
+            ledgerSettle(s, e.id, "refused");
+          }
+        },
+        {
+          t: "\u8BF4\u4E39\u623F\u6539\u4E86\u89C4\u77E9",
+          res: "\u5979\u70B9\u70B9\u5934\uFF0C\u6CA1\u518D\u95EE\u3002\u90A3\u4E4B\u540E\u4F60\u8DEF\u8FC7\u6EAA\u8FB9\uFF0C\u5979\u8FD8\u662F\u4F1A\u7B11\uFF0C\u53EA\u662F\u5148\u7AD9\u8D77\u6765\u3002",
+          fx: (s, e) => {
+            addFavor(s, "qingwu", -10);
+            log5(s, "omen", "\u4F60\u7528\u4E39\u623F\u7684\u89C4\u77E9\u6253\u53D1\u4E86\u9752\u68A7\u3002", "qingwu");
+            ledgerSettle(s, e.id, "refused");
+          }
+        }
+      ]
+    }
+  ],
+  /* ---------- 因果：绛衣 ---------- */
+  jiangdan: [
+    {
+      branch: "eat",
+      title: "\u5979\u6765\u8BA8\u90A3\u6761\u547D",
+      body: () => "\u7EDB\u8863\u5728\u4F60\u56DE\u5C71\u7684\u8DEF\u4E0A\u7B49\u4F60\u3002\u300C\u5F53\u5E74\u90A3\u9897\u4E39\uFF0C\u300D\u5979\u8BF4\uFF0C\u300C\u73B0\u5728\u7528\u5F97\u4E0A\u4F60\u4E86\u3002\u300D\u5979\u8981\u4F60\u53BB\u5C71\u4E0B\u53D6\u4E00\u4EF6\u4E1C\u897F\u3002\u5B88\u7740\u90A3\u4EF6\u4E1C\u897F\u7684\u4EBA\uFF0C\u4E0D\u4F1A\u8BA9\u3002",
+      opts: [
+        {
+          t: "\u53BB\uFF08\u22122 \u5E74\uFF09",
+          res: "\u4E1C\u897F\u53D6\u56DE\u6765\u4E86\uFF0C\u88C5\u5728\u4E00\u4E2A\u65E7\u6728\u5323\u91CC\u3002\u4F60\u6CA1\u6253\u5F00\u770B\u8FC7\u3002",
+          fx: (s, e) => {
+            spend(s, 2);
+            addLingshi(s, 30);
+            addIntent(s, 1);
+            log5(s, "evil", "\u4F60\u66FF\u7EDB\u8863\u53D6\u4E86\u4E00\u4EF6\u4E1C\u897F\uFF0C\u5B88\u4E1C\u897F\u7684\u4EBA\u6CA1\u80FD\u8BA9\u5F00\u3002", "jiangyi");
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 6, note: "\u4F60\u66FF\u7EDB\u8863\u53D6\u7684\u90A3\u4EF6\u4E1C\u897F\uFF0C\u4E00\u76F4\u6CA1\u6253\u5F00\u8FC7" });
+          }
+        },
+        {
+          t: "\u628A\u5BFF\u5143\u8FD8\u5979\uFF08\u5BFF\u5143 \u22123\uFF09",
+          res: "\u5979\u62AC\u624B\u5728\u4F60\u7709\u5FC3\u70B9\u4E86\u4E00\u4E0B\u3002\u4F60\u9000\u540E\u534A\u6B65\uFF0C\u80F8\u53E3\u7A7A\u4E86\u4E00\u5757\u3002\u5979\u8BF4\u4E86\u58F0\uFF1A\u591F\u6570\u4E86\u3002",
+          fx: (s, e) => {
+            addSpanYears(s, -3);
+            addFavor(s, "jiangyi", -6);
+            log5(s, "omen", "\u4F60\u62FF\u4E09\u5E74\u5BFF\u5143\uFF0C\u8FD8\u4E86\u7EDB\u8863\u90A3\u6761\u547D\u3002", "jiangyi");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u6298\u6210\u7075\u77F3\u8FD8\u5979\uFF08\u221220 \u7075\u77F3\uFF09",
+          res: "\u5979\u628A\u7075\u77F3\u6536\u8FDB\u8896\u5B50\uFF0C\u6CA1\u6570\u3002\u300C\u4E5F\u884C\u3002\u300D\u5979\u8BF4\uFF0C\u300C\u5C31\u662F\u4FBF\u5B9C\u4F60\u4E86\u3002\u300D",
+          cond: (s) => (ensure(s).lingshi || 0) >= 20,
+          fx: (s, e) => {
+            addLingshi(s, -20);
+            addFavor(s, "jiangyi", 4);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "eat",
+      title: "\u5B88\u4E1C\u897F\u7684\u4EBA",
+      body: () => "\u4E1C\u897F\u53D6\u56DE\u6765\u4E86\u3002\u7EDB\u8863\u6CA1\u770B\u5B83\uFF0C\u5148\u770B\u4F60\uFF1A\u300C\u4F60\u624B\u6296\u4E86\u3002\u300D",
+      opts: [
+        {
+          t: "\u8BF4\u6CA1\u6709",
+          res: "\u5979\u7B11\u4E86\u4E00\u4E0B\uFF0C\u628A\u6728\u5323\u6536\u8D70\u3002\u4F60\u7684\u624B\u8FD8\u5728\u6296\uFF0C\u8FC7\u4E86\u4E00\u4F1A\u513F\u624D\u597D\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u627F\u8BA4",
+          res: "\u5979\u70B9\u70B9\u5934\uFF1A\u300C\u8BB0\u5F97\u5C31\u597D\u3002\u300D",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "jiangyi", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u628A\u4E1C\u897F\u653E\u4E0B\u5C31\u8D70",
+          res: "\u4F60\u8D70\u4E86\u51E0\u6B65\uFF0C\u8EAB\u540E\u6CA1\u6709\u58F0\u97F3\u3002\u56DE\u5934\u770B\uFF0C\u4EBA\u548C\u5323\u5B50\u90FD\u4E0D\u5728\u4E86\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 4);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "refuse",
+      title: "\u5979\u5728\u53F0\u4E0B\u5750\u7740",
+      body: () => "\u6E21\u52AB\u53F0\u5E95\u4E0B\uFF0C\u7EDB\u8863\u5750\u5728\u77F3\u9636\u4E0A\uFF0C\u50CF\u7B49\u4E86\u5F88\u4E45\u3002\u300C\u4F60\u90A3\u5929\u8FD8\u6211\u4E39\uFF0C\u8FD8\u5F97\u5F88\u5E72\u8106\u3002\u300D\u5979\u8BF4\uFF0C\u300C\u6211\u8FD9\u513F\u6709\u6761\u6D88\u606F\uFF0C\u4F60\u8981\u4E0D\u8981\u542C\u3002\u300D",
+      opts: [
+        {
+          t: "\u542C",
+          res: "\u5979\u8BF4\u4E86\u4E09\u53E5\u8BDD\uFF0C\u90FD\u662F\u53F0\u4E0A\u4E0D\u80FD\u9519\u7684\u6B21\u5E8F\u3002\u8BF4\u5B8C\u7AD9\u8D77\u6765\u8D70\u4E86\u3002",
+          fx: (s, e) => {
+            addTribBoost(s, 0.05);
+            addFavor(s, "jiangyi", 6);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u4E0D\u542C",
+          res: "\u4F60\u4ECE\u5979\u65C1\u8FB9\u8D70\u8FC7\u53BB\u3002\u5979\u5728\u8EAB\u540E\u8BF4\uFF1A\u90A3\u5C31\u81EA\u5DF1\u625B\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u95EE\u5979\u4E3A\u4EC0\u4E48\u8FD8\u6765",
+          res: "\u5979\u60F3\u4E86\u4E00\u4F1A\u513F\uFF1A\u300C\u770B\u770B\u4F60\u8FD8\u6562\u4E0D\u6562\u62D2\u7B2C\u4E8C\u6B21\u3002\u300D",
+          fx: (s, e) => {
+            ensure(s).wu += 1;
+            addFavor(s, "jiangyi", 4);
+            ledgerSettle(s, e.id);
+            next(s, e, { years: 5, note: "\u7EDB\u8863\u8BF4\uFF0C\u5979\u53EA\u662F\u60F3\u770B\u4F60\u8FD8\u6562\u4E0D\u6562\u62D2\u7B2C\u4E8C\u6B21" });
+          }
+        }
+      ]
+    },
+    {
+      branch: "refuse",
+      title: "\u7B2C\u4E8C\u6B21",
+      body: () => "\u5979\u771F\u7684\u53C8\u6765\u4E86\uFF0C\u624B\u91CC\u8FD9\u6B21\u6CA1\u6709\u4E39\u3002\u300C\u518D\u95EE\u4F60\u4E00\u6B21\uFF0C\u300D\u5979\u8BF4\uFF0C\u300C\u8FD9\u56DE\u6CA1\u6709\u4E1C\u897F\u7ED9\u4F60\u3002\u300D",
+      opts: [
+        {
+          t: "\u8FD8\u662F\u4E0D",
+          res: "\u5979\u770B\u4E86\u4F60\u4E00\u4F1A\u513F\uFF0C\u8F6C\u8EAB\u8D70\u4E86\u3002\u8FD9\u56DE\u6CA1\u7559\u8BDD\u3002",
+          fx: (s, e) => {
+            ensure(s).wu += 2;
+            addFavor(s, "jiangyi", 2);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8FD9\u6B21\u63A5\u4E86",
+          res: "\u5979\u628A\u8896\u5B50\u91CC\u7684\u4E1C\u897F\u9012\u8FC7\u6765\uFF0C\u8FD8\u662F\u6E29\u7684\u3002",
+          fx: (s, e) => {
+            addSpanYears(s, 2);
+            addFavor(s, "jiangyi", 8);
+            log5(s, "deed", "\u4F60\u7B2C\u4E8C\u6B21\u6CA1\u6709\u62D2\u7EDB\u8863\u3002", "jiangyi");
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    },
+    {
+      branch: "keep",
+      title: "\u90A3\u9897\u4E39\u8FD8\u5728",
+      body: () => "\u4E39\u5728\u6000\u91CC\u653E\u4E86\u4E03\u5E74\uFF0C\u9999\u6C14\u4E00\u70B9\u6CA1\u6563\u3002\u6709\u540C\u95E8\u4ECE\u4F60\u8EAB\u8FB9\u8FC7\uFF0C\u5FFD\u7136\u56DE\u5934\u770B\u4E86\u4E00\u773C\u3002",
+      opts: [
+        {
+          t: "\u5403\u4E86",
+          res: "\u4F60\u628A\u5B83\u54BD\u4E0B\u53BB\u3002\u90A3\u5929\u591C\u91CC\u4F60\u7761\u5F97\u5F88\u6C89\uFF0C\u9192\u6765\u65F6\u7A97\u5916\u5DF2\u7ECF\u6362\u4E86\u5B63\u3002",
+          fx: (s, e) => {
+            addSpanYears(s, 2);
+            log5(s, "evil", "\u4F60\u628A\u90A3\u9897\u4E00\u76F4\u6CA1\u5403\u7684\u4E39\u5403\u4E86\u3002", "jiangyi");
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u57CB\u8FDB\u540E\u5C71",
+          res: "\u4F60\u5728\u540E\u5C71\u627E\u4E86\u5757\u6E7F\u571F\uFF0C\u628A\u5B83\u57CB\u4E86\u3002\u4E0A\u9762\u538B\u4E86\u4E00\u5757\u77F3\u5934\u3002",
+          fx: (s, e) => {
+            gainMerit(s, 8);
+            ledgerSettle(s, e.id);
+          }
+        },
+        {
+          t: "\u8FD8\u7ED9\u7EDB\u8863",
+          res: "\u5979\u63A5\u8FC7\u53BB\uFF0C\u653E\u5728\u9F3B\u5B50\u5E95\u4E0B\u95FB\u4E86\u95FB\u3002\u300C\u4F60\u8FD8\u771F\u662F\uFF0C\u4E00\u53E3\u6CA1\u52A8\u3002\u300D",
+          fx: (s, e) => {
+            addFavor(s, "jiangyi", 10);
+            ledgerSettle(s, e.id);
+          }
+        }
+      ]
+    }
+  ]
+};
+
+// src/data_ledger_ext.js
+var LEDGER_OPENERS_EXT = [];
+var LEDGER_RETURNS_EXT = {};
+
+// src/data_ledger_ext2.js
+var LEDGER_OPENERS_EXT2 = [];
+var LEDGER_RETURNS_EXT2 = {};
+
+// src/data_ledger_ext3.js
+var LEDGER_OPENERS_EXT3 = [];
+var LEDGER_RETURNS_EXT3 = {};
+
+// src/data_ledger_ext4.js
+var LEDGER_OPENERS_EXT4 = [];
+var LEDGER_RETURNS_EXT4 = {};
+
+// src/data_ledger_ext5.js
+var LEDGER_OPENERS_EXT5 = [];
+var LEDGER_RETURNS_EXT5 = {};
+
+// src/data_ledger_ext6.js
+var LEDGER_OPENERS_EXT6 = [];
+var LEDGER_RETURNS_EXT6 = {};
+
+// src/data_ledger_ext7.js
+var LEDGER_OPENERS_EXT7 = [];
+var LEDGER_RETURNS_EXT7 = {};
+
+// src/data_ledger_ext8.js
+var LEDGER_OPENERS_EXT8 = [];
+var LEDGER_RETURNS_EXT8 = {};
+
+// src/data_ledger_ext9.js
+var LEDGER_OPENERS_EXT9 = [];
+var LEDGER_RETURNS_EXT9 = {};
 
 // src/data_chapters.js
 var RIVAL_ID = "zhouyan";
@@ -27347,6 +28386,15 @@ var ACT2 = [
     ]
   }
 ];
+
+// src/data_events_ext.js
+var EVENTS_EXT = [];
+
+// src/data_events_ext2.js
+var EVENTS_EXT2 = [];
+
+// src/data_events_ext3.js
+var EVENTS_EXT3 = [];
 
 // src/data_way.js
 var H = null;
@@ -30117,6 +31165,16 @@ var ENDINGS2 = {
 };
 
 // src/life.js
+var _LEDGER_EXT_OPENERS = [LEDGER_OPENERS_EXT, LEDGER_OPENERS_EXT2, LEDGER_OPENERS_EXT3, LEDGER_OPENERS_EXT4, LEDGER_OPENERS_EXT5, LEDGER_OPENERS_EXT6, LEDGER_OPENERS_EXT7, LEDGER_OPENERS_EXT8, LEDGER_OPENERS_EXT9];
+var _LEDGER_EXT_RETURNS = [LEDGER_RETURNS_EXT, LEDGER_RETURNS_EXT2, LEDGER_RETURNS_EXT3, LEDGER_RETURNS_EXT4, LEDGER_RETURNS_EXT5, LEDGER_RETURNS_EXT6, LEDGER_RETURNS_EXT7, LEDGER_RETURNS_EXT8, LEDGER_RETURNS_EXT9];
+var LEDGER_OPENERS2 = [...LEDGER_OPENERS, ..._LEDGER_EXT_OPENERS.flat()];
+var LEDGER_RETURNS2 = { ...LEDGER_RETURNS };
+for (const _extMap of _LEDGER_EXT_RETURNS) {
+  for (const _k of Object.keys(_extMap || {})) {
+    LEDGER_RETURNS2[_k] = [...LEDGER_RETURNS2[_k] || [], ..._extMap[_k] || []];
+  }
+}
+var MINDS2 = [...MINDS, ...MINDS_EXT, ...MINDS_EXT2];
 var START_YEAR = 16;
 var START_SPAN = 80;
 var ITEMS = {
@@ -30459,6 +31517,24 @@ function ensure(state) {
   if (!Array.isArray(l.ledger)) l.ledger = [];
   if (!l.ledgerDone || typeof l.ledgerDone !== "object") l.ledgerDone = {};
   if (!l.ledgerLost || typeof l.ledgerLost !== "object") l.ledgerLost = {};
+  const lgn = (v) => v === null || v === void 0 || v === "" ? NaN : Number(v);
+  if (l.ledger.some((e) => !e || typeof e !== "object" || !e.id)) {
+    l.ledger = l.ledger.filter((e) => e && typeof e === "object" && e.id);
+  }
+  for (const e of l.ledger) {
+    if (!e.chain) e.chain = e.id;
+    if (!["debt", "favor", "grudge", "pact"].includes(e.kind)) e.kind = "favor";
+    if (!Number.isFinite(lgn(e.amount)) || lgn(e.amount) < 1) e.amount = 1;
+    else e.amount = Math.max(1, Math.round(lgn(e.amount)));
+    if (!Number.isFinite(lgn(e.due))) e.due = l.year;
+    else e.due = Math.round(lgn(e.due));
+    if (!Number.isFinite(lgn(e.opened))) e.opened = Math.min(l.year, e.due);
+    else e.opened = Math.round(lgn(e.opened));
+    if (!Number.isFinite(lgn(e.stage)) || lgn(e.stage) < 0) e.stage = 0;
+    else e.stage = Math.floor(lgn(e.stage));
+    if (!Number.isFinite(lgn(e.shown))) e.shown = -99;
+    if (e.scene === void 0 || e.scene === null) e.scene = "any";
+  }
   if (!l.battle || typeof l.battle !== "object") l.battle = { wins: 0, losses: 0, bestLayer: 0, lastAt: 0, seen: {} };
   if (!l.battle.seen || typeof l.battle.seen !== "object") l.battle.seen = {};
   for (const k of ["wins", "losses", "bestLayer", "lastAt"]) if (!Number.isFinite(+l.battle[k])) l.battle[k] = 0;
@@ -32995,8 +34071,9 @@ function ledgerAdd(state, e) {
   if (l.ledgerDone[e.id] || l.ledgerLost[e.id]) return null;
   const have = l.ledger.find((x) => x.id === e.id);
   if (have) return have;
-  const left = Math.max(0, (l.span || 80) - l.year);
-  const horizon = l.year + Math.max(2, Math.floor(left * 0.6));
+  const span = l.span || 80;
+  const left = Math.max(0, span - l.year);
+  const horizon = Math.min(span, l.year + Math.max(2, Math.floor(left * 0.6)));
   const rawDue = Number.isFinite(e.due) ? e.due : l.year + 8;
   const row = {
     id: e.id,
@@ -33020,6 +34097,16 @@ function ledgerAdd(state, e) {
   l.ledger.push(row);
   if (row.note) log5(state, "omen", `${row.name}\u8FD9\u4EF6\u4E8B\uFF0C\u8BB0\u8FDB\u8D26\u91CC\u4E86\uFF1A${row.note}\u3002`, row.who);
   return row;
+}
+function ledgerSettle(state, id, how = "done") {
+  const l = ensure(state);
+  const i = l.ledger.findIndex((x) => x.id === id);
+  if (i < 0) return false;
+  const e = l.ledger[i];
+  l.ledger.splice(i, 1);
+  if (how === "done") l.ledgerDone[id] = l.year;
+  else l.ledgerLost[id] = { year: l.year, why: how, name: e.name, note: e.note, kind: e.kind };
+  return true;
 }
 function ledgerTick(state) {
   const l = ensure(state);
@@ -33065,10 +34152,11 @@ EVENTS.push(...EARLY);
 EVENTS.push(...CHAIN);
 EVENTS.push(...CHAIN2);
 EVENTS.push(...DAOX);
-EVENTS.push(...LEDGER_OPENERS);
+EVENTS.push(...LEDGER_OPENERS2);
 EVENTS.push(...RIVAL_CARDS);
 EVENTS.push(...TRIAL);
 EVENTS.push(...ACT2);
+EVENTS.push(...EVENTS_EXT, ...EVENTS_EXT2, ...EVENTS_EXT3);
 EVENTS.push(...ORIGIN_CARDS);
 EVENTS.push(...SPIRIT_CARDS);
 EVENTS.push(...GOAL_CARDS);
@@ -36003,7 +37091,7 @@ EVENTS.push(
     ]
   }
 );
-var MIND_BY_ID = Object.fromEntries(MINDS.map((m) => [m.id, m]));
+var MIND_BY_ID = Object.fromEntries(MINDS2.map((m) => [m.id, m]));
 var mindDef = (id) => MIND_BY_ID[id] || null;
 function mindWho(state, m) {
   const def = mindDef(m.id);
@@ -36076,7 +37164,7 @@ function mindTick(state) {
     }
   }
   if (l.mind.length < MIND_MAX && l.mindLock < l.year) {
-    const cand = MINDS.filter((d) => !d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.when || d.when(l, state)) && (!d.npc || !isGone(l, d.npc))).sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    const cand = MINDS2.filter((d) => !d.scene && !l.mindDone[d.id] && !l.mindLost[d.id] && !l.mind.some((m) => m.id === d.id) && (!d.when || d.when(l, state)) && (!d.npc || !isGone(l, d.npc))).sort((a, b) => (b.weight || 0) - (a.weight || 0));
     const pick4 = cand.find((d) => !mindReady(state, { id: d.id, due: l.year + (d.due || 8) })) || cand[0];
     if (pick4) {
       l.mind.push({ id: pick4.id, got: l.year, due: l.year + (pick4.due || 8) });
@@ -37580,8 +38668,8 @@ function emitChange() {
   const evt = typeof CustomEvent === "function" ? new CustomEvent(AUDIO_SETTINGS_EVENT) : new Event(AUDIO_SETTINGS_EVENT);
   window.dispatchEvent(evt);
 }
-function saveAudioSettings(next) {
-  const merged = { ...readAudioSettings(), ...next };
+function saveAudioSettings(next2) {
+  const merged = { ...readAudioSettings(), ...next2 };
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
   } catch {
@@ -38993,25 +40081,25 @@ function onPeaceEnded(e) {
   switching = true;
   const old = peaceA;
   const name = pickTrack();
-  let next;
+  let next2;
   try {
-    next = createPeace(name);
+    next2 = createPeace(name);
   } catch {
     switching = false;
     return;
   }
-  peaceA = next;
-  const pr = next.play();
+  peaceA = next2;
+  const pr = next2.play();
   const ok = () => {
     switching = false;
     track = name;
     fadeTo(old, 0, 900, () => pauseIt(old));
-    fadeTo(next, level, 1400);
+    fadeTo(next2, level, 1400);
   };
   const fail = () => {
     switching = false;
     peaceA = old;
-    pauseIt(next);
+    pauseIt(next2);
     try {
       old.currentTime = 0;
       const q = old.play();
