@@ -8,12 +8,15 @@
     <style>
       /* 整站走暗色系：Chromium 新版一旦启用标准滚动条属性，默认浅色轨道会露出一条白边 */
       /* 字号档位：标题页写进 lingxu.settings.v1.textScale，这里只缩放正文与选项。
-         K-11：三档下限都压在 16px 以上（正文基准 17px × 0.96 = 16.3px），
-         窗口宽度不变、只换字，K-10 的 40px 触控高度由 min-height 兜住。 */
+         K-28：标准 1 / 大 1.15 / 特大 1.32；正文基准 17px、选项 16px，
+         特大档 22.4px / 21.1px，靠换行兜住，不横向溢出。
+         老档的 small/normal 由 src/settings.js 折算成 standard。 */
       html { --fs-k: 1; }
-      html[data-fs="small"] { --fs-k: 0.96; }
+      html[data-fs="standard"] { --fs-k: 1; }
+      html[data-fs="small"] { --fs-k: 1; }
       html[data-fs="normal"] { --fs-k: 1; }
       html[data-fs="large"] { --fs-k: 1.15; }
+      html[data-fs="xlarge"] { --fs-k: 1.32; }
       html, body { margin: 0; height: 100%; background: #05070c; overflow: hidden;
         color-scheme: dark; scrollbar-width: thin;
         scrollbar-color: rgba(232,201,138,.42) rgba(9,13,20,.72);
@@ -1054,6 +1057,34 @@
       .thread.waiting .thr-yr { color: #e8c98a; }
       .craft-row span { font-size: 11.5px; color: rgba(233, 226, 208, 0.52); }
       .craft-row .btn { padding: 7px 16px; font-size: 12px; white-space: nowrap; }
+      /* K-27：存档台（与标题页共用同一份 src/saves.js markup） */
+      .sv-sec { margin: 18px 0 8px; font-size: 12px; letter-spacing: 0.28em;
+        color: rgba(232, 201, 138, 0.78); border-bottom: 1px solid rgba(232, 201, 138, 0.14);
+        padding-bottom: 6px; }
+      .sv-text { margin: 6px 0 8px; font-size: 12.5px; line-height: 1.8;
+        color: rgba(226, 217, 200, 0.68); }
+      .sv-dim { opacity: 0.5; }
+      .sv-slot { display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(232, 201, 138, 0.12); }
+      .sv-slot > div:first-child { min-width: 0; }
+      .sv-slot b { display: block; font-weight: 400; font-size: 13.5px; letter-spacing: 0.08em;
+        color: #f2dfb2; }
+      .sv-slot span { display: block; margin-top: 3px; font-size: 11.5px;
+        color: rgba(226, 217, 200, 0.45); }
+      .sv-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .sv-acts .btn { padding: 6px 12px; font-size: 12px; white-space: nowrap; }
+      .sv-note { margin: 8px 0; padding: 8px 10px; border-left: 2px solid rgba(232, 201, 138, 0.5);
+        background: rgba(232, 201, 138, 0.06); font-size: 12.5px; line-height: 1.7;
+        color: #f2dfb2; }
+      .sv-confirm { margin: 10px 0; padding: 12px; border: 1px solid rgba(232, 201, 138, 0.38);
+        background: rgba(6, 9, 14, 0.5); }
+      .sv-confirm b { display: block; font-weight: 400; font-size: 13.5px; color: #f2dfb2; }
+      .sv-confirm span { display: block; margin: 5px 0 10px; font-size: 11.5px;
+        line-height: 1.7; color: rgba(226, 217, 200, 0.6); }
+      .sv-textarea { width: 100%; box-sizing: border-box; min-height: 84px; margin-top: 8px;
+        padding: 10px; border: 1px solid rgba(216, 184, 119, 0.3); border-radius: 2px;
+        background: rgba(4, 7, 12, 0.6); color: #f2e6c9; font-family: inherit;
+        font-size: 12px; line-height: 1.6; resize: vertical; }
       /* 条目头一行：名字在左，期限贴着正文右边缘，两行对齐，不再漂在半空 */
       .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
       .row-head b { flex: 1 1 auto; min-width: 0; }
@@ -2613,6 +2644,51 @@
       html[data-motion="reduce"] #atmos,
       html[data-motion="reduce"] #stage::after { display: none !important; }
 
+      /* ---------------- K-28 无障碍：高对比度 ----------------
+         只换颜色与描边，不动任何尺寸：正文纯白、面板纯黑、按钮描边加亮。
+         深色底图上仍然靠半透明遮罩保证可读，但不再依赖低对比的灰金。 */
+      html[data-contrast="high"] #panel-root { background: rgba(0, 0, 0, .82); }
+      html[data-contrast="high"] .panel,
+      html[data-contrast="high"] .ev-panel,
+      html[data-contrast="high"] #map-dock .dock-card {
+        background: #000 !important;
+        border-color: #ffe7a6 !important;
+      }
+      html[data-contrast="high"] .panel-text,
+      html[data-contrast="high"] .ev-body,
+      html[data-contrast="high"] .ev-title,
+      html[data-contrast="high"] .panel-title,
+      html[data-contrast="high"] .panel-title span,
+      html[data-contrast="high"] .craft-row b,
+      html[data-contrast="high"] .craft-row span,
+      html[data-contrast="high"] .craft-row em,
+      html[data-contrast="high"] .bio-sec,
+      html[data-contrast="high"] .ev-keyhint,
+      html[data-contrast="high"] .ev-kicker,
+      html[data-contrast="high"] .lx-result,
+      html[data-contrast="high"] .lx-sheet,
+      html[data-contrast="high"] .lx-entry,
+      html[data-contrast="high"] .spot,
+      html[data-contrast="high"] #dock-next-label,
+      html[data-contrast="high"] #dock-next-sub,
+      html[data-contrast="high"] #people-rail,
+      html[data-contrast="high"] .pr-head,
+      html[data-contrast="high"] .pr-stat,
+      html[data-contrast="high"] .pr-foot {
+        color: #fff8e8 !important;
+      }
+      html[data-contrast="high"] .btn.ghost {
+        background: #0a0a0a !important;
+        color: #fff8e8 !important;
+        border-color: #ffe7a6 !important;
+      }
+      html[data-contrast="high"] .btn.gold {
+        background: #ffe7a6 !important;
+        color: #000 !important;
+      }
+      html[data-contrast="high"] .btn[disabled] { opacity: .72; }
+      html[data-contrast="high"] :focus-visible { outline: 2px solid #fff200 !important; outline-offset: 2px; }
+
       /* 读屏焦点：面板本身是对话框，别让浏览器把整页读一遍 */
       #panel-root[role="dialog"] { outline: none; }
 
@@ -2635,7 +2711,60 @@
 /* 账本 2.0 二阶段（K-17）：转 / 替还 / 以命抵 的次要按钮行 */
 .craft-row .lg-acts-alt { margin-top: 4px; opacity: .92; }
 .craft-row .lg-acts-alt .btn { font-size: 11px; padding: 4px 9px; }
+
+/* K-26 成就面板：分组列条目，未达成压暗；隐藏成就只露问号 */
+.ach-bar { height: 8px; margin: 12px 0 6px; border-radius: 999px;
+  background: rgba(201, 168, 106, .14); overflow: hidden; }
+.ach-bar i { display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #8f6f3d, #e8c98a); transition: width .35s ease; }
+.ach-group { margin-top: 16px; }
+.ach-group-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline;
+  padding-bottom: 6px; border-bottom: 1px solid rgba(232, 201, 138, .16); }
+.ach-group-head b { font-size: 15px; letter-spacing: .18em; color: #f2dfb2; font-weight: 400; }
+.ach-group-head span { font-size: 11.5px; color: rgba(226, 217, 200, .45); }
+.ach-group-head em { font-size: 11px; color: rgba(232, 201, 138, .62); font-style: normal; }
+.ach-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px;
+  align-items: center; padding: 9px 2px; border-bottom: 1px solid rgba(232, 201, 138, .07); }
+.ach-seal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; color: rgba(226, 217, 200, .35); border: 1px dashed rgba(232, 201, 138, .22);
+  background: rgba(10, 14, 21, .5); }
+.ach-row.on .ach-seal { color: #1a1408; border: 1px solid rgba(243, 220, 172, .85);
+  background: linear-gradient(180deg, #f3dcac, #ddba7c); box-shadow: 0 0 12px rgba(232, 201, 138, .22); }
+.ach-main b { display: block; font-size: 14px; letter-spacing: .06em; font-weight: 400;
+  color: rgba(226, 217, 200, .6); }
+.ach-row.on .ach-main b { color: #f6e7c4; }
+.ach-main em { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.55;
+  font-style: normal; color: rgba(226, 217, 200, .42); }
+.ach-row.on .ach-main em { color: rgba(226, 217, 200, .68); }
+.ach-state { font-size: 10.5px; letter-spacing: .08em; white-space: nowrap;
+  color: rgba(226, 217, 200, .28); }
+.ach-row.on .ach-state { color: #a8d8a0; }
+.ach-row.secret .ach-main b { letter-spacing: .3em; color: rgba(226, 217, 200, .35); }
+@media (max-width: 560px) {
+  .ach-row { grid-template-columns: 32px minmax(0, 1fr); }
+  .ach-state { grid-column: 2; justify-self: start; }
+  .ach-seal { width: 30px; height: 30px; font-size: 13px; }
+}
 </style>
+    <script>
+      /* K-28：第一帧之前先把字号 / 高对比度 / 减少动效落到 <html>，
+         避免先按默认档闪一下再跳。读写口径与 src/settings.js 一致。 */
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('lingxu.settings.v1') || '{}') || {};
+          var f = s.textScale;
+          if (f === 'small' || f === 'normal') f = 'standard';
+          if (f !== 'large' && f !== 'xlarge') f = 'standard';
+          var k = f === 'xlarge' ? 1.32 : f === 'large' ? 1.15 : 1;
+          var root = document.documentElement;
+          root.dataset.fs = f;
+          root.style.setProperty('--fs-k', String(k));
+          root.style.setProperty('--panel-fs', String(k));
+          if (s.highContrast) root.dataset.contrast = 'high';
+          if (s.reduceMotion) root.dataset.motion = 'reduce';
+        } catch (e) { /* 隐私模式或坏设置：按默认档 */ }
+      })();
+    </script>
   </head>
   <body>
     <a id="back-map" class="back-map" href="#" hidden>‹ 回舆图 · Esc</a>
@@ -2689,6 +2818,7 @@
           <button id="btn-mount">坐骑</button>
           <button id="btn-shijing">后山秘境</button>
           <button id="btn-codex">图鉴</button>
+          <button id="btn-achievements">成就</button>
           <button id="btn-archive">命簿</button>
         </div>
       </div>
