@@ -5294,14 +5294,13 @@ body.in-card-duel #panel-root, body.in-card-duel #map-dock { pointer-events: non
   <link rel="stylesheet" href="./scenes-mobile-fix.css" />
 </head>
   <body>
-    <!-- W7-B5：到站加载页（真实进度由 src/scenes.js 的 createLoader 驱动，不假读条） -->
+    <!-- R-33：到站加载页（真实进度由 src/scenes.js 的 createLoader 驱动，不假读条）；主视觉同用首页新视角图 -->
     <div id="lx-boot" role="status" aria-live="polite" aria-label="正在进入灵墟">
       <div class="lb-art" aria-hidden="true">
         <picture>
-          <source media="(max-aspect-ratio: 3/4)" srcset="./assets/art/w7/keyart-title-9x16.webp" type="image/webp">
-          <source media="(max-aspect-ratio: 3/4)" srcset="./assets/art/w7/keyart-title-9x16.jpg" type="image/jpeg">
-          <source srcset="./assets/art/w7/keyart-title-16x9.webp" type="image/webp">
-          <img id="lx-boot-img" src="./assets/art/w7/keyart-title-16x9.jpg" alt="" decoding="async">
+          <source media="(max-aspect-ratio: 3/4)" srcset="./assets/scenes/title-r33-portrait.webp" type="image/webp">
+          <source srcset="./assets/scenes/title-r33-landscape.webp" type="image/webp">
+          <img id="lx-boot-img" src="./assets/scenes/title-r33-landscape.webp" alt="" width="2560" height="1440" decoding="async">
         </picture>
       </div>
       <div class="lb-wash" aria-hidden="true"></div>
